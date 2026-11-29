@@ -232,7 +232,10 @@
       var dialog = document.getElementById('ekguru-consent');
       if (dialog) dialog._openPreferences();
     });
-    document.body.appendChild(button);
+    // Keep the persistent launcher in the document flow, not over page controls.
+    // Legacy pages without a footer still get an accessible end-of-page control.
+    var footer = document.querySelector('footer.ftr') || document.querySelector('footer') || document.querySelector('[role="contentinfo"]');
+    (footer || document.body).appendChild(button);
   }
 
   function initConsentMode() {

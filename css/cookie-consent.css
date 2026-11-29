@@ -38,7 +38,10 @@
 #ekguru-consent .cc-option small {font-size:12px;line-height:1.45}
 #ekguru-consent .cc-custom-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #ekguru-consent .cc-custom-actions .consent-btn {flex:1 1 120px}
-#ekguru-cookie-settings {position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:89;min-height:38px;padding:8px 12px;border:1px solid #d7d3e8;border-radius:999px;background:#fff;color:#332a66;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.1);cursor:pointer}
+/* The persistent settings button must not cover filters, links or controls. */
+#ekguru-cookie-settings {position:static;display:block;box-sizing:border-box;max-width:calc(100% - 24px);margin:12px auto;padding:10px 14px;min-height:44px;border:1px solid #d7d3e8;border-radius:999px;background:#fff;color:#332a66;font:600 13px/1.3 system-ui,sans-serif;overflow-wrap:anywhere;cursor:pointer}
+[data-theme=dark] #ekguru-cookie-settings,[data-theme=contrast] #ekguru-cookie-settings {background:#202032;color:#f5f2ff;border-color:#77738e}
+[data-theme=dark] #ekguru-cookie-settings:hover,[data-theme=contrast] #ekguru-cookie-settings:hover {background:#35344d}
 #ekguru-cookie-settings[hidden] {display:none!important}
 #ekguru-cookie-settings:hover {background:#f5f2ff}
 [data-theme=dark] #ekguru-consent,[data-theme=contrast] #ekguru-consent {--cc-ink:#fff;--cc-muted:#e0ddec;--cc-paper:#202032;--cc-soft:#2c2c43;--cc-line:#5a5a74;--cc-brand:#c2b4ff;--cc-focus:#ffcc70}
