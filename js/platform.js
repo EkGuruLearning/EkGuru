@@ -188,6 +188,24 @@
      not a confirmed outcome. */
   var logoutInProgress = false;
   var sessionInvalidators = [];
+  /* Re-validators run after a back-forward cache (bfcache) restore, where
+     the page is restored without re-running init(). Each protected surface
+     and data panel registers one so private data is re-verified against the
+     server (or cleared) instead of being shown from the restored DOM. */
+  var revalidators = [];
+  /* Cross-tab logout: when one tab signs out, other tabs clear their
+     protected data immediately rather than waiting for Firebase's token
+     propagation. Firebase still revokes the token; this closes the window
+     in which another tab keeps showing private data after a logout. */
+  var sessionChannel = (root.BroadcastChannel) ? new root.BroadcastChannel("ekguru-session") : null;
+  if (sessionChannel) {
+    sessionChannel.onmessage = function (ev) {
+      if (ev && ev.data && ev.data.type === "logout") {
+        logoutInProgress = true;
+        sessionInvalidators.forEach(function (invalidate) { invalidate(); });
+      }
+    };
+  }
   function clearProtected(main) {
     $all("[data-protected]", main).forEach(function (el) { el.hidden = true; });
     $all("[data-profile-email], [data-profile-verified]", main).forEach(function (el) { el.textContent = ""; });
@@ -219,49 +237,59 @@
     var status = $("[data-protected-status]", main);
     var guard = sessionGuard(function () { clearProtected(main); });
     clearProtected(main);
-    student().then(function (m) {
+    var currentUser = null;
+    var m = null;
+    function checkSession(user) {
+      currentUser = user;
+      var request = guard.begin();
+      if (logoutInProgress) return;
+      if (!user) {
+        if (page === "dashboard") root.location.replace("account.html");
+        else if (status) setState(status, "empty", { title: "Not signed in", message: "Sign in with Google to see this page." });
+        return;
+      }
+      if (!m) return;
+      if (status) setState(status, "loading", { title: "Verifying your session…", message: "Checking your account with the learning service." });
+      // Approved route only, with a Firebase bearer token.
+      m.request("session", user, { signal: request.signal }).then(function (session) {
+        if (!request.current()) return;
+        // validResponse already ran inside request(); a shape mismatch
+        // throws ApiUnavailable. Only a validated session is rendered.
+        if (status) {
+          setState(status, "success", { title: "Signed in", message: "Your session was verified by the learning service." });
+        }
+        var email = $("[data-profile-email]", main);
+        if (email) email.textContent = (session.user && session.user.email) || "Not available";
+        var verified = $("[data-profile-verified]", main);
+        if (verified) verified.textContent = (session.user && session.user.emailVerified === true && user.emailVerified === true) ? "Verified" : "Not verified";
+        $all("[data-protected]", main).forEach(function (el) { el.hidden = false; });
+      }).catch(function (err) {
+        if (!request.current()) return;
+        clearProtected(main);
+        if (status) {
+          var kind = err && err.name === "ApiUnauthorized" ? "error" : classifyError(err);
+          setState(status, kind, {
+            title: kind === "offline" ? "Offline" : "Session could not be verified",
+            message: kind === "offline"
+              ? "EkGuru can't reach the learning service right now. Try again when you are back online."
+              : describeError(err)
+          });
+        }
+      });
+    }
+    /* bfcache re-validation: on a persisted pageshow, re-check the session
+       for the last known user (or clear if signed out) so restored private
+       data is never shown without a fresh server verification. */
+    revalidators.push(function () { if (currentUser) checkSession(currentUser); else { guard.begin(); clearProtected(main); } });
+    student().then(function (mod) {
+      m = mod;
       if (!m.configured()) {
         if (status) setState(status, "maintenance", { title: "Sign-in is not configured", message: "Student sign-in is not connected yet. Free lessons remain available." });
         return;
       }
       return m.connect().then(function (conn) {
         var sdk = conn.sdk, auth = conn.auth;
-        return m.watch(function (user) {
-          var request = guard.begin();
-          if (logoutInProgress) return;
-          if (!user) {
-            if (page === "dashboard") root.location.replace("account.html");
-            else if (status) setState(status, "empty", { title: "Not signed in", message: "Sign in with Google to see this page." });
-            return;
-          }
-          if (status) setState(status, "loading", { title: "Verifying your session…", message: "Checking your account with the learning service." });
-          // Approved route only, with a Firebase bearer token.
-          m.request("session", user, { signal: request.signal }).then(function (session) {
-            if (!request.current()) return;
-            // validResponse already ran inside request(); a shape mismatch
-            // throws ApiUnavailable. Only a validated session is rendered.
-            if (status) {
-              setState(status, "success", { title: "Signed in", message: "Your session was verified by the learning service." });
-            }
-            var email = $("[data-profile-email]", main);
-            if (email) email.textContent = (session.user && session.user.email) || "Not available";
-            var verified = $("[data-profile-verified]", main);
-            if (verified) verified.textContent = (session.user && session.user.emailVerified === true && user.emailVerified === true) ? "Verified" : "Not verified";
-            $all("[data-protected]", main).forEach(function (el) { el.hidden = false; });
-          }).catch(function (err) {
-            if (!request.current()) return;
-            clearProtected(main);
-            if (status) {
-              var kind = err && err.name === "ApiUnauthorized" ? "error" : classifyError(err);
-              setState(status, kind, {
-                title: kind === "offline" ? "Offline" : "Session could not be verified",
-                message: kind === "offline"
-                  ? "EkGuru can't reach the learning service right now. Try again when you are back online."
-                  : describeError(err)
-              });
-            }
-          });
-        }).catch(function () {
+        return m.watch(checkSession).catch(function () {
           guard.invalidate();
           if (status) setState(status, "error", { title: "Session could not be restored", message: "Please sign in again." });
         });
@@ -280,6 +308,9 @@
       if (logoutInProgress) return;
       logoutInProgress = true;
       sessionInvalidators.forEach(function (invalidate) { invalidate(); });
+      // Tell other tabs to clear their protected data now, not when Firebase
+      // propagates the token change. Firebase still revokes the token.
+      if (sessionChannel) { try { sessionChannel.postMessage({ type: "logout" }); } catch (_) {} }
       $all("[data-protected-status]").forEach(function (status) {
         setState(status, "loading", { title: "Signing out", message: "Closing your session." });
       });
@@ -402,31 +433,40 @@
       var guard = sessionGuard(function () {
         setState(host, "loading");
       });
-      student().then(function (m) {
-        return m.connect().then(function (conn) {
-          return m.watch(function (user) {
-            var request = guard.begin();
-            if (logoutInProgress) return;
-            if (!user) {
-              setState(host, "empty", { title: "Not signed in", message: "Sign in with Google to see this panel." });
-              return;
-            }
-            m.request("session", user, { signal: request.signal }).then(function (data) {
-              if (!request.current()) return;
-              var render = host.getAttribute("data-render");
-              if (render && typeof root[render] === "function") root[render](host, data);
-              else setState(host, "empty", { title: "Nothing to show", message: "The service returned no data for this view." });
-            }).catch(function (err) {
-              if (!request.current()) return;
-              var kind = err && err.name === "ApiUnauthorized" ? "error" : classifyError(err);
-              setState(host, kind, {
-                title: kind === "offline" ? "Offline" : "Service in maintenance",
-                message: kind === "offline"
-                  ? "EkGuru can't reach this service right now. Try again when you are back online."
-                  : "This panel needs EkGuru's private service, which is in maintenance right now."
-              });
-            });
+      var currentUser = null;
+      var m = null;
+      function checkPanel(user) {
+        currentUser = user;
+        var request = guard.begin();
+        if (logoutInProgress) return;
+        if (!user) {
+          setState(host, "empty", { title: "Not signed in", message: "Sign in with Google to see this panel." });
+          return;
+        }
+        if (!m) return;
+        m.request("session", user, { signal: request.signal }).then(function (data) {
+          if (!request.current()) return;
+          var render = host.getAttribute("data-render");
+          if (render && typeof root[render] === "function") root[render](host, data);
+          else setState(host, "empty", { title: "Nothing to show", message: "The service returned no data for this view." });
+        }).catch(function (err) {
+          if (!request.current()) return;
+          var kind = err && err.name === "ApiUnauthorized" ? "error" : classifyError(err);
+          setState(host, kind, {
+            title: kind === "offline" ? "Offline" : "Service in maintenance",
+            message: kind === "offline"
+              ? "EkGuru can't reach this service right now. Try again when you are back online."
+              : "This panel needs EkGuru's private service, which is in maintenance right now."
           });
+        });
+      }
+      /* bfcache re-validation: re-check the panel session on a persisted
+         pageshow so restored private data is re-verified, not shown stale. */
+      revalidators.push(function () { if (currentUser) checkPanel(currentUser); else { guard.begin(); setState(host, "empty", { title: "Not signed in", message: "Sign in with Google to see this panel." }); } });
+      student().then(function (mod) {
+        m = mod;
+        return m.connect().then(function (conn) {
+          return m.watch(checkPanel);
         });
       }).catch(function () {
         setState(host, "maintenance", { title: "Service in maintenance", message: "This panel needs EkGuru's private service, which is in maintenance right now." });
@@ -444,6 +484,19 @@
     $all("form[data-platform-form]").forEach(initForm);
     $all("[data-checkout-card], [data-page=\"checkout\"]").forEach(initCheckout);
     initDataPanels();
+
+    /* Back-forward cache (bfcache): when the browser restores this page
+       from cache, init() does NOT re-run, so any private data left in the
+       restored DOM would be shown without re-verification. On a persisted
+       pageshow, re-run every registered revalidator so each surface is
+       re-checked against the server (or cleared) before it is shown again. */
+    if (root.addEventListener) {
+      root.addEventListener("pageshow", function (ev) {
+        if (ev && ev.persisted) {
+          revalidators.forEach(function (revalidate) { revalidate(); });
+        }
+      });
+    }
 
     var maint = $("#platform-maintenance");
     if (maint && maint.getAttribute("data-force") !== "off") {
