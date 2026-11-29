@@ -25,6 +25,7 @@
 "use strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { runInNewContext } from "node:vm";
 
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "../..");
 const read = (p) => readFileSync(path.join(ROOT, p), "utf8");
@@ -87,6 +88,108 @@ check("gate.js requires a passcode hash and locks when absent",
   /passcodeHash/.test(gate) && /lockScreen/.test(gate) && /setupScreen/.test(gate));
 check("gate.js never stores the passcode, only its hash",
   /only a hash/i.test(gate) && !/passcode\s*=/.test(gate.replace(/passcodeHash/g, "")));
+
+/* Behavioral session-race tests execute the actual platform source with
+   synthetic auth, API and DOM objects. No private data or network. */
+const pending = [];
+const observers = [];
+const events = [];
+const field = () => ({ textContent: "", hidden: false });
+const emailField = field(), verifiedField = field(), privateSection = field();
+const statusField = { innerHTML: "", setAttribute() {} };
+const button = {
+  handler: null, setAttribute() {}, removeAttribute() {},
+  addEventListener(name, fn) { if (name === "click") this.handler = fn; }
+};
+const elements = {
+  "[data-profile-email]": emailField,
+  "[data-profile-verified]": verifiedField,
+  "[data-protected-status]": statusField,
+  "[data-logout]": button
+};
+const main = {
+  querySelector(sel) { return elements[sel] || null; },
+  querySelectorAll(sel) {
+    if (sel === "[data-protected]") return [privateSection];
+    if (sel === "[data-profile-email], [data-profile-verified]") return [emailField, verifiedField];
+    if (sel === "[data-protected-status]") return [statusField];
+    return [];
+  }
+};
+const authState = { currentUser: null };
+const fakeAuth = {
+  configured: () => true,
+  connect: async () => ({
+    auth: authState,
+    sdk: { signOut: async () => { events.push("firebase-signout"); authState.currentUser = null; } }
+  }),
+  watch: async cb => { observers.push(cb); return () => {}; }
+};
+const fakeApi = {
+  request(operation, user, options) {
+    events.push(operation + ":" + user.id);
+    return new Promise((resolve, reject) => pending.push({ operation, user, options, resolve, reject }));
+  }
+};
+const documentMock = {
+  readyState: "loading", addEventListener() {},
+  querySelector: main.querySelector, querySelectorAll: main.querySelectorAll
+};
+const win = {
+  document: documentMock, navigator: { onLine: true },
+  location: { replace(url) { events.push("redirect:" + url); } },
+  __auth: fakeAuth, __api: fakeApi
+};
+const instrumented = platform
+  .replace('import("./student/auth.js")', 'Promise.resolve(root.__auth)')
+  .replace('import("./student/api.js")', 'Promise.resolve(root.__api)')
+  .replace("  root.EkGuruPlatform = {", "  root.__test = { initProtected: initProtected, initLogout: initLogout };\n  root.EkGuruPlatform = {");
+runInNewContext(instrumented, { window: win, AbortController });
+const flush = () => new Promise(resolve => setImmediate(resolve));
+const A = { id: "synthetic-a", emailVerified: true };
+const B = { id: "synthetic-b", emailVerified: true };
+const profile = email => ({ user: { email, emailVerified: true } });
+win.__test.initProtected("account", main);
+await flush();
+check("private elements start hidden before session resolution", privateSection.hidden);
+check("one protected observer is installed", observers.length === 1);
+const observe = observers[0];
+observe(A);
+const requestA = pending.at(-1);
+observe(B);
+const requestB = pending.at(-1);
+check("account switch aborts previous session request", requestA.options.signal.aborted);
+requestB.resolve(profile("b@example.invalid"));
+await flush();
+check("current account renders after validated session", !privateSection.hidden && emailField.textContent === "b@example.invalid");
+requestA.resolve(profile("a@example.invalid"));
+await flush();
+check("stale success cannot replace current account", emailField.textContent === "b@example.invalid");
+observe(null);
+check("signed-out state hides and clears account data immediately", privateSection.hidden && emailField.textContent === "");
+observe(A);
+const stale = pending.at(-1);
+observe(null);
+stale.resolve(profile("a@example.invalid"));
+await flush();
+check("in-flight response cannot restore signed-out account", privateSection.hidden && emailField.textContent === "");
+observe(B);
+pending.at(-1).reject(new Error("synthetic failure"));
+await flush();
+check("failed session never renders private fields", privateSection.hidden && emailField.textContent === "");
+observe(B);
+pending.at(-1).resolve(profile("b@example.invalid"));
+await flush();
+authState.currentUser = B;
+win.__test.initLogout(main);
+button.handler();
+await flush();
+const logout = pending.at(-1);
+check("logout clears private UI immediately", privateSection.hidden && emailField.textContent === "");
+check("backend logout starts before Firebase sign-out", logout.operation === "logout" && !events.includes("firebase-signout"));
+logout.resolve({ loggedOut: true });
+await flush();
+check("successful logout signs out then redirects", events.indexOf("firebase-signout") >= 0 && events.indexOf("firebase-signout") < events.indexOf("redirect:account.html"));
 
 console.log("\n" + checks + " checks, " + failures + " failure(s)");
 process.exit(failures ? 1 : 0);
