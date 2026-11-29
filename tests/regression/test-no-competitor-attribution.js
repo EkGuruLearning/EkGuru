@@ -216,7 +216,11 @@ for (const r of jsFiles) {
   }
   for (const m of t.matchAll(/https?:\/\/([^/"'\s<>`]+)([^\s"'<>`]*)/g)) {
     const host = m[1].toLowerCase().split(":")[0];
-    if (!ALLOWED_HOSTS.has(host) && !APPROVED_TUTOR_PHOTOS.has(m[0])) fails("URL host outside allowlist in JS", r, m[0]);
+    // Owner-approved allowances for the reviewed Firebase student module:
+    // the SDK's own docs link, and the approved private Worker origin.
+    const firebaseSdkDoc = r === "js/student/firebase-sdk.js" && m[0] === "https://firebase.google.com/docs/studio/preview-apps#preview-backend";
+    const proposedStudentApi = ["js/student/api.js", "js/student/config.js"].includes(r) && m[0] === "https://api.ekguru.shop";
+    if (!ALLOWED_HOSTS.has(host) && !APPROVED_TUTOR_PHOTOS.has(m[0]) && !firebaseSdkDoc && !proposedStudentApi) fails("URL host outside allowlist in JS", r, m[0]);
   }
   if (/preplyUrl\s*:\s*["'][^"']+["']/.test(t)) fails("non-empty preplyUrl literal in public JS", r);
   if (/sameAs\s*:\s*\[[^\]]*preplyUrl/i.test(t)) fails("sameAs built from preplyUrl", r);

@@ -88,6 +88,18 @@ const SHELL = [
      always fetched fresh); only these shared assets belong in the shell. */
   "./css/platform.css",
   "./js/platform.js",
+  /* Real Firebase Google authentication (js/student/). platform.js
+     imports auth.js + api.js on demand; firebase-sdk.js is the bundled
+     SDK they load. These are code, so the fetch handler serves them
+     network-first; precaching them keeps the sign-in usable offline. */
+  "./js/student/auth.js",
+  "./js/student/api.js",
+  "./js/student/config.js",
+  "./js/student/firebase-sdk.js",
+  "./js/student/i18n.js",
+  "./js/student/nav.js",
+  "./js/student/app.js",
+  "./css/student-account.css",
   "./courses/",
   "./js/course-player.js",
   "./data/courses/index.json",

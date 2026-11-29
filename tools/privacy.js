@@ -16,6 +16,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
+const { FIREBASE_PATH, FIREBASE_WEB_KEY } = require("./lib/public-secret-scan.cjs");
 
 const ROOT = path.join(__dirname, "..");
 const REPORTS = path.join(ROOT, "reports");
@@ -100,6 +101,15 @@ function shannon(s) {
 function isBenignSecretMatch(name, val) {
   // Web3Forms-style UUIDs (public access keys, by design)
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val)) return true;
+  if (name === "token= secret") {
+    // The generic token= pattern also matches code that assigns a
+    // property reference (the bundled Firebase SDK writes
+    // `accessToken=s.accessToken` / `access_token=this.accessToken`).
+    // A real secret is a standalone literal token, never a dotted
+    // property path. Only the code shape is excluded.
+    const valPart = val.replace(/^[^:=]*[:=]\s*["']?/, "");
+    if (/^[A-Za-z_$][\w$]*\.[\w$]+$/.test(valPart)) return true;
+  }
   if (name === "AWS secret key") {
     // git SHA-1 / build fingerprint: 40 hex chars. The values flagged
     // here were verified to be commit objects (git cat-file = commit).
@@ -143,8 +153,13 @@ for (const f of files) {
   /* npm/yarn lockfiles embed integrity hashes (base64, 40 chars, high
      entropy) that the generic AWS-secret pattern cannot tell apart from a
      real key. They are content hashes, not credentials, so the secret
-     scan skips them; emails/phones in a lockfile are still scanned. */
+     scan skips them; emails/phones in a lockfile are still scanned.
+     data/copy-index.json is the same class: a generated file of comma-
+     separated FNV shingle hashes. Those hash fragments look like 10-digit
+     numbers to the phone scan, so phones are skipped there too; emails and
+     secrets are still scanned. */
   const isLockfile = /(^|\/)(package-lock|yarn-lock)\.json$/.test(rel);
+  const isCopyIndex = /(^|\/)data\/copy-index\.json$/.test(rel);
   for (const pat of SECRET_PATTERNS) {
     if (isLockfile && pat.name === "AWS secret key") continue;
     let m;
@@ -152,6 +167,13 @@ for (const f of files) {
     while ((m = pat.re.exec(text)) !== null) {
       const val = m[0];
       if (isBenignSecretMatch(pat.name, val)) continue;
+      /* The Firebase web API key is a public project identifier, not an
+         admin credential. The owner explicitly approved this exact key at
+         this exact config path. Any other Google API key still fails.
+         The key value is sourced from the shared allowlist module (not
+         inline here) so this scanner does not flag its own allowlist. */
+      if (pat.name === "Google API key (AIza)" && rel === FIREBASE_PATH &&
+          val === FIREBASE_WEB_KEY) continue;
       addFinding("secret", rel, `${pat.name}: ${val.slice(0, 40)}`);
     }
   }
@@ -187,6 +209,7 @@ for (const f of files) {
     for (const mm of text.matchAll(PHONE_RE)) {
       const ph = mm[0];
       const digits = ph.replace(/\D/g, "");
+      if (isCopyIndex) continue;          // generated shingle hashes, not dialable numbers
       if (digits === "8175326569491671") continue;
       if (SHEET_GIDS.has(digits)) continue;
       if (gids.has(digits)) continue;

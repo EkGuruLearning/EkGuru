@@ -1,31 +1,39 @@
 /* =========================================================
    EkGuru — PLATFORM BEHAVIOUR  (js/platform.js)
    ---------------------------------------------------------
-   Shared behaviour for the account, dashboard, booking,
-   checkout, payment and status pages.
+   Shared behaviour for the account, dashboard, tutor
+   dashboard, booking, checkout, payment and status pages.
+
+   This file uses the REAL approved authentication: the reviewed
+   Firebase Google sign-in module in js/student/ (auth.js, api.js,
+   firebase-sdk.js). It does NOT invent a private API endpoint of
+   its own.
 
    The rule this file obeys: NEVER invent a result.
 
-   The private account / booking / payment API is in maintenance
-   mode. When a surface needs that API and it is not reachable,
-   the page shows an honest maintenance (or offline / error)
-   state. It never renders a fake "signed in", a fake booking, a
-   fake payment confirmation or a fake receipt. If a real
-   endpoint answers with a real result, only that result is shown.
+   - Sign-in uses the actual Firebase Google provider
+     (signInWithPopup). It is not a POST to a made-up /session
+     route.
+   - The only approved private account routes are /v1/auth/session
+     and /v1/auth/logout (js/student/api.js). Every call carries a
+     Firebase bearer token (user.getIdToken()) and the response is
+     validated against the approved shape before anything is shown.
+   - A generic HTTP 200 is NOT treated as a confirmed business
+     outcome. Only a response that passes the approved validator
+     (validResponse) is rendered; anything else is an honest error.
+   - Booking, checkout and payment surfaces are in maintenance
+     because the approved commerce contracts are not yet deployed.
+     They show an honest maintenance state and never fabricate an
+     order, a booking, a payment confirmation or a receipt.
 
-   Dependency-free. Loaded with `defer` on every platform page.
+   Dependency-free except the dynamically imported js/student/
+   module. Loaded with `defer` on every platform page.
    ========================================================= */
 (function (root) {
   "use strict";
 
   var doc = root.document;
   if (!doc) return; // also loaded by Node tooling/tests
-
-  /* The approved private API base. Relative so it works behind any
-     host/origin (the dev preview proxies it to the backend). When the
-     backend is in maintenance the requests fail and the pages fall back
-     to an honest state — they never fabricate a response. */
-  var API = (root.EKGURU_PLATFORM_API && root.EKGURU_PLATFORM_API.base) || "/api/platform";
 
   function $(sel, ctx) { return (ctx || doc).querySelector(sel); }
   function $all(sel, ctx) { return Array.prototype.slice.call((ctx || doc).querySelectorAll(sel)); }
@@ -42,9 +50,6 @@
     offline: "📡", error: "⚠️", success: "✅"
   };
 
-  /* Render an honest state into a host element. `kind` is one of
-     loading | empty | maintenance | offline | error. `opts` may carry
-     title, message and an optional action label + href. */
   function setState(host, kind, opts) {
     if (!host) return;
     opts = opts || {};
@@ -78,22 +83,7 @@
     }[kind] || "";
   }
 
-  /* ---- API request (honest fallback) ---------------------------- */
-  /* Returns a promise. It NEVER resolves with invented data: a network
-     error, a non-2xx response or a maintenance flag rejects, and the
-     caller renders the matching honest state. */
-  function request(path, options) {
-    return fetch(API + path, options).then(function (r) {
-      if (!r.ok) {
-        var err = new Error("HTTP " + r.status);
-        err.status = r.status;
-        throw err;
-      }
-      return r.json();
-    });
-  }
-
-  /* Classify a failure into the most honest state. */
+  /* ---- error classification -------------------------------------- */
   function classifyError(err) {
     if (root.navigator && root.navigator.onLine === false) return "offline";
     if (err && (err.name === "TypeError" || /Failed to fetch|NetworkError/i.test(String(err.message || err)))) {
@@ -102,44 +92,173 @@
     return "error";
   }
 
-  /* ---- sign-in --------------------------------------------------- */
-  /* A Google sign-in entry. It asks the approved private auth contract
-     for a session. In maintenance mode the request fails and the card
-     shows an honest maintenance state — it never claims a signed-in
-     user. */
+  function describeError(err) {
+    // Map the approved Firebase / API error codes to honest copy.
+    var code = err && err.code ? String(err.code) : "";
+    if (code === "auth/popup-closed-by-user") return "Google sign-in was closed before it finished.";
+    if (code === "auth/popup-blocked") return "Your browser blocked the sign-in window. Allow popups and try again.";
+    if (code === "auth/unauthorized-domain") return "This domain is not authorised for sign-in yet.";
+    if (code === "auth/too-many-requests") return "Too many attempts. Please try again later.";
+    if (code === "auth/network-request-failed") return "Network unavailable. Check your connection and try again.";
+    if (err && err.name === "ApiUnauthorized") return "Your session could not be verified. Please sign in again.";
+    if (err && err.name === "ApiForbidden") return "This request is not permitted.";
+    if (err && err.name === "ApiUnavailable") return "The learning service is temporarily unavailable.";
+    return "We could not complete that request. Please try again later.";
+  }
+
+  /* ---- the approved student module (lazy) ------------------------ */
+  /* js/student/ is an ES module. It is imported on demand so the
+     platform pages only pay for it when they actually need Firebase.
+     The approved auth (configured/connect/watch) comes from auth.js
+     and the approved private routes (request) from api.js. If the
+     module or the network is unavailable, the pages fall back to an
+     honest state — they never fabricate an auth result. */
+  var studentMod = null;
+  function student() {
+    if (studentMod) return Promise.resolve(studentMod);
+    studentMod = Promise.all([
+      import("./student/auth.js"),
+      import("./student/api.js")
+    ]).then(function (mods) {
+      return {
+        configured: mods[0].configured,
+        connect: mods[0].connect,
+        watch: mods[0].watch,
+        request: mods[1].request,
+        ApiUnauthorized: mods[1].ApiUnauthorized,
+        ApiForbidden: mods[1].ApiForbidden,
+        ApiUnavailable: mods[1].ApiUnavailable
+      };
+    }).catch(function () { studentMod = null; throw new Error("student module unavailable"); });
+    return studentMod;
+  }
+
+  /* The approved private account routes and their response validators
+     are re-exported from js/student/api.js. We never call a route that
+     is not in that allow-list. */
+  function approvedOperation(name) {
+    // The only approved operations (js/student/api.js operations map):
+    //   session  -> GET  /v1/auth/session   (shape: session)
+    //   logout   -> POST /v1/auth/logout   (shape: logout)
+    var OP = {
+      session: { method: "GET", path: "/v1/auth/session", shape: "session" },
+      logout: { method: "POST", path: "/v1/auth/logout", shape: "logout" }
+    };
+    return OP[name] || null;
+  }
+
+  /* ---- sign-in (real Firebase Google) ---------------------------- */
+  /* The Google button triggers the actual Firebase signInWithPopup.
+     On success the browser is sent to the dashboard; on failure an
+     honest error is shown. No fake session is ever created. */
   function initSignIn(card) {
     var btn = $("[data-signin]", card);
     if (!btn) return;
     var status = $("[data-signin-status]", card);
     btn.addEventListener("click", function () {
+      if (btn.getAttribute("disabled")) return;
       btn.setAttribute("disabled", "disabled");
-      if (status) setState(status, "loading", { title: "Connecting to Google…", message: "Asking the sign-in service to confirm your account." });
-      request("/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
-        .then(function (data) {
-          // Only a REAL server response reaches here. Redirect to the
-          // account page; the page itself still shows the real state.
-          if (data && data.redirect) { root.location.href = data.redirect; return; }
-          throw new Error("no redirect");
-        })
-        .catch(function (err) {
-          var kind = classifyError(err);
-          if (status) {
-            setState(status, kind, {
-              title: kind === "offline" ? "Sign-in is offline" : "Sign-in is preparing",
-              message: kind === "offline"
-                ? "EkGuru can't reach the sign-in service right now. Check your connection and try again."
-                : "Google sign-in is being rolled out and is not available yet. No account has been created or signed in."
-            });
-          }
-        })
-        .then(function () { btn.removeAttribute("disabled"); });
+      if (status) setState(status, "loading", { title: "Opening Google sign-in…", message: "Asking Google to confirm your account." });
+      student().then(function (m) {
+        return m.configured() ? m.connect() : Promise.reject(new Error("AUTH_NOT_CONFIGURED"));
+      }).then(function (conn) {
+        var sdk = conn.sdk;
+        return sdk.setPersistence(conn.auth, sdk.browserSessionPersistence)
+          .then(function () { return sdk.signInWithPopup(conn.auth, new sdk.GoogleAuthProvider()); })
+          .then(function () { root.location.assign("dashboard.html"); });
+      }).catch(function (err) {
+        var kind = classifyError(err);
+        if (status) {
+          setState(status, kind === "offline" ? "offline" : "error", {
+            title: kind === "offline" ? "Sign-in is offline" : "Sign-in could not complete",
+            message: kind === "offline"
+              ? "EkGuru can't reach the sign-in service right now. Check your connection and try again."
+              : describeError(err)
+          });
+        }
+      }).then(function () { btn.removeAttribute("disabled"); });
     });
   }
 
-  /* ---- forms ----------------------------------------------------- */
-  /* Light, dependency-free validation. On submit the form shows a
-     loading state and asks the private API; in maintenance it reports
-     honestly and never claims a saved record. */
+  /* ---- protected surface (dashboard / tutor dashboard) ----------- */
+  /* Watches the real Firebase auth state. When signed in, it calls
+     the approved /v1/auth/session route with a Firebase bearer token
+     and validates the response shape before rendering anything. A
+     generic 200 that does not match the approved shape is an error,
+     not a confirmed outcome. */
+  function initProtected(page) {
+    var main = $("[data-protected-root]") || doc.body;
+    var status = $("[data-protected-status]");
+    student().then(function (m) {
+      if (!m.configured()) {
+        if (status) setState(status, "maintenance", { title: "Sign-in is not configured", message: "Student sign-in is not connected yet. Free lessons remain available." });
+        return;
+      }
+      return m.connect().then(function (conn) {
+        var sdk = conn.sdk, auth = conn.auth;
+        return m.watch(function (user) {
+          if (!user) {
+            if (page === "dashboard") root.location.replace("account.html");
+            else if (status) setState(status, "empty", { title: "Not signed in", message: "Sign in with Google to see this page." });
+            return;
+          }
+          if (status) setState(status, "loading", { title: "Verifying your session…", message: "Checking your account with the learning service." });
+          // Approved route only, with a Firebase bearer token.
+          m.request("session", user, {}).then(function (session) {
+            // validResponse already ran inside request(); a shape mismatch
+            // throws ApiUnavailable. Only a validated session is rendered.
+            if (status) {
+              setState(status, "success", { title: "Signed in", message: "Your session was verified by the learning service." });
+            }
+            var email = $("[data-profile-email]");
+            if (email) email.textContent = (session.user && session.user.email) || "Not available";
+            var verified = $("[data-profile-verified]");
+            if (verified) verified.textContent = (session.user && session.user.emailVerified === true && user.emailVerified === true) ? "Verified" : "Not verified";
+            $all("[data-protected]", main).forEach(function (el) { el.hidden = false; });
+          }).catch(function (err) {
+            if (status) {
+              var kind = err && err.name === "ApiUnauthorized" ? "error" : classifyError(err);
+              setState(status, kind, {
+                title: kind === "offline" ? "Offline" : "Session could not be verified",
+                message: kind === "offline"
+                  ? "EkGuru can't reach the learning service right now. Try again when you are back online."
+                  : describeError(err)
+              });
+            }
+          });
+        }).catch(function () {
+          if (status) setState(status, "error", { title: "Session could not be restored", message: "Please sign in again." });
+        });
+      });
+    }).catch(function () {
+      if (status) setState(status, "maintenance", { title: "Sign-in is temporarily unavailable", message: "The sign-in service could not be reached. Free lessons remain available." });
+    });
+  }
+
+  /* ---- logout (approved /v1/auth/logout) ------------------------ */
+  function initLogout(card) {
+    var btn = $("[data-logout]", card);
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      btn.setAttribute("disabled", "disabled");
+      student().then(function (m) {
+        return m.connect().then(function (conn) {
+          return m.watch(function (user) {
+            if (!user) { root.location.replace("account.html"); return; }
+            return conn.sdk.signOut(conn.auth)
+              .then(function () { return m.request("logout", user, {}).then(function () { root.location.replace("account.html"); }, function () { root.location.replace("account.html"); }); })
+              .catch(function () { root.location.replace("account.html"); });
+          });
+        });
+      }).catch(function () { root.location.replace("account.html"); });
+    });
+  }
+
+  /* ---- forms (honest maintenance; no invented endpoints) --------- */
+  /* The approved account routes cover session and logout only. Forms
+     that would write to a service that is not yet deployed (settings,
+     bookings) are shown as an honest maintenance state on submit:
+     nothing is recorded and no success is claimed. */
   function validateField(field) {
     var input = $("input, select, textarea", field);
     if (!input) return true;
@@ -170,77 +289,36 @@
         if (first) first.focus();
         return;
       }
+      // The approved account routes do not include a write endpoint for
+      // these forms yet. Report honestly; never claim a saved record.
       submit.setAttribute("disabled", "disabled");
-      if (status) setState(status, "loading", { title: "Submitting…", message: "Sending your request to EkGuru." });
-      var action = form.getAttribute("data-action") || "";
-      request(action, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(serialize(form))
-      })
-        .then(function (data) {
-          if (status) setState(status, "success", { title: "Request received", message: "EkGuru received your request." });
-        })
-        .catch(function (err) {
-          var kind = classifyError(err);
-          if (status) setState(status, kind, {
-            title: kind === "offline" ? "Not sent — you're offline" : "Not sent — service in maintenance",
-            message: kind === "offline"
-              ? "EkGuru couldn't reach the service. Your input is still on this page — try again when you're back online."
-              : "This request needs a live EkGuru service, which is in maintenance right now. Nothing was recorded."
-          });
-        })
-        .then(function () { submit.removeAttribute("disabled"); });
+      if (status) setState(status, "maintenance", {
+        title: "Not sent — service in maintenance",
+        message: "This request needs a live EkGuru service, which is in maintenance right now. Nothing was recorded."
+      });
+      submit.removeAttribute("disabled");
     });
   }
 
-  function serialize(form) {
-    var out = {};
-    $all("input, select, textarea", form).forEach(function (el) {
-      if (!el.name) return;
-      if (el.type === "checkbox") out[el.name] = el.checked;
-      else out[el.name] = el.value;
-    });
-    return out;
-  }
-
-  /* ---- checkout -------------------------------------------------- */
-  /* The checkout "continue to payment" button asks the approved payment
-     service for a real order. In maintenance it reports honestly; it
-     never fabricates an order id or a confirmation. */
+  /* ---- checkout (honest maintenance; no invented /order) --------- */
+  /* Online payment is in maintenance. The checkout button does NOT
+     call a made-up /order route. It reports the honest maintenance
+     state: no order is placed and no payment is taken. */
   function initCheckout(root) {
     var btn = $("[data-checkout]", root);
     if (!btn) return;
     var status = $("[data-checkout-status]", root);
     btn.addEventListener("click", function () {
       btn.setAttribute("disabled", "disabled");
-      if (status) setState(status, "loading", { title: "Preparing payment…", message: "Asking the payment service for a real order." });
-      request("/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
-        .then(function (data) {
-          if (data && data.providerUrl) { root.location.href = data.providerUrl; return; }
-          throw new Error("no provider url");
-        })
-        .catch(function (err) {
-          var kind = classifyError(err);
-          if (status) {
-            setState(status, kind, {
-              title: kind === "offline" ? "Payment is offline" : "Payment is in maintenance",
-              message: kind === "offline"
-                ? "EkGuru can't reach the payment service right now. No order was placed."
-                : "Online payment is being prepared and is not available yet. No order was placed and no payment was taken."
-            });
-          }
-        })
-        .then(function () { btn.removeAttribute("disabled"); });
+      if (status) setState(status, "maintenance", {
+        title: "Payment is in maintenance",
+        message: "Online payment is being prepared and is not available yet. No order was placed and no payment was taken."
+      });
+      btn.removeAttribute("disabled");
     });
   }
 
-  /* ---- data panels ---------------------------------------------- */
-  /* A panel marked data-state-loading shows a loading state, then asks
-     the private API named by data-endpoint (if any). Any failure is
-     rendered as the honest maintenance / offline / error state. A panel
-     with no endpoint is a placeholder for a service that is in
-     maintenance, so it reports that directly instead of spinning forever. */
+  /* ---- data panels (approved session only; else maintenance) ----- */
   function initDataPanels() {
     $all("[data-state-loading]").forEach(function (host) {
       if (host.getAttribute("data-state")) return;
@@ -253,32 +331,55 @@
         });
         return;
       }
-      request(endpoint, { method: "GET" })
-        .then(function (data) {
-          var render = host.getAttribute("data-render");
-          if (render && typeof root[render] === "function") root[render](host, data);
-          else setState(host, "empty", { title: "Nothing to show", message: "The service returned no data for this view." });
-        })
-        .catch(function (err) {
-          var kind = classifyError(err);
-          setState(host, kind, {
-            title: kind === "offline" ? "Offline" : "Service in maintenance",
-            message: kind === "offline"
-              ? "EkGuru can't reach this service right now. Try again when you are back online."
-              : "This panel needs EkGuru's private service, which is in maintenance right now."
+      // Only the approved /v1/auth/session route may be fetched here,
+      // and only with a Firebase bearer token. Any other endpoint is
+      // not an approved contract, so it reports maintenance honestly.
+      if (endpoint !== "/v1/auth/session") {
+        setState(host, "maintenance", {
+          title: "Service in maintenance",
+          message: "This panel needs EkGuru's private service, which is in maintenance right now."
+        });
+        return;
+      }
+      student().then(function (m) {
+        return m.connect().then(function (conn) {
+          return m.watch(function (user) {
+            if (!user) {
+              setState(host, "empty", { title: "Not signed in", message: "Sign in with Google to see this panel." });
+              return;
+            }
+            m.request("session", user, {}).then(function (data) {
+              var render = host.getAttribute("data-render");
+              if (render && typeof root[render] === "function") root[render](host, data);
+              else setState(host, "empty", { title: "Nothing to show", message: "The service returned no data for this view." });
+            }).catch(function (err) {
+              var kind = err && err.name === "ApiUnauthorized" ? "error" : classifyError(err);
+              setState(host, kind, {
+                title: kind === "offline" ? "Offline" : "Service in maintenance",
+                message: kind === "offline"
+                  ? "EkGuru can't reach this service right now. Try again when you are back online."
+                  : "This panel needs EkGuru's private service, which is in maintenance right now."
+              });
+            });
           });
         });
+      }).catch(function () {
+        setState(host, "maintenance", { title: "Service in maintenance", message: "This panel needs EkGuru's private service, which is in maintenance right now." });
+      });
     });
   }
 
   /* ---- page wiring ---------------------------------------------- */
   function init() {
     $all("[data-signin-card]").forEach(initSignIn);
+    $all("[data-protected-root]").forEach(function (el) {
+      initProtected(el.getAttribute("data-page") || "dashboard");
+    });
+    $all("[data-logout]").forEach(function (b) { initLogout(b.closest("[data-logout-card]") || b.parentElement); });
     $all("form[data-platform-form]").forEach(initForm);
     $all("[data-checkout-card], [data-page=\"checkout\"]").forEach(initCheckout);
     initDataPanels();
 
-    /* A maintenance banner can be toggled by the owner without code. */
     var maint = $("#platform-maintenance");
     if (maint && maint.getAttribute("data-force") !== "off") {
       maint.hidden = false;
@@ -288,5 +389,8 @@
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", init);
   else init();
 
-  root.EkGuruPlatform = { setState: setState, request: request, classifyError: classifyError, validateField: validateField };
+  root.EkGuruPlatform = {
+    setState: setState, classifyError: classifyError,
+    validateField: validateField, approvedOperation: approvedOperation
+  };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -116,10 +116,24 @@ ACCOUNT_BODY = """  <nav class="plat-crumbs" aria-label="Breadcrumb"><a href="in
       </button>
       <div style="height:16px"></div>
       <div data-signin-status role="status" aria-live="polite"></div>
-      <p class="hint">Sign-in is being rolled out. Until the service is available you will see a clear notice here — no account is created and nothing is signed in.</p>
+      <p class="hint">Sign in with your Google account. EkGuru uses real Firebase Google authentication — no account is created and nothing is signed in until Google confirms it.</p>
     </section>
 
-    <section class="plat-card">
+    <section class="plat-card" data-protected-root data-page="account" hidden>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <h2>Your account</h2>
+        <button class="plat-btn plat-btn-ghost" type="button" data-logout>Sign out</button>
+      </div>
+      <p class="sub">This is the profile tied to your Google account.</p>
+      <div class="plat-row">
+        <div><span class="plat-label">Email</span><span data-profile-email>—</span></div>
+        <div><span class="plat-label">Email status</span><span data-profile-verified>—</span></div>
+      </div>
+      <div style="height:16px"></div>
+      <div data-protected-status role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="plat-card" data-protected-root data-page="account" hidden>
       <h2>Account settings</h2>
       <p class="sub">These fields apply once you are signed in.</p>
       <form class="plat-form" data-platform-form data-action="/settings" novalidate>
@@ -181,6 +195,22 @@ DASHBOARD_BODY = """  <nav class="plat-crumbs" aria-label="Breadcrumb"><a href="
     <div data-signin-status role="status" aria-live="polite"></div>
   </section>
 
+  <section class="plat-card" data-protected-root data-page="dashboard" hidden style="margin-bottom:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div>
+        <h2 style="margin:0">Signed in</h2>
+        <p class="sub" style="margin:4px 0 0">Your session is verified by the learning service.</p>
+      </div>
+      <button class="plat-btn plat-btn-ghost" type="button" data-logout>Sign out</button>
+    </div>
+    <div class="plat-row">
+      <div><span class="plat-label">Email</span><span data-profile-email>—</span></div>
+      <div><span class="plat-label">Email status</span><span data-profile-verified>—</span></div>
+    </div>
+    <div style="height:16px"></div>
+    <div data-protected-status role="status" aria-live="polite"></div>
+  </section>
+
   <div class="plat-grid cols-2">
     <section class="plat-card">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
@@ -226,6 +256,22 @@ TUTOR_DASHBOARD_BODY = """  <nav class="plat-crumbs" aria-label="Breadcrumb"><a 
     <div style="height:16px"></div>
     <div data-signin-status role="status" aria-live="polite"></div>
     <div class="plat-btn-row" style="margin-top:14px"><a class="plat-btn plat-btn-ghost" href="join.html">Apply to become a tutor</a></div>
+  </section>
+
+  <section class="plat-card" data-protected-root data-page="tutor-dashboard" hidden style="margin-bottom:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div>
+        <h2 style="margin:0">Tutor signed in</h2>
+        <p class="sub" style="margin:4px 0 0">Your tutor session is verified by the learning service.</p>
+      </div>
+      <button class="plat-btn plat-btn-ghost" type="button" data-logout>Sign out</button>
+    </div>
+    <div class="plat-row">
+      <div><span class="plat-label">Email</span><span data-profile-email>—</span></div>
+      <div><span class="plat-label">Email status</span><span data-profile-verified>—</span></div>
+    </div>
+    <div style="height:16px"></div>
+    <div data-protected-status role="status" aria-live="polite"></div>
   </section>
 
   <div class="plat-grid cols-3">
@@ -442,7 +488,7 @@ PAGES = [
      ROBOTS_NOINDEX, "TRANSACTIONAL", PAYMENT_BODY),
     ("refund-policy", "Refund Policy — EkGuru",
      "How refunds work for paid EkGuru services and how to request one.",
-     ROBOTS_INDEX, "INFORMATIONAL", REFUND_BODY),
+     ROBOTS_NOINDEX, "INFORMATIONAL", REFUND_BODY),
     ("maintenance", "Service Maintenance — EkGuru",
      "EkGuru is briefly under maintenance. Learning lessons and tools remain available.",
      ROBOTS_NOINDEX, "INFORMATIONAL", MAINTENANCE_BODY),

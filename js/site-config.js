@@ -912,6 +912,24 @@ window.EKGURU_SITE = {
 };
 
 /* =========================================================
+   MARKET CONFIGURATION
+   ---------------------------------------------------------
+   The language/market selector used by js/main.js
+   (buildLangSwitcher) and js/seo.js (translated-route
+   recognition). Unrelated to the retired payment flows —
+   preserved intact.
+   ========================================================= */
+window.EKGURU_MARKETS = [
+  { code: "en", locale: "en-US", country: "United States", flag: "🇺🇸", slug: "learn-hindi-from-usa/",   label: "English",    dir: "ltr" },
+  { code: "es", locale: "es-ES", country: "Spain",        flag: "🇪🇸", slug: "learn-hindi-from-spain/", label: "Español",    dir: "ltr" },
+  { code: "fr", locale: "fr-FR", country: "France",        flag: "🇫🇷", slug: "learn-hindi-from-france/", label: "Français",   dir: "ltr" },
+  { code: "de", locale: "de-DE", country: "Germany",       flag: "🇩🇪", slug: "learn-hindi-from-germany/", label: "Deutsch",    dir: "ltr" },
+  { code: "pt", locale: "pt-BR", country: "Brazil",        flag: "🇧🇷", slug: "learn-hindi-from-brazil/", label: "Português",  dir: "ltr" },
+  { code: "ja", locale: "ja-JP", country: "Japan",         flag: "🇯🇵", slug: "learn-hindi-from-japan/",  label: "日本語",       dir: "ltr" },
+  { code: "ar", locale: "ar-AE", country: "UAE",           flag: "🇦🇪", slug: "learn-hindi-from-uae/",    label: "العربية",    dir: "rtl" }
+];
+
+/* =========================================================
    §35 — Offline / network-state banner (motion command).
    Appended here deliberately: site-config.js is the one script
    loaded on every page (deferred), so the banner is universal

@@ -1,7 +1,11 @@
 <!DOCTYPE html>
 
-<html lang="en" dir="ltr" data-ad-class="TRANSACTIONAL">
-<head>
+<html data-learning-language="hi" lang="en" dir="ltr" data-ad-class="MEDIUM_CONTENT">
+<head><!-- ekguru:ultra-head:start -->
+<script>(function(){var t;try{t=localStorage.getItem('ekguru:theme:v2')}catch(e){}if(['light','dark','contrast'].indexOf(t)<0)t=typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.classList.add('eg-js')})()</script>
+<script src="/js/ui-motion.js" defer></script>
+<!-- ekguru:ultra-head:end -->
+
 <script>(function(){var t;try{t=localStorage.getItem('ekguru:theme:v2')}catch(e){}if(['light','dark','contrast'].indexOf(t)<0)t=typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.classList.add('eg-js')})()</script>
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -30,6 +34,10 @@
 <link href="manifest.webmanifest" rel="manifest"/>
 <link href="css/style.min.css" rel="stylesheet"/>
 <link href="css/platform.css" rel="stylesheet"/>
+<!-- ekguru:ultra-assets:start -->
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/ultra.css">
+<!-- ekguru:ultra-assets:end -->
 </head>
 <body>
 <!-- ekguru:shell-header:start -->
@@ -58,7 +66,10 @@
 <main id="main" class="plat" data-page="tutor-dashboard">
   <nav class="plat-crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> › <a href="tutor-dashboard.html">Tutor dashboard</a></nav>
   <div class="plat-head">
-    <h1>Tutor dashboard</h1>
+    <h1>Tutor dashboard</h1><!-- ekguru:ultra-byline:start -->
+<p class="eg-byline" lang="en" dir="ltr" data-eg-chrome="editorial">Author: not separately recorded. Maintained by <a href="/authors/prakash/" hreflang="en">Prakash</a>. Reviewed by: not recorded. Updated: <time datetime="2026-11-29">2026-11-29</time>. <a href="/editorial-policy/" hreflang="en">Editorial policy and corrections</a>.</p>
+<!-- ekguru:ultra-byline:end -->
+
     <p>Manage your profile, availability and bookings as a tutor on EkGuru.</p>
   </div>
 
@@ -72,6 +83,22 @@
     <div style="height:16px"></div>
     <div data-signin-status role="status" aria-live="polite"></div>
     <div class="plat-btn-row" style="margin-top:14px"><a class="plat-btn plat-btn-ghost" href="join.html">Apply to become a tutor</a></div>
+  </section>
+
+  <section class="plat-card" data-protected-root data-page="tutor-dashboard" hidden style="margin-bottom:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div>
+        <h2 style="margin:0">Tutor signed in</h2>
+        <p class="sub" style="margin:4px 0 0">Your tutor session is verified by the learning service.</p>
+      </div>
+      <button class="plat-btn plat-btn-ghost" type="button" data-logout>Sign out</button>
+    </div>
+    <div class="plat-row">
+      <div><span class="plat-label">Email</span><span data-profile-email>—</span></div>
+      <div><span class="plat-label">Email status</span><span data-profile-verified>—</span></div>
+    </div>
+    <div style="height:16px"></div>
+    <div data-protected-status role="status" aria-live="polite"></div>
   </section>
 
   <div class="plat-grid cols-3">
@@ -97,6 +124,9 @@
     <span>Tutor booking and availability surfaces are served by the private booking API, which is in maintenance. They show a clear status instead of placeholder bookings or earnings.</span>
   </div>
 </main>
+<!-- ekguru:ultra-appearance:start -->
+<section class="eg-appearance" lang="en" dir="ltr" data-eg-chrome="appearance"><label>Appearance <select data-eg-theme><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label> · <a href="/editorial-policy/" hreflang="en">Editorial policy</a> · <a href="/learn/progress/" hreflang="en">Learning journal</a></section>
+<!-- ekguru:ultra-appearance:end -->
 <!-- ekguru:shell-footer:start -->
 <footer class="ftr">
   <div class="wrap ftr-in">
