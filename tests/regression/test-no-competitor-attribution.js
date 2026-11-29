@@ -106,23 +106,25 @@ const fails = (what, where, detail) => {
   console.log(`FAIL  ${what}  →  ${where}${detail ? "  →  " + detail.slice(0, 140) : ""}`);
 };
 
-function walk(dir, out) {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (e.isDirectory()) {
-      if (!EXCL_DIRS.has(e.name)) walk(path.join(dir, e.name), out);
-    } else if (e.isFile()) {
-      out.push(path.join(dir, e.name));
-    }
-  }
+// Scope the policy gate to the same inventory that the Pages publisher uses.
+// Keep all existing editorial/admin exceptions and every policy assertion.
+// A publisher error is fatal, never a reason to skip the scan.
+const { execFileSync } = require("child_process");
+const files = JSON.parse(execFileSync("python3", [
+  "-B", "-c",
+  "import json,runpy; p=runpy.run_path('tools/build-public-dist.py'); print(json.dumps(sorted(p['iter_public']())))"
+], { cwd: ROOT, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }));
+if (!Array.isArray(files) || !files.includes("index.html") ||
+    !files.includes("js/site-config.js") ||
+    files.some(r => typeof r !== "string" || path.isAbsolute(r) || r.split("/").includes(".."))) {
+  throw new Error("Invalid public publisher inventory");
 }
-const files = [];
-walk(ROOT, files);
-const rel = (p) => path.relative(ROOT, p);
 
 const htmlFiles = [];
 const jsFiles = [];
-for (const f of files) {
-  const r = rel(f);
+for (const r of files) {
+  if (r.split("/").slice(0, -1).some(part => EXCL_DIRS.has(part))) continue;
+  const f = path.join(ROOT, r);
   if (EXCL_FILES.has(path.basename(f))) continue;
   if (f.endsWith(".html")) htmlFiles.push(r);
   else if (r.startsWith("js/") && f.endsWith(".js") && !/js\/admin[^/]*\.js$/.test(r)) jsFiles.push(r);
