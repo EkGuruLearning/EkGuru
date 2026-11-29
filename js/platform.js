@@ -186,9 +186,39 @@
      and validates the response shape before rendering anything. A
      generic 200 that does not match the approved shape is an error,
      not a confirmed outcome. */
-  function initProtected(page) {
-    var main = $("[data-protected-root]") || doc.body;
-    var status = $("[data-protected-status]");
+  var logoutInProgress = false;
+  var sessionInvalidators = [];
+  function clearProtected(main) {
+    $all("[data-protected]", main).forEach(function (el) { el.hidden = true; });
+    $all("[data-profile-email], [data-profile-verified]", main).forEach(function (el) { el.textContent = ""; });
+  }
+
+  function sessionGuard(clear) {
+    var generation = 0, controller = null;
+    function invalidate() {
+      generation++;
+      if (controller) controller.abort();
+      controller = null;
+      clear();
+    }
+    sessionInvalidators.push(invalidate);
+    return {
+      begin: function () {
+        invalidate();
+        var current = generation;
+        controller = new AbortController();
+        return { signal: controller.signal, current: function () {
+          return current === generation && !logoutInProgress;
+        } };
+      },
+      invalidate: invalidate
+    };
+  }
+
+  function initProtected(page, main) {
+    var status = $("[data-protected-status]", main);
+    var guard = sessionGuard(function () { clearProtected(main); });
+    clearProtected(main);
     student().then(function (m) {
       if (!m.configured()) {
         if (status) setState(status, "maintenance", { title: "Sign-in is not configured", message: "Student sign-in is not connected yet. Free lessons remain available." });
@@ -197,6 +227,8 @@
       return m.connect().then(function (conn) {
         var sdk = conn.sdk, auth = conn.auth;
         return m.watch(function (user) {
+          var request = guard.begin();
+          if (logoutInProgress) return;
           if (!user) {
             if (page === "dashboard") root.location.replace("account.html");
             else if (status) setState(status, "empty", { title: "Not signed in", message: "Sign in with Google to see this page." });
@@ -204,18 +236,21 @@
           }
           if (status) setState(status, "loading", { title: "Verifying your session…", message: "Checking your account with the learning service." });
           // Approved route only, with a Firebase bearer token.
-          m.request("session", user, {}).then(function (session) {
+          m.request("session", user, { signal: request.signal }).then(function (session) {
+            if (!request.current()) return;
             // validResponse already ran inside request(); a shape mismatch
             // throws ApiUnavailable. Only a validated session is rendered.
             if (status) {
               setState(status, "success", { title: "Signed in", message: "Your session was verified by the learning service." });
             }
-            var email = $("[data-profile-email]");
+            var email = $("[data-profile-email]", main);
             if (email) email.textContent = (session.user && session.user.email) || "Not available";
-            var verified = $("[data-profile-verified]");
+            var verified = $("[data-profile-verified]", main);
             if (verified) verified.textContent = (session.user && session.user.emailVerified === true && user.emailVerified === true) ? "Verified" : "Not verified";
             $all("[data-protected]", main).forEach(function (el) { el.hidden = false; });
           }).catch(function (err) {
+            if (!request.current()) return;
+            clearProtected(main);
             if (status) {
               var kind = err && err.name === "ApiUnauthorized" ? "error" : classifyError(err);
               setState(status, kind, {
@@ -227,10 +262,12 @@
             }
           });
         }).catch(function () {
+          guard.invalidate();
           if (status) setState(status, "error", { title: "Session could not be restored", message: "Please sign in again." });
         });
       });
     }).catch(function () {
+      guard.invalidate();
       if (status) setState(status, "maintenance", { title: "Sign-in is temporarily unavailable", message: "The sign-in service could not be reached. Free lessons remain available." });
     });
   }
@@ -240,17 +277,38 @@
     var btn = $("[data-logout]", card);
     if (!btn) return;
     btn.addEventListener("click", function () {
+      if (logoutInProgress) return;
+      logoutInProgress = true;
+      sessionInvalidators.forEach(function (invalidate) { invalidate(); });
+      $all("[data-protected-status]").forEach(function (status) {
+        setState(status, "loading", { title: "Signing out", message: "Closing your session." });
+      });
       btn.setAttribute("disabled", "disabled");
       student().then(function (m) {
         return m.connect().then(function (conn) {
-          return m.watch(function (user) {
-            if (!user) { root.location.replace("account.html"); return; }
-            return conn.sdk.signOut(conn.auth)
-              .then(function () { return m.request("logout", user, {}).then(function () { root.location.replace("account.html"); }, function () { root.location.replace("account.html"); }); })
-              .catch(function () { root.location.replace("account.html"); });
+          var user = conn.auth.currentUser;
+          // Obtain the authenticated backend result before clearing Firebase auth.
+          var remote = user ? m.request("logout", user, {}).then(function () { return true; }, function () { return false; }) : Promise.resolve(true);
+          return remote.then(function (confirmed) {
+            return conn.sdk.signOut(conn.auth).then(function () {
+              // Do not claim backend revocation when the endpoint was unavailable.
+              if (!confirmed) {
+                $all("[data-protected-status]").forEach(function (status) {
+                  setState(status, "error", { title: "Signed out locally", message: "The server could not confirm logout. Close this tab." });
+                });
+                return;
+              }
+              root.location.replace("account.html");
+            });
           });
         });
-      }).catch(function () { root.location.replace("account.html"); });
+      }).catch(function () {
+        $all("[data-protected-status]").forEach(function (status) {
+          setState(status, "error", { title: "Sign-out could not complete", message: "Close this tab and retry sign-out. Private information remains hidden." });
+        });
+        logoutInProgress = false;
+        btn.removeAttribute("disabled");
+      });
     });
   }
 
@@ -341,18 +399,25 @@
         });
         return;
       }
+      var guard = sessionGuard(function () {
+        setState(host, "loading");
+      });
       student().then(function (m) {
         return m.connect().then(function (conn) {
           return m.watch(function (user) {
+            var request = guard.begin();
+            if (logoutInProgress) return;
             if (!user) {
               setState(host, "empty", { title: "Not signed in", message: "Sign in with Google to see this panel." });
               return;
             }
-            m.request("session", user, {}).then(function (data) {
+            m.request("session", user, { signal: request.signal }).then(function (data) {
+              if (!request.current()) return;
               var render = host.getAttribute("data-render");
               if (render && typeof root[render] === "function") root[render](host, data);
               else setState(host, "empty", { title: "Nothing to show", message: "The service returned no data for this view." });
             }).catch(function (err) {
+              if (!request.current()) return;
               var kind = err && err.name === "ApiUnauthorized" ? "error" : classifyError(err);
               setState(host, kind, {
                 title: kind === "offline" ? "Offline" : "Service in maintenance",
@@ -373,7 +438,7 @@
   function init() {
     $all("[data-signin-card]").forEach(initSignIn);
     $all("[data-protected-root]").forEach(function (el) {
-      initProtected(el.getAttribute("data-page") || "dashboard");
+      initProtected(el.getAttribute("data-page") || "dashboard", el);
     });
     $all("[data-logout]").forEach(function (b) { initLogout(b.closest("[data-logout-card]") || b.parentElement); });
     $all("form[data-platform-form]").forEach(initForm);
