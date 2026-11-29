@@ -20,6 +20,16 @@ Allow: /feed.xml
 # Keep the private admin page and build scripts out of search results
 Disallow: /admin.html
 Disallow: /tools/
+# Account, dashboard, booking and payment surfaces are signed-in app pages,
+# not landing pages (they are also noindex). Legal/status pages stay crawlable.
+Disallow: /account.html
+Disallow: /dashboard.html
+Disallow: /tutor-dashboard.html
+Disallow: /bookings.html
+Disallow: /checkout.html
+Disallow: /payment.html
+Disallow: /maintenance.html
+Disallow: /error.html
 # Search-results URLs with query strings are internal UI, not landing pages
 Disallow: /search/
 

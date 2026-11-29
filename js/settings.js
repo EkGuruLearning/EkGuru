@@ -81,11 +81,6 @@
      add keys, never override them (see fetchSheet). */
   var supportUrl = String(CFG.supportCsvUrl || "").trim();
 
-  /* Baked-in payment defaults (js/site-config.js snapshot). The sheet
-     may override these with a different valid URL, but "none"/blank/
-     invalid never hides them — see the two validators below. */
-  var BAKED = root.EKGURU_BAKED_SUPPORT || {};
-
   /* Live feed (28 Oct 2026). Same function as js/sheet.js and
      js/reviews.js; tools/test-live-feed.js asserts all three agree.
      Blank or malformed S.feed.url means the feed is off. */
@@ -160,51 +155,6 @@
          passcodeHash, mail keys   secrets never go in a public
                      sheet, and this one is published to the web. */
     supportHours: function (v) { return v.length <= 60 ? v : null; },
-    /* ---- Support / donations (v142). Receiving details are public
-       by nature (you share them to get paid), so the sheet may hold
-       them. Never put secret API keys here — this sheet is public. */
-    supportUpi: function (v) {
-      if (/^(none|no|off)$/i.test(v)) return "";
-      return /^[\w.\-]{2,256}@[a-zA-Z]{2,64}$/.test(v) ? v : null;
-    },
-    supportPaypal: function (v) {
-      /* Owner decision (4 Nov 2026): PayPal is always on. "none"
-         restores the baked-in default instead of hiding the method;
-         an invalid URL is refused and the previous value is kept. */
-      if (/^(none|no|off)$/i.test(v)) return BAKED.supportPaypal || S.supportPaypal || "";
-      return /^https:\/\/(www\.)?paypal\.me\//.test(v) ? v : null;
-    },
-    supportBtc: function (v) {
-      if (/^(none|no|off)$/i.test(v)) return "";
-      return /^[A-Za-z0-9]{20,100}$/.test(v) ? v : null;
-    },
-    supportEth: function (v) {
-      if (/^(none|no|off)$/i.test(v)) return "";
-      return /^[A-Za-z0-9]{20,100}$/.test(v) ? v : null;
-    },
-    supportUsdt: function (v) {
-      if (/^(none|no|off)$/i.test(v)) return "";
-      return /^[A-Za-z0-9]{20,100}$/.test(v) ? v : null;
-    },
-    /* ---- Payment providers (v144). All three work as LINKS the
-       owner creates in the provider dashboard (no API keys, no
-       backend — the only thing a static site can safely do).
-       Razorpay/Stripe links carry their own fixed amount. */
-    supportRazorpay: function (v) {
-      /* Owner decision (4 Nov 2026): Razorpay is always on. "none"
-         restores the baked-in default instead of hiding the method;
-         an invalid URL is refused and the previous value is kept. */
-      if (/^(none|no|off)$/i.test(v)) return BAKED.supportRazorpay || S.supportRazorpay || "";
-      return /^https:\/\/(www\.)?(razorpay\.com|rzp\.io|pages\.razorpay\.com)\//.test(v) ? v : null;
-    },
-    supportStripe: function (v) {
-      if (/^(none|no|off)$/i.test(v)) return "";
-      return /^https:\/\/(www\.)?(stripe\.com|buy\.stripe\.com)\//.test(v) ? v : null;
-    },
-    supportRevolut: function (v) {
-      if (/^(none|no|off)$/i.test(v)) return "";
-      return /^https:\/\/(www\.)?revolut\.me\//.test(v) ? v : null;
-    }
   };
 
   function parseCSV(text) {

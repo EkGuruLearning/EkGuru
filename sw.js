@@ -31,12 +31,13 @@
    translated on the six market pages, with one owner of the drawer: the cache
    generation moves so a returning visitor cannot keep the old chrome, the old
    tagline or the second click handler on the menu button. */
-/* v49 — support page payment reset: the user-facing payment is now the
-   OFFICIAL Razorpay Payment Page embed + direct payment-link fallback
-   (support/index.html). The old hero, promo cards and the
-   choose-a-method grid are gone; the custom API checkout stays disabled
-   (PAYMENT_MODE = "COMING_SOON"). Cache generation moves so returning
-   visitors cannot keep the old payment surface or the removed hero art. */
+/* v49 — support page payment reset (now superseded by the public cleanup):
+   the legacy PayPal + Razorpay contribution flows were retired, so the
+   support page no longer embeds a payment page or renders a method grid.
+   Payment is being rebuilt on the approved private service and is in
+   maintenance; the page states plainly that contributions are paused.
+   Cache generation moves so returning visitors cannot keep the old
+   payment surface or the removed hero art. */
 /* v50 — exec-v3 hardening pass: shared 8-language greeting (js/greeting.js)
    joins the shell so the cached home page greets offline too; the support
    surface lost its stale second Payment Page id and its stub section; the
@@ -81,8 +82,12 @@ const SHELL = [
   "./index.html",
   "./find-tutors.html",
   "./css/style.min.css",
-  "./css/support-razorpay.css",
-  "./js/support-razorpay.js",
+  /* Platform v2 — the account/dashboard/booking/checkout surfaces share
+     one stylesheet and one behaviour file. The pages themselves are app
+     surfaces and are never precached (forms and payment surfaces are
+     always fetched fresh); only these shared assets belong in the shell. */
+  "./css/platform.css",
+  "./js/platform.js",
   "./courses/",
   "./js/course-player.js",
   "./data/courses/index.json",

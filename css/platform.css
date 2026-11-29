@@ -1,0 +1,157 @@
+/* =========================================================
+   EkGuru — PLATFORM STYLES  (css/platform.css)
+   ---------------------------------------------------------
+   Styles for the account, dashboard, booking, checkout, payment,
+   legal and status pages. Built on the same design tokens as the
+   rest of the site (css/style.min.css); no new fonts, no network
+   requests, no framework.
+
+   The one job of this file is to make every STATE honest and
+   readable: loading, empty, maintenance, offline and error. A
+   surface that has nothing to show says so plainly instead of
+   rendering a fake success.
+   ========================================================= */
+
+.plat { max-width: 1080px; margin: 0 auto; padding: 34px 20px 72px; }
+.plat-head { margin-bottom: 28px; }
+.plat-head h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin-bottom: 8px; }
+.plat-head p { color: var(--muted, #5f6577); margin: 0; max-width: 62ch; }
+
+.plat-crumbs { font-size: .85rem; color: var(--muted, #5f6577); margin-bottom: 16px; }
+.plat-crumbs a { color: var(--brand, #4f32d9); }
+
+/* ---- cards & grids ---- */
+.plat-grid { display: grid; gap: 20px; }
+.plat-grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.plat-grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+
+.plat-card {
+  background: var(--card, #fff);
+  border: 1px solid var(--line, #e4e4ef);
+  border-radius: var(--r-lg, 24px);
+  padding: 22px;
+  box-shadow: var(--sh-1, 0 1px 2px rgba(15,18,34,.06));
+}
+.plat-card h2 { font-size: 1.12rem; margin: 0 0 6px; }
+.plat-card h3 { font-size: 1rem; margin: 0 0 6px; }
+.plat-card p { color: var(--ink-2, #3d4257); margin: 0 0 12px; }
+.plat-card .sub { color: var(--muted, #5f6577); font-size: .9rem; margin: 0 0 14px; }
+
+/* ---- buttons ---- */
+.plat-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 20px; border-radius: 999px; font-weight: 700; font-size: .95rem;
+  border: 1px solid transparent; cursor: pointer; text-decoration: none;
+  transition: transform .15s var(--ease, ease), box-shadow .15s var(--ease, ease);
+  min-height: 44px;
+}
+.plat-btn:active { transform: translateY(1px); }
+.plat-btn-primary { background: var(--grad, linear-gradient(135deg,#4f32d9,#8b5cf6)); color: #fff; box-shadow: var(--sh-3, 0 12px 40px rgba(91,61,245,.18)); }
+.plat-btn-ghost { background: var(--card, #fff); color: var(--ink, #10131f); border-color: var(--line, #e4e4ef); }
+.plat-btn[disabled], .plat-btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; pointer-events: none; }
+.plat-btn-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+/* Google sign-in button (text-only, accessible, no fake logo asset) */
+.plat-google {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; padding: 12px 18px; border-radius: 999px;
+  background: #fff; color: #1f2937; border: 1px solid #d0d5dd;
+  font-weight: 700; font-size: .98rem; cursor: pointer; min-height: 48px;
+}
+.plat-google:hover { background: #f9fafb; }
+.plat-google .g-mark {
+  width: 20px; height: 20px; border-radius: 50%; flex: none;
+  background: conic-gradient(#4285f4 0 25%, #34a853 0 50%, #fbbc05 0 75%, #ea4335 0 100%);
+}
+
+/* ---- forms ---- */
+.plat-form .field { margin-bottom: 16px; }
+.plat-form label { display: block; font-weight: 700; font-size: .9rem; margin-bottom: 6px; }
+.plat-form .req { color: #c2407d; }
+.plat-form input, .plat-form select, .plat-form textarea {
+  width: 100%; padding: 11px 13px; border-radius: 12px;
+  border: 1px solid var(--line, #e4e4ef); background: var(--bg, #fff);
+  color: var(--ink, #10131f); font: inherit; min-height: 44px;
+}
+.plat-form input:focus, .plat-form select:focus, .plat-form textarea:focus {
+  outline: 2px solid var(--brand, #4f32d9); outline-offset: 1px; border-color: var(--brand, #4f32d9);
+}
+.plat-form .hint { color: var(--muted, #5f6577); font-size: .82rem; margin-top: 5px; }
+.plat-form .field-error { color: #b42318; font-size: .82rem; margin-top: 5px; display: none; }
+.plat-form .field.invalid input, .plat-form .field.invalid select { border-color: #b42318; }
+.plat-form .field.invalid .field-error { display: block; }
+.plat-form fieldset { border: 0; padding: 0; margin: 0; }
+.plat-form .check { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 14px; }
+.plat-form .check input { width: auto; min-height: auto; margin-top: 3px; }
+
+/* ---- states ---- */
+.plat-state {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: 10px; padding: 34px 20px; border-radius: var(--r, 16px);
+  border: 1px dashed var(--line, #e4e4ef); background: var(--bg-soft, #f8f7fd);
+}
+.plat-state .ico { font-size: 1.8rem; line-height: 1; }
+.plat-state h3 { margin: 0; font-size: 1rem; }
+.plat-state p { margin: 0; color: var(--muted, #5f6577); font-size: .92rem; max-width: 52ch; }
+.plat-state.loading { border-style: solid; }
+.plat-state.maintenance { border-color: #f0a020; background: #fff8ec; }
+.plat-state.error { border-color: #f0a020; background: #fff5f5; }
+.plat-state.offline { border-color: var(--brand, #4f32d9); background: #f4f1ff; }
+
+.plat-spinner {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 3px solid var(--line, #e4e4ef); border-top-color: var(--brand, #4f32d9);
+  animation: plat-spin .8s linear infinite;
+}
+@keyframes plat-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .plat-spinner { animation-duration: 2.4s; }
+  .plat-btn { transition: none; }
+}
+
+/* ---- badges / pills ---- */
+.plat-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 11px; border-radius: 999px; font-size: .78rem; font-weight: 800;
+  letter-spacing: .03em; text-transform: uppercase;
+}
+.plat-badge.info { background: #eef0ff; color: #3538cd; }
+.plat-badge.warn { background: #fff3e0; color: #b45309; }
+.plat-badge.muted { background: var(--bg-soft, #f8f7fd); color: var(--muted, #5f6577); }
+
+/* ---- tables ---- */
+.plat-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.plat-table th, .plat-table td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line, #e4e4ef); }
+.plat-table th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #5f6577); }
+.plat-table tr:last-child td { border-bottom: 0; }
+
+/* ---- list rows ---- */
+.plat-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line, #e4e4ef); }
+.plat-row:last-child { border-bottom: 0; }
+.plat-row .meta { color: var(--muted, #5f6577); font-size: .85rem; }
+
+.plat-note {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 14px 16px; border-radius: var(--r, 16px);
+  background: var(--bg-soft, #f8f7fd); border: 1px solid var(--line, #e4e4ef);
+  font-size: .9rem; color: var(--ink-2, #3d4257);
+}
+.plat-note .ico { flex: none; }
+
+.plat-legal { font-size: .95rem; color: var(--ink-2, #3d4257); }
+.plat-legal h2 { margin-top: 26px; }
+.plat-legal h2:first-child { margin-top: 0; }
+.plat-legal ul { padding-left: 20px; }
+.plat-legal li { margin-bottom: 8px; }
+
+/* ---- status page (maintenance / error) ---- */
+.status-page { max-width: 640px; margin: 0 auto; padding: 80px 20px; text-align: center; }
+.status-page .big { font-size: 4rem; line-height: 1; margin-bottom: 12px; }
+.status-page h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); margin-bottom: 10px; }
+.status-page p { color: var(--muted, #5f6577); max-width: 54ch; margin: 0 auto 24px; }
+.status-page .plat-btn-row { justify-content: center; }
+
+@media (max-width: 640px) {
+  .plat { padding: 22px 16px 56px; }
+  .plat-card { padding: 18px; }
+}

@@ -534,11 +534,21 @@ if (require.main === module) (async function main() {
     console.log(`  baked from the sheet (approved=yes, no tutor file): ${sheetTutors.map(t => t.id).join(", ")}`);
   }
 
+  /* Retired legacy payment flows (PayPal, Razorpay and the unsupported
+     extra methods). The keys may still exist in the support tab; they are
+     never baked into the public overrides so no payment method can reappear
+     from a stale sheet row. */
+  const RETIRED_PAYMENT_KEYS = new Set([
+    "supportpaypal", "supportrazorpay", "supportupi", "supportstripe",
+    "supportbtc", "supporteth", "supportusdt", "supportrevolut",
+  ]);
+
   const settingsObj = {};
   for (const s of settings) {
     const k = String(s.key || "").trim();
     const v = String(s.value || "").trim();
     if (!k || k.charAt(0) === "#" || !v) continue;
+    if (RETIRED_PAYMENT_KEYS.has(k.toLowerCase())) continue;
     settingsObj[k] = v;
   }
 

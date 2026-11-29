@@ -402,7 +402,6 @@ window.EKGURU_SHEET_SETTINGS = {
   "tagline": "One Student. One Goal. One Guru.",
   "twitter": "https://x.com/ekguru_india",
   "linkedin": "https://www.linkedin.com/company/ekguru",
-  "supportPaypal": "https://paypal.me/itsThePrakas?locale.x=en_GB&country.x=IN"
 };
 /* v130 — ids whose sheet row says active=no, as of this build.
    js/tutors-data.js excludes them from the first paint; the live

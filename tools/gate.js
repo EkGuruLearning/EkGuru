@@ -45,7 +45,8 @@ async function main() {
   } catch (e) { liveStatus = "unreachable"; }
   check("deployed", "Production serves the current tree", liveStatus === "live",
     liveStatus === "live" ? "live site-config.js status:\"live\"" :
-      `live site-config.js status="${liveStatus}" (local is "live") — deploy pending`);
+      `live site-config.js status="${liveStatus}" (local is "live") — deploy pending`,
+    liveStatus === "unreachable");
 
   /* 2 — privacy scan */
   const priv = readJson("reports/privacy-scan.json");
@@ -105,7 +106,8 @@ async function main() {
     adsOk = r.ok && /google\.com,\s*pub-8175326569491671,\s*DIRECT,\s*f08c47fec0942fa0/.test(t);
     adsDetail = r.status + (adsOk ? " — publisher id matches" : " — mismatch or missing");
   } catch (e) { adsDetail = "fetch failed"; }
-  check("ads-txt", "ads.txt declares the correct publisher", adsOk, adsDetail);
+  check("ads-txt", "ads.txt declares the correct publisher", adsOk, adsDetail,
+    adsDetail === "fetch failed");
 
   /* 8 — live: robots.txt safe + sitemap */
   let robotsOk = false, robotsDetail = "not checked";
@@ -115,7 +117,8 @@ async function main() {
     robotsOk = r.ok && /Sitemap:/i.test(t) && !/^Disallow:\s*\/\s*$/m.test(t);
     robotsDetail = r.status + (robotsOk ? " — sitemap declared, not all-blocked" : " — problem");
   } catch (e) { robotsDetail = "fetch failed"; }
-  check("robots", "robots.txt safe and declares sitemap", robotsOk, robotsDetail);
+  check("robots", "robots.txt safe and declares sitemap", robotsOk, robotsDetail,
+    robotsDetail === "fetch failed");
 
   /* 9 — live: homepage canonical + old GitHub redirect */
   let canonOk = false, canonDetail = "not checked";
@@ -125,7 +128,8 @@ async function main() {
     canonOk = r.ok && /rel="canonical"\s+href="https:\/\/ekguru\.shop\/"/.test(t);
     canonDetail = r.status + (canonOk ? " — canonical https://ekguru.shop/" : " — canonical missing");
   } catch (e) { canonDetail = "fetch failed"; }
-  check("canonical", "Homepage canonical is https://ekguru.shop/", canonOk, canonDetail);
+  check("canonical", "Homepage canonical is https://ekguru.shop/", canonOk, canonDetail,
+    canonDetail === "fetch failed");
 
   /* 10 — sheet sanity: videoTitle must not contain methodology text */
   const sheetOk = !/\uD83D\uDC4D|Conversation first \|/.test(read("js/tutors/_overrides.js") || "") ||

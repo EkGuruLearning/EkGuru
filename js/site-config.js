@@ -641,10 +641,11 @@ window.EKGURU_SITE = {
     /* LIVE — new production workbook (settings tab, gid=1658518385).
        Wired 13 Sep 2026 — HTTP 200, key/value shape. */
     csvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQIman_Um2wQrj_3mXqqgq4k69zzmJHkhZ1TRoAnh2jcamhzoo-0VeTd55UieGMi6mEaTl3Zy84G44h/pub?gid=1658518385&single=true&output=csv",
-    /* LIVE — support/payments tab (gid=1041390059), same workbook.
-       Wired 14 Sep 2026 — HTTP 200, key/value shape, 8 support* keys.
-       js/settings.js merges it UNDER the main tab: on a conflict the
-       main tab wins, so this tab can only ADD keys, never move email. */
+    /* LIVE — support tab (gid=1041390059), same workbook.
+       Wired 14 Sep 2026 — HTTP 200, key/value shape. The legacy
+       support* payment keys were retired; only supportHours is read
+       now. js/settings.js merges it UNDER the main tab: on a conflict
+       the main tab wins, so this tab can only ADD keys, never move email. */
     supportCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQIman_Um2wQrj_3mXqqgq4k69zzmJHkhZ1TRoAnh2jcamhzoo-0VeTd55UieGMi6mEaTl3Zy84G44h/pub?gid=1041390059&single=true&output=csv",
     cacheMinutes: 5,
     alwaysRevalidate: true,
@@ -838,8 +839,6 @@ window.EKGURU_SITE = {
      ========================================================= */
   api: {
     questions: "",
-    /* PRODUCTION PAYMENT BACKEND: Google Apps Script Web App (AKfycbz8u...) */
-    payments: "https://script.google.com/macros/s/AKfycbz8u_rBr2o4VPgmQgaweswLWKdYb-MMGrsa7WfckTCruLP-ZEasWnpkqJrZHux5Y8_4zA/exec"
   },
 
   /* ---------- Founding year (for schema) ---------- */
@@ -910,121 +909,7 @@ window.EKGURU_SITE = {
     alwaysRevalidate: true
   },
 
-  /* =========================================================
-     PAYMENT OPTIONS — baked-in defaults so both PayPal and
-     Razorpay show on /support/ even when the Google Sheet's
-     support tab doesn't have them yet. The sheet can still
-     override these (valid values only); an invalid or blank
-     sheet cell keeps the baked-in value.
-     ========================================================= */
-  supportPaypal: "https://paypal.me/itsThePrakas?locale.x=en_GB&country.x=IN",
-  supportRazorpay: "https://rzp.io/rzp/EkGuru"
 };
-
-/* =========================================================
-   BAKED-IN SUPPORT SNAPSHOT (4 Nov 2026)
-   ---------------------------------------------------------
-   PayPal + Razorpay are the owner's always-on methods: both
-   must show on /support/ no matter what the sheet or a stale
-   browser cache says. The sheet can still OVERRIDE either one
-   with a different valid URL, but "none"/blank/invalid never
-   hides them — js/settings.js restores this snapshot instead
-   of writing "", and js/support.js falls back to it when the
-   live value is empty.
-
-   Why: only PayPal was showing for the owner while fresh
-   visitors saw both. A stale ekguru_settings cache holding a
-   wiped Razorpay value kept being re-applied, and the settings
-   fetch has no TSV fallback (unlike the tutor sheet), so the
-   fresh sheet value never arrived when Google's CSV endpoint
-   answered HTTP 500 for this workbook.
-
-   To truly retire a method, delete its line above (and here
-   nothing needs changing — the snapshot follows automatically).
-   ========================================================= */
-window.EKGURU_BAKED_SUPPORT = {
-  supportPaypal: window.EKGURU_SITE.supportPaypal || "",
-  supportRazorpay: window.EKGURU_SITE.supportRazorpay || ""
-};
-
-/* PRODUCTION CENTRALIZED PAYMENT CONFIGURATION & MODE */
-window.PAYMENT_MODE = window.PAYMENT_MODE || "LIVE_API"; // "COMING_SOON" (production default) | "LIVE_API"
-window.PAYMENT_BACKEND_URL = "https://script.google.com/macros/s/AKfycbz8u_rBr2o4VPgmQgaweswLWKdYb-MMGrsa7WfckTCruLP-ZEasWnpkqJrZHux5Y8_4zA/exec";
-window.RAZORPAY_PAYMENT_LINK = "https://rzp.io/rzp/EkGuru";
-/* The live Payment Page id (pl_TdvVT9QL3k7cSY) used to live ONLY in
-   support/index.html's embed — that embed was removed in v11 (task 6):
-   every payment option is now rendered from the support/payments sheet
-   tab by js/support.js. No payment link lives in code at all.
-   (A stale second id was defined here, read nowhere — removed so no
-   future code can wire itself to the wrong page.) */
-
-/* Global Payment CTA Guard — Enforces "Coming Soon" on any generic payment trigger */
-(function () {
-  /* Double-evaluation guard: a second copy of this file must not bind its
-     listeners twice. (Own flag — the offline banner below has its own.) */
-  if (window.EKGURU_SITECONFIG_BEHAVIOR) return;
-  window.EKGURU_SITECONFIG_BEHAVIOR = true;
-  function applyGlobalPaymentMode() {
-    var mode = (window.PAYMENT_MODE || "COMING_SOON").toUpperCase();
-    if (mode !== "COMING_SOON") return;
-
-    var candidates = document.querySelectorAll(
-      "[data-payment-cta], .btn-pay, .btn-payment, button[id*='pay'], a[id*='pay']"
-    );
-    for (var i = 0; i < candidates.length; i++) {
-      var el = candidates[i];
-      // Do not alter the active Razorpay Hosted Payment Page (official
-      // embed + direct payment link) or any legacy button containers.
-      if (
-        el.id === "razorpay-hosted-link" ||
-        el.id === "razorpay-hosted-payment-link" ||
-        el.id === "razorpay-payment-page-link" ||
-        (el.closest && el.closest("#rzp-hosted-grid, #rzp-button-container, #razorpay-payment-button-form, .razorpay-payment-button, .razorpay-embed-btn, .rzp-embed-wrap, #rzp-hosted-card"))
-      ) {
-        continue;
-      }
-      var txt = (el.textContent || "").trim().toLowerCase();
-      if (
-        txt === "pay" ||
-        txt === "pay now" ||
-        txt === "make payment" ||
-        txt === "donate" ||
-        el.hasAttribute("data-payment-cta")
-      ) {
-        el.textContent = "Coming Soon";
-        el.setAttribute("disabled", "disabled");
-        el.setAttribute("aria-disabled", "true");
-        el.classList.add("disabled", "btn-coming-soon");
-        el.style.pointerEvents = "none";
-        el.style.opacity = "0.65";
-        el.style.cursor = "not-allowed";
-      }
-    }
-  }
-
-  /* Guarded: this file is also loaded by Node tools/tests, where
-     there is no document — an unguarded touch crashed them. */
-  if (typeof document === "undefined") return;
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", applyGlobalPaymentMode);
-  } else {
-    applyGlobalPaymentMode();
-  }
-})();
-
-/* =========================================================
-   The 7 major countries our students come from.
-   Used for: language switcher, SEO hreflang, "students from" strip.
-   ========================================================= */
-window.EKGURU_MARKETS = [
-  { code: "en", locale: "en-US", country: "United States", flag: "🇺🇸", slug: "learn-hindi-from-usa/", label: "English",    dir: "ltr" },
-  { code: "es", locale: "es-ES", country: "Spain",         flag: "🇪🇸", slug: "learn-hindi-from-spain/", label: "Español",    dir: "ltr" },
-  { code: "fr", locale: "fr-FR", country: "France",        flag: "🇫🇷", slug: "learn-hindi-from-france/", label: "Français",   dir: "ltr" },
-  { code: "de", locale: "de-DE", country: "Germany",       flag: "🇩🇪", slug: "learn-hindi-from-germany/", label: "Deutsch",    dir: "ltr" },
-  { code: "pt", locale: "pt-BR", country: "Brazil",        flag: "🇧🇷", slug: "learn-hindi-from-brazil/", label: "Português",  dir: "ltr" },
-  { code: "ja", locale: "ja-JP", country: "Japan",         flag: "🇯🇵", slug: "learn-hindi-from-japan/", label: "日本語",       dir: "ltr" },
-  { code: "ar", locale: "ar-AE", country: "UAE",           flag: "🇦🇪", slug: "learn-hindi-from-uae/", label: "العربية",    dir: "rtl" }
-];
 
 /* =========================================================
    §35 — Offline / network-state banner (motion command).

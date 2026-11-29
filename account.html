@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+
+<html lang="en" dir="ltr" data-ad-class="TRANSACTIONAL">
+<head>
+<script>(function(){var t;try{t=localStorage.getItem('ekguru:theme:v2')}catch(e){}if(['light','dark','contrast'].indexOf(t)<0)t=typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.classList.add('eg-js')})()</script>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>EkGuru Account — Sign in & settings</title>
+<meta content="Sign in to EkGuru with Google and manage your profile, language and notification preferences. No password login." name="description"/>
+<meta content="website" property="og:type"/>
+<meta content="EkGuru" property="og:site_name"/>
+<meta content="EkGuru Account — Sign in & settings" property="og:title"/>
+<meta content="Sign in to EkGuru with Google and manage your profile, language and notification preferences. No password login." property="og:description"/>
+<meta content="https://ekguru.shop/account.html" property="og:url"/>
+<meta content="https://ekguru.shop/images/og-cover.jpg" property="og:image"/>
+<meta content="1200" property="og:image:width"/>
+<meta content="630" property="og:image:height"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="EkGuru Account — Sign in & settings" name="twitter:title"/>
+<meta content="Sign in to EkGuru with Google and manage your profile, language and notification preferences. No password login." name="twitter:description"/>
+<meta content="EkGuru" name="apple-mobile-web-app-title"/>
+<meta content="EkGuru" name="application-name"/>
+<link href="images/favicon.ico" rel="icon" sizes="any"/>
+<link href="images/logo.svg" rel="icon" type="image/svg+xml"/>
+<link href="images/apple-touch-icon.png" rel="apple-touch-icon"/>
+<meta content="strict-origin-when-cross-origin" name="referrer"/>
+<meta content="light dark" name="color-scheme"/>
+<link href="https://ekguru.shop/account.html" rel="canonical"/>
+<meta content="noindex, nofollow" name="robots"/>
+<link href="manifest.webmanifest" rel="manifest"/>
+<link href="css/style.min.css" rel="stylesheet"/>
+<link href="css/platform.css" rel="stylesheet"/>
+</head>
+<body>
+<!-- ekguru:shell-header:start -->
+<header class="hdr">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="hdr-in">
+    <a class="logo" href="index.html">
+      <img class="logo-img" src="images/logo.svg" width="38" height="38" alt="EkGuru">
+      <span><span data-brand>EkGuru</span><small data-tagline>One Student. One Goal. One Guru.</small></span>
+    </a>
+    <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span></button>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="learn/">Learn</a>
+      <a href="find-tutors.html">Tutors</a>
+      <a href="about/">About</a>
+      <a href="contact/">Contact</a>
+      <a href="account.html">Sign in</a>
+      <a class="btn btn-primary btn-sm" href="find-tutors.html">Find tutors</a>
+    </nav>
+  </div>
+</header>
+<script src="js/site-shell.js" defer></script>
+<script src="js/copywatch.js" defer></script>
+<!-- ekguru:shell-header:end -->
+<main id="main" class="plat" data-page="account">
+  <nav class="plat-crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> › Account</nav>
+  <div class="plat-head">
+    <h1>EkGuru account</h1>
+    <p>Sign in with Google to manage your profile, bookings and learning. No password is ever asked for or stored by EkGuru.</p>
+  </div>
+
+  <div class="plat-grid cols-2">
+    <section class="plat-card" data-signin-card>
+      <h2>Sign in</h2>
+      <p class="sub">Use your Google account. EkGuru does not run a separate password login.</p>
+      <button class="plat-google" type="button" data-signin>
+        <span class="g-mark" aria-hidden="true"></span>
+        <span>Continue with Google</span>
+      </button>
+      <div style="height:16px"></div>
+      <div data-signin-status role="status" aria-live="polite"></div>
+      <p class="hint">Sign-in is being rolled out. Until the service is available you will see a clear notice here — no account is created and nothing is signed in.</p>
+    </section>
+
+    <section class="plat-card">
+      <h2>Account settings</h2>
+      <p class="sub">These fields apply once you are signed in.</p>
+      <form class="plat-form" data-platform-form data-action="/settings" novalidate>
+        <div class="field">
+          <label for="acc-name">Display name</label>
+          <input id="acc-name" name="displayName" type="text" autocomplete="name" placeholder="Your name" required/>
+          <div class="field-error">Please enter a display name.</div>
+        </div>
+        <div class="field">
+          <label for="acc-email">Email</label>
+          <input id="acc-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required/>
+          <div class="field-error">Please enter a valid email address.</div>
+          <div class="hint">EkGuru uses this only for your bookings and receipts.</div>
+        </div>
+        <div class="field">
+          <label for="acc-lang">Learning language</label>
+          <select id="acc-lang" name="language">
+            <option value="en">English</option>
+            <option value="hi">Hindi</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="pt">Português</option>
+            <option value="ja">日本語</option>
+            <option value="ar">العربية</option>
+          </select>
+        </div>
+        <div class="check">
+          <input id="acc-news" name="newsletter" type="checkbox"/>
+          <label for="acc-news">Send me occasional learning updates (optional).</label>
+        </div>
+        <div data-form-status role="status" aria-live="polite"></div>
+        <div class="plat-btn-row" style="margin-top:14px">
+          <button class="plat-btn plat-btn-primary" type="submit" data-submit>Save settings</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div class="plat-note" style="margin-top:20px">
+    <span class="ico" aria-hidden="true">🔒</span>
+    <span>EkGuru does not ask for, store or reset passwords. Authentication is handled by Google. Read the <a href="privacy/">privacy policy</a> and <a href="terms/">terms of use</a>.</span>
+  </div>
+</main>
+<!-- ekguru:shell-footer:start -->
+<footer class="ftr">
+  <div class="wrap ftr-in">
+    <div>
+      <a class="logo" href="index.html">
+        <img class="logo-img" src="images/logo.svg" width="38" height="38" alt="EkGuru">
+        <span><span data-brand>EkGuru</span><small data-tagline>One Student. One Goal. One Guru.</small></span>
+      </a>
+      <p style="margin-top:14px">Online Hindi lessons with independent tutor profiles.</p>
+    </div>
+    <div>
+      <h3>Site</h3>
+      <a href="index.html">Home</a>
+      <a href="find-tutors.html">Find Tutors</a>
+      <a href="join.html">Become a tutor</a>
+      <a href="account.html">Sign in</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="bookings.html">Bookings</a>
+      <a href="tutor/">All tutors — text directory</a>
+      <a href="hindi-tutor/">Hindi tutors by location</a>
+      <a href="search/">Search the site</a>
+    </div>
+    <div>
+      <h3>Learn Hindi</h3>
+      <a href="learn/hindi/">Learn Hindi — everything in one place</a>
+      <a href="learn/">Every language, one page</a>
+      <a href="learn/hindi/#hh-topics">Hindi topics — all 34 chapters</a>
+      <a href="toolbox/">Interactive tools</a>
+      <a href="daily-hindi/">Daily Hindi — 30 days</a>
+      <a href="ask/">Questions answered</a>
+      <a href="answers/">Short answers</a>
+      <a href="learn/countries/">Published country guides</a>
+    </div>
+    <div>
+      <h3>Contact &amp; legal</h3>
+      <a href="contact/">Contact form</a>
+      <a href="mailto:EkGuruLearning@gmail.com">EkGuruLearning@gmail.com</a>
+      <a href="mailto:support@ekguru.shop">support@ekguru.shop</a>
+      <a href="about/">About EkGuru</a>
+      <a href="privacy/">Privacy policy</a>
+      <a href="terms/">Terms of use</a>
+      <a href="refund-policy.html">Refund policy</a>
+      <a href="monetization-disclosure/">Monetisation disclosure</a>
+      <a href="disclaimer/">Disclaimer</a>
+      <a href="copyright/">Copyright</a>
+      <a href="cookie-policy/">Cookie policy</a>
+    </div>
+    <div>
+      <h3>Follow EkGuru</h3>
+      <a href="https://www.facebook.com/profile.php?id=61596855810597" data-s="facebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+      <a href="https://www.instagram.com/ekguru.in" data-s="instagram" target="_blank" rel="noopener noreferrer">Instagram</a>
+      <a href="https://x.com/ekguru_india" data-s="twitter" target="_blank" rel="noopener noreferrer">X (Twitter)</a>
+      <a href="https://www.youtube.com/@ekguru_india" data-s="youtubeChannel" target="_blank" rel="noopener noreferrer">YouTube</a>
+      <a href="https://www.linkedin.com/company/ekguru" data-s="linkedin" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+    </div>
+  </div>
+  <div class="wrap ftr-bot">
+    <p class="ftr-founder">Written and maintained by Prakash in Jaipur, India.</p>
+    <p>© <span data-year>2026</span> <span data-brand>EkGuru</span> — <span data-tagline>One Student. One Goal. One Guru.</span></p>
+  </div>
+</footer>
+<!-- ekguru:shell-footer:end -->
+<script src="js/platform.js" defer></script>
+</body>
+</html>

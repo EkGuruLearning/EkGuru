@@ -124,6 +124,7 @@ const NAV = [
   ["Tutors", "nav.tutors", "findTutors"],
   ["About", "nav.about", "about"],
   ["Contact", "nav.contact", "contact"],
+  ["Sign in", "nav.account", "account"],
 ];
 const CTA = ["Find tutors", "nav.cta", "findTutors"];
 const COLUMNS = [
@@ -131,6 +132,9 @@ const COLUMNS = [
     ["Home", "nav.home", "home"],
     ["Find Tutors", "nav.tutors", "findTutors"],
     ["Become a tutor", "nav.join", "join"],
+    ["Sign in", "ftr.signin", "account"],
+    ["Dashboard", "ftr.dashboard", "dashboard"],
+    ["Bookings", "ftr.bookings", "bookings"],
     ["All tutors — text directory", "ftr.tutors", "tutorDir"],
     ["Hindi tutors by location", "ftr.locations", "locations"],
     ["Search the site", "ftr.search", "search"],
@@ -152,6 +156,7 @@ const COLUMNS = [
     ["About EkGuru", "ftr.about2", "about"],
     ["Privacy policy", "ftr.privacy", "privacy"],
     ["Terms of use", "ftr.terms", "terms"],
+    ["Refund policy", "ftr.refund", "refundPolicy"],
     ["Monetisation disclosure", "ftr.monetization", "monetization"],
     ["Disclaimer", "ftr.disclaimer", "disclaimer"],
     ["Copyright", "ftr.copyright", "copyright"],
@@ -183,6 +188,12 @@ const TARGETS = {
   contact: "contact/", about: "about/", privacy: "privacy/",
   terms: "terms/", monetization: "monetization-disclosure/", disclaimer: "disclaimer/", copyright: "copyright/",
   cookies: "cookie-policy/",
+  /* Platform v2 — the account / dashboard / booking / checkout surfaces.
+     App surfaces are noindex; the footer exposes them for signed-in
+     users and the legal/status pages are indexed like the rest. */
+  account: "account.html", dashboard: "dashboard.html", tutorDashboard: "tutor-dashboard.html",
+  bookings: "bookings.html", checkout: "checkout.html", payment: "payment.html",
+  refundPolicy: "refund-policy.html",
   /* 17 Nov 2026 — owner: "ek Hindi se hi khulna chahiye"; 18 Nov: "learn mein
      hi saare hone chahiye". /learn/hindi/ is the one door for all Hindi content
      (tools/build-hindi-hub.py); the header CTA and every "free Hindi course"

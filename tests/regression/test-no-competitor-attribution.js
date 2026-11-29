@@ -59,6 +59,9 @@ const ALLOWED_HOSTS = new Set([
   "ekguru.goatcounter.com", "www.goatcounter.com", "gc.zgo.at", "plausible.io",
   "translate.googleapis.com",                                 /* TTS pronunciation endpoint */
   "api.indexnow.org",
+  /* Legacy founder support payment links (PayPal/Razorpay) retired in the
+     public cleanup. Retained in the allowlist so a stale reference cannot
+     be treated as a new host, but no public page renders them now. */
   "razorpay.com", "pages.razorpay.com", "checkout.razorpay.com", "rzp.io",
   "open.er-api.com", "cdn.jsdelivr.net",                       /* FX rate sources (js/rates.js) */
   "staticforms.dev",

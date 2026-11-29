@@ -15,7 +15,19 @@ const ROOT = path.join(__dirname, "..");
 const REPORTS = path.join(ROOT, "reports");
 if (!fs.existsSync(REPORTS)) fs.mkdirSync(REPORTS, { recursive: true });
 
-const SKIP_DIRS = new Set([".git", "node_modules", "reports", "tools", "audit"]);
+/* Only the PUBLIC deploy set is the website. Private tooling, reports,
+   docs, the Apps Script, the payment server, sheet exports and the
+   archived development packs are never published (tools/build-public-dist.py
+   defines the same boundary) — crawling them only reports broken links
+   inside preview/development files that are not site pages. This set must
+   match PRIVATE_DIRS in tools/build-public-dist.py. */
+const SKIP_DIRS = new Set([
+  ".git", "node_modules", "reports", "tools", "audit",
+  "tests", "src", "docs", "research", "apps-script", "server",
+  "csv", "live-sheets", "uploads", "generators", "integrations",
+  "config", "scripts", "_site", ".artifacts", "playwright-report",
+  "test-results", "Unselected files", "A-Manually",
+]);
 const HTML = [];
 
 function walk(dir) {
