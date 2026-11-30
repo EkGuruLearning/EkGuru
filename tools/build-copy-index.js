@@ -64,7 +64,10 @@ const MAX_SHINGLES = 160;   // per page: enough to match a lifted paragraph
 const MIN_WORDS = 150;      // below this, a match means nothing
 const SKIP_DIRS = new Set([".git", "node_modules", "images", "css", "js", "data",
   "reports", "docs", "research", "tools", "templates", "A-Manually"]);
-const SKIP_FILES = new Set(["googleb3b0e3defc1daa17.html"]);
+// Issue #91: admin.html is the private owner dashboard, excluded from the
+// public deploy set. Its content fingerprint must not be published in the
+// public data/copy-index.json (a sensitive-info exposure of the admin page).
+const SKIP_FILES = new Set(["googleb3b0e3defc1daa17.html", "admin.html"]);
 
 function walk(dir, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

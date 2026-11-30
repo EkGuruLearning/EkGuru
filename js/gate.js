@@ -37,11 +37,15 @@
       create one. Type a long phrase you will remember.
    2. It prints a line like:
           PASSCODE_HASH: "a1b2c3…"
-   3. Paste that value into js/site-config.js under
-          admin: { passcodeHash: "…" }
-   4. Push. From then on the dashboard asks for the phrase.
+     3. Paste that value into js/admin-config.js (NOT js/site-config.js,
+        which is part of the public deploy set).
+     4. Push. From then on the dashboard asks for the phrase.
 
-   To change it, clear the field in site-config.js and repeat.
+   The hash lives in js/admin-config.js, which is excluded from the
+   public deploy set — it is never served to ekguru.shop. The public
+   config (js/site-config.js) carries no admin secret at all.
+
+   To change it, clear the field in js/admin-config.js and repeat.
    ========================================================= */
 
 (function () {
@@ -154,7 +158,7 @@
     var g = screen(
       "<h1>Set an admin passcode</h1>" +
       "<p>No passcode is configured, so this dashboard is currently open to anyone with the link. " +
-      "Choose a long phrase, then paste the generated line into <b>js/site-config.js</b>.</p>" +
+        "Choose a long phrase, then paste the generated line into <b>js/admin-config.js</b>.</p>" +
       '<input type="password" id="gate-new" placeholder="a long phrase you will remember" autocomplete="new-password">' +
       '<button id="gate-make" type="button">Generate the hash</button>' +
       '<div class="gate-err" id="gate-err"></div>' +
@@ -180,7 +184,7 @@
       sha256(v).then(function (h) {
         out.hidden = false;
         out.textContent = 'admin: { passcodeHash: "' + h + '" }';
-        err.textContent = "Copy that line into js/site-config.js, then reload.";
+        err.textContent = "Copy that line into js/admin-config.js, then reload.";
       }).catch(function (e) { try { console.warn("[EkGuru] gate:", e); } catch (e2) {} err.textContent = "Something went wrong in this browser. Please try a modern browser."; });
     }
   }

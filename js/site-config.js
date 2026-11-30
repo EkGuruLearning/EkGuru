@@ -448,35 +448,6 @@ window.EKGURU_SITE = {
   },
 
   /* =========================================================
-     ADMIN DASHBOARD
-     ---------------------------------------------------------
-     admin.html is a private tool. It is noindex and blocked in
-     robots.txt, but GitHub Pages serves every file in the repo,
-     so the URL is reachable by anyone who knows or guesses it.
-
-     Set a passcode so it is not simply on display:
-       1. Open admin.html — with this blank it offers to make one
-       2. Type a long phrase, it prints a hash
-       3. Paste the hash here
-       4. Push
-
-     Only the hash lives in the repo, never the phrase itself.
-
-     ⚠️ Be clear-eyed about what this is: a lock on a door, not
-     a vault. Anyone can read this file and see the hash, so a
-     short passcode could be cracked offline. Use a long one.
-     The student booking records are NOT in the repo — they live
-     in your browser only — so this protects the dashboard, not
-     a database.
-     ========================================================= */
-  admin: {
-    /* Set 08/09/2026. This is a SHA-256 of your phrase plus a fixed
-       salt — the phrase itself is not recoverable from it. Losing the
-       phrase means generating a new hash, not reading this one. */
-    passcodeHash: "97b0fd238329af05c922b1d20fddf165d0173f96012db4a51d215b147e2d6b9b"
-  },
-
-  /* =========================================================
      REAL SITE-WIDE ANALYTICS
      ---------------------------------------------------------
      The admin Activity tab counts one browser — yours. This
