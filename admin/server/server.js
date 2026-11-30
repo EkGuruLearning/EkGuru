@@ -151,14 +151,9 @@ function createServer(cfg = {}) {
         const body = await readBody(req);
         const token = body && body.token;
         if (!token || typeof token !== "string") return sendJson(res, 400, { error: "token_required" });
-        let claims;
-        try { claims = await cfg.verifyToken(token); }
-        catch (_) { return sendJson(res, 401, { error: "invalid_token" }); }
-        if (!claims || !claims.sub) return sendJson(res, 401, { error: "invalid_token" });
-        const role = await cfg.resolveRole(claims);
-        const sid = authz.sessions.create({ uid: claims.sub, email: claims.email, name: claims.name || claims.email, role });
-        authz.setSessionCookie(res, sid);
-        return sendJson(res, 200, { user: { id: claims.sub, email: claims.email, displayName: claims.name || claims.email, emailVerified: !!claims.email_verified, role } });
+        const staff = await authz.startSession(req, res, token);
+        if (!staff) return sendJson(res, 401, { error: "staff_identity_required" });
+        return sendJson(res, 200, { user: { id: staff.uid, email: staff.email, displayName: staff.name, emailVerified: true, role: staff.role } });
       }
 
       if (p === "/v1/admin/session" && req.method === "GET") {
@@ -172,7 +167,7 @@ function createServer(cfg = {}) {
         const cookies = parseCookies(req.headers.cookie);
         authz.sessions.destroy(cookies[SESSION_COOKIE]);
         authz.clearSessionCookie(res);
-        return sendJson(res, 200, { loggedOut: true });
+        return sendJson(res, 200, { ok: true, loggedOut: true });
       }
 
       if (p === "/v1/admin/dashboard" && req.method === "GET") {
@@ -256,12 +251,15 @@ if (require.main === module) {
     const admin = require("firebase-admin");
     if (process.env.FIREBASE_SERVICE_ACCOUNT) {
       admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
-      verifyToken = (token) => admin.auth().verifyIdToken(token);
+      verifyToken = (token) => admin.auth().verifyIdToken(token, true);
     }
   } catch (_) { verifyToken = null; }
-  const resolveRole = process.env.ADMIN_ROLE_CLAIM
-    ? (claims) => (claims.role || process.env.ADMIN_ROLE_CLAIM)
-    : async () => "viewer";
+  // ADMIN_ROLE_CLAIM is a custom-claim KEY, never a default role.
+  // With no explicit claim configuration, the staff boundary is disabled.
+  const claimKey = process.env.ADMIN_ROLE_CLAIM;
+  const resolveRole = claimKey && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(claimKey)
+    ? (claims) => Object.hasOwn(claims, claimKey) ? claims[claimKey] : null
+    : null;
 
   const server = createServer({
     verifyToken, resolveRole,
@@ -271,7 +269,7 @@ if (require.main === module) {
   });
   server.listen(PORT, HOST, () => {
     console.log(`[EkGuru Admin] listening on http://${HOST}:${PORT}`);
-    console.log(`[EkGuru Admin] authorization boundary: ${verifyToken ? "configured" : "NOT configured — all access denied (fail closed)"}`);
+    console.log(`[EkGuru Admin] authorization boundary: ${verifyToken && resolveRole ? "configured" : "NOT configured — all access denied (fail closed)"}`);
   });
 }
 
