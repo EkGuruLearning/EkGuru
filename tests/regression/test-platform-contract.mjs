@@ -225,11 +225,12 @@ check("logout broadcasts a cross-tab clear message", channelMessages.some(m => m
 
 /* ---- fresh context: logout failure, expired token, revoked, offline,
    cross-tab logout, and service-worker cache safety ---- */
-function freshContext() {
+function freshContext({ failSignOut = false } = {}) {
   const p = [], obs = [], ev = [];
   const f = () => ({ textContent: "", hidden: false });
   const em = f(), ve = f(), sec = f();
   const st = { innerHTML: "", setAttribute() {} };
+  const logoutStatus = { innerHTML: "", hidden: true, setAttribute() {} };
   const btn = { handler: null, setAttribute() {}, removeAttribute() {}, addEventListener(n, fn) { if (n === "click") this.handler = fn; } };
   const els = { "[data-profile-email]": em, "[data-profile-verified]": ve, "[data-protected-status]": st, "[data-logout]": btn };
   const mnt = {
@@ -238,13 +239,14 @@ function freshContext() {
       if (sel === "[data-protected]") return [sec];
       if (sel === "[data-profile-email], [data-profile-verified]") return [em, ve];
       if (sel === "[data-protected-status]") return [st];
+      if (sel === "[data-logout-status]") return [logoutStatus];
       return [];
     }
   };
   const as = { currentUser: null, authStateReady: async () => {} };
   const chMsg = [], chLst = [];
   const ch = { postMessage(msg) { chMsg.push(msg); chLst.forEach(fn => fn({ data: msg })); }, set onmessage(fn) { chLst.push(fn); }, get onmessage() { return chLst[chLst.length - 1]; } };
-  const auth = { configured: () => true, connect: async () => ({ auth: as, sdk: { signOut: async () => { ev.push("firebase-signout"); as.currentUser = null; } } }), watch: async cb => { obs.push(cb); return () => {}; } };
+  const auth = { configured: () => true, connect: async () => ({ auth: as, sdk: { signOut: async () => { ev.push("firebase-signout"); if (failSignOut) throw new Error("Firebase sign-out failed"); as.currentUser = null; } } }), watch: async cb => { obs.push(cb); return () => {}; } };
   const api = { request(op, user, options) { ev.push(op + ":" + user.id); return new Promise((resolve, reject) => p.push({ operation: op, user, options, resolve, reject })); } };
   const doc = { readyState: "loading", addEventListener() {}, querySelector: mnt.querySelector, querySelectorAll: mnt.querySelectorAll };
   const w = { document: doc, navigator: { onLine: true }, location: { replace(url) { ev.push("redirect:" + url); } }, BroadcastChannel: function () { return ch; }, __auth: auth, __api: api };
@@ -253,7 +255,7 @@ function freshContext() {
     .replace('import("./student/api.js")', 'Promise.resolve(root.__api)')
     .replace("  root.EkGuruPlatform = {", "  root.__test = { initProtected: initProtected, initLogout: initLogout, revalidators: revalidators, fireHide: function () { pageSuspended = true; sessionInvalidators.forEach(function (r) { r(); }); }, fireRevalidate: function () { pageSuspended = false; revalidators.forEach(function (r) { r(); }); } };\n  root.EkGuruPlatform = {");
   runInNewContext(instr, { window: w, AbortController });
-  return { p, obs, ev, em, ve, sec, st, btn, as, chMsg, ch, w, flush: () => new Promise(r => setImmediate(r)) };
+  return { p, obs, ev, em, ve, sec, st, logoutStatus, btn, as, chMsg, ch, w, flush: () => new Promise(r => setImmediate(r)) };
 }
 
 /* bfcache re-validation: a persisted pageshow re-checks the session so
@@ -306,8 +308,30 @@ function freshContext() {
   await c.flush();
   check("logout-failure: private data cleared and no redirect claimed", c.sec.hidden && c.em.textContent === "" && !c.ev.includes("redirect:account.html"));
   check("logout-failure: Firebase sign-out still runs", c.ev.includes("firebase-signout"));
+  check("logout-failure: feedback visible outside protected data", !c.logoutStatus.hidden && c.logoutStatus.innerHTML.includes("Signed out locally"));
+  c.obs[0](null); await c.flush();
+  check("logout-failure: late signed-out event preserves visible feedback", !c.logoutStatus.hidden && c.logoutStatus.innerHTML.includes("Signed out locally") && c.em.textContent === "");
 }
 
+/* Firebase sign-out failure must keep data cleared even after a late observer. */
+{
+  const c = freshContext({ failSignOut: true });
+  c.w.__test.initProtected("account", c.w.document);
+  await c.flush();
+  c.obs[0]({ id: "u1", emailVerified: true });
+  await c.flush();
+  c.p.at(-1).resolve({ user: { email: "u1@example.invalid", emailVerified: true } });
+  await c.flush();
+  c.as.currentUser = { id: "u1", emailVerified: true };
+  c.w.__test.initLogout({ querySelector: (s) => s === "[data-logout]" ? c.btn : null });
+  c.btn.handler(); await c.flush();
+  check("logout progress is visible outside protected root", !c.logoutStatus.hidden && c.logoutStatus.innerHTML.includes("Signing out"));
+  c.p.at(-1).resolve({ loggedOut: true }); await c.flush();
+  check("Firebase sign-out failure displays recovery", !c.logoutStatus.hidden && c.logoutStatus.innerHTML.includes("Sign-out could not complete"));
+  const count = c.p.length;
+  c.obs[0]({ id: "u1", emailVerified: true }); await c.flush();
+  check("failed Firebase logout blocks stale account restoration", c.p.length === count && c.sec.hidden && c.em.textContent === "");
+}
 /* expired token: session request rejects with ApiUnauthorized -> clears. */
 {
   const c = freshContext();

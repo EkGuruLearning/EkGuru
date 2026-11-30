@@ -357,6 +357,14 @@
   }
 
   /* ---- logout (approved /v1/auth/logout) ------------------------ */
+  // Logout feedback lives outside the protected root: invalidation and late
+  // Firebase observer events may hide that root but must not hide failures.
+  function logoutFeedback(kind, opts) {
+    $all("[data-logout-status]").forEach(function (host) {
+      setState(host, kind, opts);
+      host.hidden = false;
+    });
+  }
   function initLogout(card) {
     var btn = $("[data-logout]", card);
     if (!btn) return;
@@ -370,6 +378,7 @@
       $all("[data-protected-status]").forEach(function (status) {
         setState(status, "loading", { title: "Signing out", message: "Closing your session." });
       });
+      logoutFeedback("loading", { title: "Signing out", message: "Closing your session." });
       btn.setAttribute("disabled", "disabled");
       student().then(function (m) {
         return m.connect().then(function (conn) {
@@ -383,6 +392,7 @@
                 $all("[data-protected-status]").forEach(function (status) {
                   setState(status, "error", { title: "Signed out locally", message: "The server could not confirm logout. Close this tab." });
                 });
+                logoutFeedback("error", { title: "Signed out locally", message: "The server could not confirm logout. Close this tab." });
                 return;
               }
               root.location.replace("account.html");
@@ -393,8 +403,9 @@
         $all("[data-protected-status]").forEach(function (status) {
           setState(status, "error", { title: "Sign-out could not complete", message: "Close this tab and retry sign-out. Private information remains hidden." });
         });
-        logoutInProgress = false;
-        btn.removeAttribute("disabled");
+        logoutFeedback("error", { title: "Sign-out could not complete", message: "Private information remains hidden. Close this tab and reopen the account page to retry sign-out.", action: { href: "account.html", label: "Reopen account page" } });
+        // Stay invalidated in this document. A failed sign-out must not
+        // let a late non-null auth event restore private information.
       });
     });
   }
