@@ -187,7 +187,9 @@
      generic 200 that does not match the approved shape is an error,
      not a confirmed outcome. */
   var logoutInProgress = false;
+  var pageSuspended = false;
   var sessionInvalidators = [];
+  var remoteInvalidators = [];
   /* Re-validators run after a back-forward cache (bfcache) restore, where
      the page is restored without re-running init(). Each protected surface
      and data panel registers one so private data is re-verified against the
@@ -201,8 +203,7 @@
   if (sessionChannel) {
     sessionChannel.onmessage = function (ev) {
       if (ev && ev.data && ev.data.type === "logout") {
-        logoutInProgress = true;
-        sessionInvalidators.forEach(function (invalidate) { invalidate(); });
+        remoteInvalidators.forEach(function (invalidate) { invalidate(); });
       }
     };
   }
@@ -212,7 +213,7 @@
   }
 
   function sessionGuard(clear) {
-    var generation = 0, controller = null;
+    var generation = 0, controller = null, remoteBlocked = false;
     function invalidate() {
       generation++;
       if (controller) controller.abort();
@@ -220,29 +221,49 @@
       clear();
     }
     sessionInvalidators.push(invalidate);
+    remoteInvalidators.push(function () { remoteBlocked = true; invalidate(); });
     return {
+      // Remote sign-out is not a local logout operation. A stale non-null
+      // event must not restore data. A signed-out observation or fresh
+      // document following explicit Google sign-in permits verification.
+      allow: function (user) {
+        if (!user) remoteBlocked = false;
+        return !remoteBlocked && !logoutInProgress && !pageSuspended;
+      },
       begin: function () {
         invalidate();
         var current = generation;
         controller = new AbortController();
-        return { signal: controller.signal, current: function () {
-          return current === generation && !logoutInProgress;
+        return { signal: controller.signal, latest: function () { return current === generation && !pageSuspended; }, current: function () {
+          return current === generation && !logoutInProgress && !remoteBlocked && !pageSuspended;
         } };
       },
       invalidate: invalidate
     };
   }
 
+  // Resolve the settled Firebase identity, not a user captured before
+  // suspension. Observer events and invalidation supersede this request.
+  function restoreSession(auth, guard, verify, onFailure) {
+    var ticket = guard.begin();
+    if (!auth || typeof auth.authStateReady !== "function") {
+      if (ticket.latest()) onFailure();
+      return;
+    }
+    Promise.resolve().then(function () { return auth.authStateReady(); }).then(function () {
+      if (ticket.latest()) verify(auth.currentUser);
+    }).catch(function () { if (ticket.latest()) onFailure(); });
+  }
+
   function initProtected(page, main) {
     var status = $("[data-protected-status]", main);
-    var guard = sessionGuard(function () { clearProtected(main); });
+    var guard = sessionGuard(function () { clearProtected(main); if (status) setState(status, "loading"); });
     clearProtected(main);
-    var currentUser = null;
+    var settledAuth = null;
     var m = null;
     function checkSession(user) {
-      currentUser = user;
       var request = guard.begin();
-      if (logoutInProgress) return;
+      if (!guard.allow(user)) return;
       if (!user) {
         if (page === "dashboard") root.location.replace("account.html");
         else if (status) setState(status, "empty", { title: "Not signed in", message: "Sign in with Google to see this page." });
@@ -277,10 +298,7 @@
         }
       });
     }
-    /* bfcache re-validation: on a persisted pageshow, re-check the session
-       for the last known user (or clear if signed out) so restored private
-       data is never shown without a fresh server verification. */
-    revalidators.push(function () { if (currentUser) checkSession(currentUser); else { guard.begin(); clearProtected(main); } });
+    revalidators.push(function () { restoreSession(settledAuth, guard, checkSession, function () { if (status) setState(status, "error", { title: "Session could not be restored", message: "Please sign in again." }); }); });
     student().then(function (mod) {
       m = mod;
       if (!m.configured()) {
@@ -288,7 +306,7 @@
         return;
       }
       return m.connect().then(function (conn) {
-        var sdk = conn.sdk, auth = conn.auth;
+        settledAuth = conn.auth;
         return m.watch(checkSession).catch(function () {
           guard.invalidate();
           if (status) setState(status, "error", { title: "Session could not be restored", message: "Please sign in again." });
@@ -433,12 +451,11 @@
       var guard = sessionGuard(function () {
         setState(host, "loading");
       });
-      var currentUser = null;
+      var settledAuth = null;
       var m = null;
       function checkPanel(user) {
-        currentUser = user;
         var request = guard.begin();
-        if (logoutInProgress) return;
+        if (!guard.allow(user)) return;
         if (!user) {
           setState(host, "empty", { title: "Not signed in", message: "Sign in with Google to see this panel." });
           return;
@@ -460,12 +477,11 @@
           });
         });
       }
-      /* bfcache re-validation: re-check the panel session on a persisted
-         pageshow so restored private data is re-verified, not shown stale. */
-      revalidators.push(function () { if (currentUser) checkPanel(currentUser); else { guard.begin(); setState(host, "empty", { title: "Not signed in", message: "Sign in with Google to see this panel." }); } });
+      revalidators.push(function () { restoreSession(settledAuth, guard, checkPanel, function () { setState(host, "error", { title: "Session could not be restored", message: "Please sign in again." }); }); });
       student().then(function (mod) {
         m = mod;
         return m.connect().then(function (conn) {
+          settledAuth = conn.auth;
           return m.watch(checkPanel);
         });
       }).catch(function () {
@@ -491,8 +507,13 @@
        pageshow, re-run every registered revalidator so each surface is
        re-checked against the server (or cleared) before it is shown again. */
     if (root.addEventListener) {
+      root.addEventListener("pagehide", function () {
+        pageSuspended = true;
+        sessionInvalidators.forEach(function (invalidate) { invalidate(); });
+      });
       root.addEventListener("pageshow", function (ev) {
         if (ev && ev.persisted) {
+          pageSuspended = false;
           revalidators.forEach(function (revalidate) { revalidate(); });
         }
       });

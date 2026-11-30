@@ -153,7 +153,7 @@ const win = {
 const instrumented = platform
   .replace('import("./student/auth.js")', 'Promise.resolve(root.__auth)')
   .replace('import("./student/api.js")', 'Promise.resolve(root.__api)')
-  .replace("  root.EkGuruPlatform = {", "  root.__test = { initProtected: initProtected, initLogout: initLogout, revalidators: revalidators, fireRevalidate: function () { revalidators.forEach(function (r) { r(); }); } };\n  root.EkGuruPlatform = {");
+  .replace("  root.EkGuruPlatform = {", "  root.__test = { initProtected: initProtected, initLogout: initLogout, revalidators: revalidators, fireHide: function () { pageSuspended = true; sessionInvalidators.forEach(function (r) { r(); }); }, fireRevalidate: function () { pageSuspended = false; revalidators.forEach(function (r) { r(); }); } };\n  root.EkGuruPlatform = {");
 runInNewContext(instrumented, { window: win, AbortController });
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const A = { id: "synthetic-a", emailVerified: true };
@@ -220,7 +220,7 @@ function freshContext() {
       return [];
     }
   };
-  const as = { currentUser: null };
+  const as = { currentUser: null, authStateReady: async () => {} };
   const chMsg = [], chLst = [];
   const ch = { postMessage(msg) { chMsg.push(msg); chLst.forEach(fn => fn({ data: msg })); }, set onmessage(fn) { chLst.push(fn); }, get onmessage() { return chLst[chLst.length - 1]; } };
   const auth = { configured: () => true, connect: async () => ({ auth: as, sdk: { signOut: async () => { ev.push("firebase-signout"); as.currentUser = null; } } }), watch: async cb => { obs.push(cb); return () => {}; } };
@@ -230,7 +230,7 @@ function freshContext() {
   const instr = platform
     .replace('import("./student/auth.js")', 'Promise.resolve(root.__auth)')
     .replace('import("./student/api.js")', 'Promise.resolve(root.__api)')
-    .replace("  root.EkGuruPlatform = {", "  root.__test = { initProtected: initProtected, initLogout: initLogout, revalidators: revalidators, fireRevalidate: function () { revalidators.forEach(function (r) { r(); }); } };\n  root.EkGuruPlatform = {");
+    .replace("  root.EkGuruPlatform = {", "  root.__test = { initProtected: initProtected, initLogout: initLogout, revalidators: revalidators, fireHide: function () { pageSuspended = true; sessionInvalidators.forEach(function (r) { r(); }); }, fireRevalidate: function () { pageSuspended = false; revalidators.forEach(function (r) { r(); }); } };\n  root.EkGuruPlatform = {");
   runInNewContext(instr, { window: w, AbortController });
   return { p, obs, ev, em, ve, sec, st, btn, as, chMsg, ch, w, flush: () => new Promise(r => setImmediate(r)) };
 }
@@ -248,12 +248,21 @@ function freshContext() {
   await c.flush();
   check("bfcache: session renders before restore", !c.sec.hidden && c.em.textContent === "u1@example.invalid");
   const before = c.p.length;
+  c.as.currentUser = { id: "u2", emailVerified: true };
+  c.w.__test.fireHide();
+  check("pagehide clears cached private DOM before restore", c.sec.hidden && c.em.textContent === "");
   c.w.__test.fireRevalidate();
   await c.flush();
-  check("bfcache re-validation issues a fresh session request", c.p.length > before);
-  c.p.at(-1).resolve({ user: { email: "u1@example.invalid", emailVerified: true } });
+  check("bfcache restore uses current identity", c.p.length > before && c.p.at(-1).user.id === "u2" && c.sec.hidden);
+  c.p.at(-1).resolve({ user: { email: "u2@example.invalid", emailVerified: true } });
   await c.flush();
-  check("bfcache re-validation re-renders only after a fresh verification", !c.sec.hidden && c.em.textContent === "u1@example.invalid");
+  check("bfcache renders current verified account", !c.sec.hidden && c.em.textContent === "u2@example.invalid");
+  c.w.__test.fireHide();
+  c.as.currentUser = null;
+  const n = c.p.length;
+  c.w.__test.fireRevalidate();
+  await c.flush();
+  check("signed-out restore never requests old account", c.sec.hidden && c.em.textContent === "" && c.p.length === n);
 }
 
 /* logout failure: backend logout rejects -> honest error, no redirect claim,
@@ -340,6 +349,17 @@ function freshContext() {
   if (handler) handler({ data: { type: "logout" } });
   await c.flush();
   check("cross-tab: inbound logout message clears this tab's private data", c.sec.hidden && c.em.textContent === "");
+  const count = c.p.length;
+  c.obs[0]({ id: "u1", emailVerified: true });
+  await c.flush();
+  check("cross-tab stale non-null event cannot restore account", c.p.length === count && c.sec.hidden);
+  c.obs[0](null);
+  c.obs[0]({ id: "u2", emailVerified: true });
+  await c.flush();
+  check("cross-tab sign-out observation permits later verification", c.p.length === count + 1 && c.p.at(-1).user.id === "u2");
+  c.p.at(-1).resolve({ user: { email: "u2@example.invalid", emailVerified: true } });
+  await c.flush();
+  check("cross-tab later verified login renders new account", !c.sec.hidden && c.em.textContent === "u2@example.invalid");
 }
 
 /* cross-tab logout: a local logout broadcasts a clear message and clears
