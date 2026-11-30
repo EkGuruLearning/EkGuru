@@ -165,7 +165,7 @@
         var sdk = conn.sdk;
         return sdk.setPersistence(conn.auth, sdk.browserSessionPersistence)
           .then(function () { return sdk.signInWithPopup(conn.auth, new sdk.GoogleAuthProvider()); })
-          .then(function () { root.location.assign("dashboard.html"); });
+          .then(function () { root.location.assign($('[data-protected-root][data-page="tutor-dashboard"]') ? "tutor-dashboard.html" : "dashboard.html"); });
       }).catch(function (err) {
         var kind = classifyError(err);
         if (status) {
@@ -208,6 +208,8 @@
     };
   }
   function clearProtected(main) {
+    main.hidden = true;
+    $all("form[data-platform-form]", main).forEach(function (form) { if (typeof form.reset === "function") form.reset(); });
     $all("[data-protected]", main).forEach(function (el) { el.hidden = true; });
     $all("[data-profile-email], [data-profile-verified]", main).forEach(function (el) { el.textContent = ""; });
   }
@@ -276,6 +278,12 @@
         if (!request.current()) return;
         // validResponse already ran inside request(); a shape mismatch
         // throws ApiUnavailable. Only a validated session is rendered.
+        if (page === "tutor-dashboard" && session.user.role !== "tutor") {
+          var signInStatus = $("[data-signin-status]");
+          if (signInStatus) setState(signInStatus, "error", { title: "Tutor account required", message: "Sign in with your verified tutor account or apply to become a tutor." });
+          return;
+        }
+        main.hidden = false;
         if (status) {
           setState(status, "success", { title: "Signed in", message: "Your session was verified by the learning service." });
         }
@@ -342,7 +350,7 @@
             return conn.sdk.signOut(conn.auth).then(function () {
               // Do not claim backend revocation when the endpoint was unavailable.
               if (!confirmed) {
-                $all("[data-protected-status]").forEach(function (status) {
+                $all("[data-protected-status], [data-signin-status]").forEach(function (status) {
                   setState(status, "error", { title: "Signed out locally", message: "The server could not confirm logout. Close this tab." });
                 });
                 return;
@@ -352,7 +360,7 @@
           });
         });
       }).catch(function () {
-        $all("[data-protected-status]").forEach(function (status) {
+        $all("[data-protected-status], [data-signin-status]").forEach(function (status) {
           setState(status, "error", { title: "Sign-out could not complete", message: "Close this tab and retry sign-out. Private information remains hidden." });
         });
         logoutInProgress = false;
