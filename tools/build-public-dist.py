@@ -18,7 +18,20 @@ WHAT STAYS PRIVATE (never copied)
   - internal reports and docs     reports/ docs/ research/ *.md at the root
   - server-side code              apps-script/ server/
   - sheet exports / upload packs  csv/ live-sheets/ *.csv at the root
-  - repo plumbing                 .github/ .gitignore .git/ Arena notes
+  - repo plumbing                .github/ .gitignore .git/ Arena notes
+  - the admin surface            admin.html js/gate.js js/admin-*.js
+                                  js/admin-config.js
+
+  WHY THE ADMIN SURFACE IS EXCLUDED (Issue #91)
+  admin.html is the owner's private dashboard. A client-side passcode
+  (js/gate.js) is a convenience, NOT authorization: anyone who can read
+  the public config could read the hash and brute-force a weak passcode
+  offline. There is no server authorization yet, so the honest public
+  surface for /admin.html is "not available" (404) — the file is simply
+  not in the deploy set. The owner runs admin.html from the repo on
+  their own machine. js/admin-config.js holds the passcode hash and is
+  excluded for the same reason; the public config (js/site-config.js)
+  carries no admin secret.
 
 WHAT IS PUBLIC (copied verbatim)
   every other file: HTML, css/, js/, data/, images/, sitemaps, robots.txt,
@@ -58,11 +71,19 @@ PRIVATE_DIRS = {
 }
 PRIVATE_FILES = {
     ".gitignore", "package.json", "package-lock.json", "playwright.config.mjs", "Manually",
+    # Issue #91: the owner's private admin dashboard. A client-side passcode
+    # is not authorization, so the whole admin surface is excluded from the
+    # public deploy set — /admin.html is simply not available on the site.
+    "admin.html",
 }
 # Root-level files by extension that are never pages.
 PRIVATE_ROOT_EXT = {".md", ".csv", ".log", ".py", ".mjs"}
 # Anywhere in the tree.
 PRIVATE_GLOBS = re.compile(r"(\.local\.(json|csv)$|\.local$|^deploy-secrets)")
+# Issue #91: the admin dashboard's own scripts. Excluded from the public
+# deploy set for the same reason as admin.html — they are the private
+# owner surface, not part of the public website.
+PRIVATE_ADMIN_PATHS = re.compile(r"^js/(gate|admin-[a-z-]+)\.js$")
 
 
 def is_private(rel):
@@ -77,6 +98,8 @@ def is_private(rel):
         if os.path.splitext(base)[1].lower() in PRIVATE_ROOT_EXT:
             return True
     if PRIVATE_GLOBS.search(base):
+        return True
+    if PRIVATE_ADMIN_PATHS.match(rel):
         return True
     return False
 
@@ -184,8 +207,6 @@ def check(out):
             rel = os.path.relpath(os.path.join(dirpath, f), out).replace(os.sep, "/")
             if is_private(rel):
                 fails.append("private file in public set: " + rel)
-            if f == "admin.html" or rel.startswith("js/admin-stats"):
-                continue  # owner dashboard talks about the repo layout in prose
             if os.path.splitext(f)[1].lower() in (".html", ".js", ".css", ".webmanifest", ".xml", ".txt"):
                 try:
                     txt = open(os.path.join(dirpath, f), encoding="utf-8", errors="ignore").read()

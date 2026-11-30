@@ -74,6 +74,9 @@ jobs:
       - name: "Public surface gate (deploy set = website only; no contact data, no secrets)"
         run: node tests/regression/test-public-surface.mjs
 
+      - name: "Admin security boundary gate (Issue #91: admin surface excluded from public deploy)"
+        run: node tests/regression/test-admin-boundary.mjs
+
       - name: Readiness preflights
         run: |
           python3 tools/audit-adsense-readiness.py --selftest

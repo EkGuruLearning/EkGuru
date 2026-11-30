@@ -268,6 +268,8 @@ def main():
             run("live-feed test (apps script feed, loaders, privacy)", ["node", "tests/integration/test-live-feed.js"])
             run("public surface gate (deploy set = website only; no contact data, no secrets)",
                 ["node", "tests/regression/test-public-surface.mjs"])
+            run("admin security boundary gate (Issue #91: admin surface excluded from public deploy, no admin secret public)",
+                ["node", "tests/regression/test-admin-boundary.mjs"])
             run("intake test (online forms: pending-only, honeypot, caps)", ["node", "tests/integration/test-intake.js"])
             run("sheetsync policy test (build side refuses marketplace values)",
                 ["node", "tests/integration/test-sheetsync-policy.js"])
