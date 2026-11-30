@@ -28,8 +28,7 @@ app replaces that model.
 - **Role-based access** — the server assigns a role from the verified identity
   and enforces a **deny-by-default** permission matrix. The client only
   *displays* the role; it can never grant itself access.
-- **Fail closed** — with no token verifier configured, the server starts but
-  denies every session and every data request.
+- **Fail closed** — both a token verifier and explicit staff role resolver are required. A verified Google identity without an approved staff role is denied. Password and unverified identities are denied. Cookie sessions revalidate the token and current staff role on each request; role removal, token expiry or revocation invalidates the session. The reference session store keeps the token only in process memory; never log or persist it. An explicit bearer token is verified instead of falling back to an old staff cookie.
 - **No fabrication** — every section shows a genuine loading / empty / error /
   maintenance state. Where a read model is not connected, the server returns an
   honest "not available" shape. No statistic, row or success is invented.
@@ -62,9 +61,10 @@ app replaces that model.
    - `EKGURU_FEED_URL` — your Apps Script `/exec` feed URL (sheets sync).
    - `EK_ADMIN_TOKEN` — the same owner token the Apps Script expects.
    - `FIREBASE_SDK_ORIGIN` — the origin of the Firebase JS SDK, for the CSP.
+   - `ADMIN_ROLE_CLAIM` — explicit Firebase custom-claim **key** (for example `ekguru_staff_role`), not a role value or fallback; missing or invalid configuration denies access. Use an owner-controlled UID/role directory for immediate privilege removal, or revoke Firebase refresh tokens when removing a role. The reference SDK checks revoked ID tokens.
 4. **Run:** `PORT=8787 node admin/server/server.js`. The server prints whether
    the authorization boundary is configured.
-5. **Grant roles.** Map verified Google identities to roles (`owner`, `admin`,
+5. **Grant roles only after owner approval.** Map verified Google identities to roles (`owner`, `admin`,
    `editor`, `reviewer`, `analyst`, `viewer`) via a claim or a directory the
    server reads. Roles are enforced server-side.
 
