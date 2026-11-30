@@ -23,7 +23,9 @@ step is a versioned redeploy or secret-value change on that same Worker, never a
 ## 2. Secure secret storage target
 
 - **Cloudflare Worker:** move every secret-grade value from plaintext `vars`/`wrangler.toml` `[vars]` into
-  **Wrangler secrets** (`wrangler secret put <NAME>`) or an account-level **Secret Store** binding.
+  **Wrangler secrets** attached to an upload-only candidate (`wrangler versions secret put` /
+  `wrangler versions upload --secrets-file`) or an account-level **Secret Store** binding.
+  (Plain `wrangler secret put` deploys immediately — never use it mid-rotation; see R2.)
   Plaintext survivors must be limited to non-secret configuration (feature flags, public IDs).
 - **Rule:** after remediation, `wrangler versions view <id>` / dashboard binding table shows `secret`
   type for C1–C4; a plaintext value for any of them = finding stays open.
@@ -50,7 +52,7 @@ never activate a candidate that has not been inspected (§3).
 |---|---|---|---|
 | R0 | Freeze: record current version id as `V0`; owner authorization captured (§7) | none | n/a |
 | R1 | Issue **new values** at the source of truth (token generator / provider "create key") — old values still valid | none | delete new value (old untouched) |
-| R2 | `wrangler secret put` new values on a **candidate version** (`V1`), keep old binding present but unused | 0% (upload-only) | discard `V1` |
+| R2 | Add new values to a **candidate version** (`V1`) with an upload-only command — `wrangler versions secret put <NAME>` or `wrangler versions upload --secrets-file` — then inspect `V1` per §3. **Never plain `wrangler secret put` here:** per Cloudflare's secrets docs it "creates a new version of the Worker and deploys it immediately", which would bypass the §3 inspection gate and change production credentials before the R4 consumer sync. Keep the old binding present but unused | 0% (upload-only) | discard `V1` |
 | R3 | Deploy `V1` (candidate → 100% or canary if the platform allows; otherwise immediate full deploy with `V0` one command away) | brief, same Worker | `wrangler versions deploy V0` — restores previous bindings+secret values in seconds |
 | R4 | **Consumer synchronization:** update every consumer of each token to the new value *in the same window*: health-checker cron, Sheets sync job, email sender. Consumers that authenticate with C1/C2 must be re-configured **before** R5 or they start failing at R5 | coordinated | revert consumer configs to old values and redeploy `V0` |
 | R5 | Verify: health endpoint with new token → 200; sync job run → row written; email probe → delivered; negative test: old token → **401/403** (proves old value dead at the edge) | none | if old token still works, do **not** revoke at source yet; fix consumer, retry |

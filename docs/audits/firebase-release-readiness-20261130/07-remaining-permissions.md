@@ -29,7 +29,7 @@ from *this* session's credentials — it is the owner's checklist for the next a
 |---|---|---|---|
 | C1 | Account **read** on Worker `ekguru-premium-api`: `wrangler versions list/view`, bindings dump | confirm/deny plaintext bindings, provenance | F-04 verification, 04 §1 |
 | C2 | D1 **read** on `ekguru-premium-db`: `d1 migrations list`, schema export | verify "20 migrations / 94 tables" claim | task-stated infrastructure verification |
-| C3 | (For execution only, later) Worker **deploy** + `wrangler secret put` rights | rotation steps R1–R8 | 04 §4 — **explicitly not authorized by this task** |
+| C3 | (For execution only, later) Worker **deploy** + `wrangler versions secret put` / `wrangler versions upload` rights | rotation steps R1–R8 | 04 §4 — **explicitly not authorized by this task** |
 | C4 | Egress: `api.ekguru.shop`, `ekguru.shop`, Cloudflare API | live CORS/route/header probes (T09/T11 production legs) | currently HTTP 000 |
 
 ## D. Owner authorizations (gates, not credentials)

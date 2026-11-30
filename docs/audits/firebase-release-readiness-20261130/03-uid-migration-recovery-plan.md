@@ -46,8 +46,10 @@ Read-only Admin SDK script (owner-run, output sanitized — counts only, no emai
 // owner-run, read-only: counts only — do not paste results with identifiers into issues
 let pageToken, total = 0, byCombo = {};
 for (;;) {
-  const { page, nextPageToken } = await admin.auth().listUsers(1000, pageToken);
-  for (const u of page) {
+  // ListUsersResult = { users, pageToken } — alias them; a wrong field name
+  // throws on the first page, and dropping the token silently stops at 1,000.
+  const { users, pageToken: nextPageToken } = await admin.auth().listUsers(1000, pageToken);
+  for (const u of users) {
     total++;
     const key = u.providerData.map(p => p.providerId).sort().join("+") || "(none)";
     byCombo[key] = (byCombo[key] || 0) + 1;
