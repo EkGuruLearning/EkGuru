@@ -55,7 +55,9 @@ const ROOT = path.resolve(__dirname, "..");
 process.chdir(ROOT);
 
 const SKIP_DIRS = new Set([".git", "node_modules", "images", "css", "js", "data",
-  "reports", "docs", "templates", "research", "A-Manually"]);
+  "reports", "docs", "templates", "research", "A-Manually",
+  /* admin/ is the private staff app (issue #91); it has its own shell. */
+  "admin"]);
 const SKIP_FILES = new Set(["googleb3b0e3defc1daa17.html"]);   // Google verification
 
 const H_START = "<!-- ekguru:shell-header:start -->";

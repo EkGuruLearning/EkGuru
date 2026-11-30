@@ -18,6 +18,10 @@ WHAT STAYS PRIVATE (never copied)
   - internal reports and docs     reports/ docs/ research/ *.md at the root
   - server-side code              apps-script/ server/
   - sheet exports / upload packs  csv/ live-sheets/ *.csv at the root
+  - the staff admin application   admin/ admin.html js/gate.js js/admin-*.js
+                                  (issue #91 — a private, server-enforced app;
+                                   a safe "unavailable" shell is generated in its
+                                   place at /admin.html)
   - repo plumbing                 .github/ .gitignore .git/ Arena notes
 
 WHAT IS PUBLIC (copied verbatim)
@@ -53,6 +57,8 @@ PRIVATE_DIRS = {
     "apps-script", "server", "csv", "live-sheets", "uploads", "audit",
     "generators", "integrations", "config", "scripts", "_site", ".artifacts",
     "playwright-report", "test-results", "Unselected files",
+    # The private staff admin application (issue #91). Never deployed publicly.
+    "admin",
     # Uploaded design/source packs are development inputs, not site pages.
     "A-Manually", "Arena latest command  arena",
 }
@@ -64,12 +70,22 @@ PRIVATE_ROOT_EXT = {".md", ".csv", ".log", ".py", ".mjs"}
 # Anywhere in the tree.
 PRIVATE_GLOBS = re.compile(r"(\.local\.(json|csv)$|\.local$|^deploy-secrets)")
 
+# Issue #91 — the public admin surface is removed from the deploy set.
+# The legacy dashboard and its gate stay in the repository (as historical
+# source and because PR #90's platform-contract test reads them), but they
+# are NOT published. A safe, generated "unavailable" shell replaces the
+# public /admin.html so the URL never serves the dashboard.
+PRIVATE_EXACT = {"admin.html", "js/gate.js"}
+PRIVATE_ADMIN_GLOBS = re.compile(r"^js/admin-[A-Za-z0-9_-]+\.js$")
+
 
 def is_private(rel):
     """rel: path relative to ROOT using '/' separators."""
     top = rel.split("/", 1)[0]
     base = rel.rsplit("/", 1)[-1]
     if top in PRIVATE_DIRS:
+        return True
+    if rel in PRIVATE_EXACT or PRIVATE_ADMIN_GLOBS.match(rel):
         return True
     if "/" not in rel:
         if base in PRIVATE_FILES:
@@ -95,6 +111,55 @@ def iter_public():
             yield rel
 
 
+ADMIN_SHELL = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<meta content="noindex,nofollow,noarchive,nosnippet" name="robots"/>
+<title>Admin — not available here &middot; EkGuru</title>
+<style>
+  :root{--ink:#141826;--muted:#6b7280;--line:#e4e7ee;--bg:#f5f6fa;--card:#fff;--brand:#d95f1e}
+  @media (prefers-color-scheme: dark){:root{--ink:#eef0f6;--muted:#9aa1b4;--line:#2a2f40;--bg:#0f1220;--card:#171a2b}}
+  *{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  .box{max-width:520px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:30px 28px}
+  h1{margin:0 0 8px;font-size:1.3rem}p{margin:0 0 12px;color:var(--muted)}
+  code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.88em}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .mark{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--brand);color:#fff;font-weight:800}
+</style>
+</head>
+<body>
+  <main class="box">
+    <div class="brand"><span class="mark" aria-hidden="true">E</span><strong>EkGuru</strong></div>
+    <h1>The staff dashboard is not available here</h1>
+    <p>This is the public website. The EkGuru staff admin is a private tool and is not
+       part of the public deployment, so there is nothing to open at this address.</p>
+    <p>Staff sign in through the private admin host provided by the operator. If you
+       reached this page expecting the dashboard, contact the site owner — the public
+       site intentionally does not serve administrative data or controls.</p>
+    <p><a href="/">Return to the EkGuru homepage</a></p>
+  </main>
+</body>
+</html>
+"""
+
+
+def write_admin_shell(out):
+    """Write a safe, generated, noindex 'unavailable' shell for /admin.html.
+
+    The real dashboard is private (excluded above). This shell is what a
+    public visitor who guesses /admin.html gets: an honest page that says
+    the staff dashboard is not available here. It links to no private path
+    and exposes no administrative data or control.
+    """
+    html = ADMIN_SHELL
+    dst = os.path.join(out, "admin.html")
+    with open(dst, "w", encoding="utf-8") as f:
+        f.write(html)
+
+
 def build(out):
     if os.path.isdir(out):
         shutil.rmtree(out)
@@ -106,6 +171,7 @@ def build(out):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(src, dst)
         n += 1
+    write_admin_shell(out)
     return n
 
 
@@ -182,14 +248,21 @@ def check(out):
     for dirpath, _, filenames in os.walk(out):
         for f in filenames:
             rel = os.path.relpath(os.path.join(dirpath, f), out).replace(os.sep, "/")
-            if is_private(rel):
+            if is_private(rel) and rel != "admin.html":
+                # admin.html is the intentionally generated safe shell.
                 fails.append("private file in public set: " + rel)
-            if f == "admin.html" or rel.startswith("js/admin-stats"):
-                continue  # owner dashboard talks about the repo layout in prose
             if os.path.splitext(f)[1].lower() in (".html", ".js", ".css", ".webmanifest", ".xml", ".txt"):
                 try:
                     txt = open(os.path.join(dirpath, f), encoding="utf-8", errors="ignore").read()
                 except OSError:
+                    continue
+                if rel == "admin.html":
+                    # The public /admin.html must be the generated safe shell:
+                    # noindex, no dashboard markup, no gate, no admin data.
+                    if "not available here" not in txt:
+                        fails.append("public admin.html is not the safe unavailable shell")
+                    if "gate.js" in txt or "passcode" in txt or "EKGURU_ADMIN" in txt:
+                        fails.append("public admin.html shell leaks admin controls or passcode references")
                     continue
                 if PRIVATE_REF.search(txt):
                     fails.append("public file links a private path: " + rel)

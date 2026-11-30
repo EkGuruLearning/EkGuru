@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html data-learning-language="hi" lang="en" data-ekg-admin data-ad-class="ADMIN">
+<head><!-- ekguru:ultra-head:start -->
+<script>(function(){var t;try{t=localStorage.getItem('ekguru:theme:v2')}catch(e){}if(['light','dark','contrast'].indexOf(t)<0)t=typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.classList.add('eg-js')})()</script>
+<script src="/js/ui-motion.js" defer></script>
+<!-- ekguru:ultra-head:end -->
+
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
+<!-- Private staff surface. Never indexed. The real protection is that this
+     application is NOT in the public deploy set and is served only from a
+     private host behind a server-enforced authorization boundary. -->
+<meta content="noindex,nofollow,noarchive,nosnippet" name="robots"/>
+<meta content="EkGuru staff admin — private" name="color-scheme" content="light dark"/>
+<title>EkGuru — Staff Admin</title>
+<!-- Security headers (CSP etc.) are set by the admin server, which knows the
+     configured Firebase SDK origin. A static meta CSP here would either be too
+     strict (blocking the sign-in SDK) or too loose; the server owns the policy. -->
+<meta name="referrer" content="strict-origin-when-cross-origin"/>
+<link rel="stylesheet" href="styles.css"/>
+<!-- ekguru:ultra-assets:start -->
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/ultra.css">
+<!-- ekguru:ultra-assets:end -->
+</head>
+<body>
+<!-- ── Sign-in ─────────────────────────────────────────────────────────── -->
+<main id="signin" class="signin" hidden>
+  <div class="signin-card" role="region" aria-labelledby="signin-title">
+    <div class="brand" aria-hidden="true">
+      <span class="brand-mark">E</span>
+      <span class="brand-name">EkGuru</span>
+    </div>
+    <h1 id="signin-title">Staff sign in</h1>
+    <p class="signin-sub">
+      This dashboard is private. Sign in with your staff Google account.
+      Access is enforced by the server — the page itself is not a gate.
+    </p>
+
+    <div id="signin-state" class="state" role="status" aria-live="polite" data-state="loading">
+      <span class="ico" aria-hidden="true">⏳</span>
+      <h2>Checking your session…</h2>
+      <p>Contacting the admin service.</p>
+    </div>
+
+    <div class="signin-actions">
+      <button id="googleSignIn" type="button" class="btn btn-primary" disabled>
+        <span class="btn-g" aria-hidden="true">G</span> Sign in with Google
+      </button>
+    </div>
+
+    <p class="signin-foot" id="signin-foot">
+      If sign-in is unavailable, the admin service is not configured for this
+      host. No staff data is loaded without a verified server-side session.
+    </p>
+  </div>
+</main>
+
+<!-- ── Application ────────────────────────────────────────────────────── -->
+<div id="app" class="app" hidden>
+  <aside class="sidebar" aria-label="Primary">
+    <div class="sidebar-brand">
+      <span class="brand-mark" aria-hidden="true">E</span>
+      <span class="brand-name">EkGuru</span>
+      <span class="brand-tag">Admin</span>
+    </div>
+    <nav class="nav" id="nav" aria-label="Sections"></nav>
+    <div class="sidebar-foot">
+      <div class="user-chip" id="user-chip"></div>
+      <button id="signOut" type="button" class="btn btn-ghost btn-sm">Sign out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button id="navToggle" type="button" class="icon-btn" aria-expanded="false" aria-controls="nav" aria-label="Toggle navigation">☰</button>
+      <h1 class="topbar-title" id="view-title">Overview</h1>
+      <div class="topbar-meta" id="topbar-meta"></div>
+    </header>
+
+    <section class="content" id="content" aria-live="polite" tabindex="-1"></section>
+  </div>
+</div>
+
+<!-- Global toast / status region -->
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script type="module" src="app.js"></script>
+<!-- ekguru:ultra-appearance:start -->
+<section class="eg-appearance" lang="en" dir="ltr" data-eg-chrome="appearance"><label>Appearance <select data-eg-theme><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label> · <a href="/editorial-policy/" hreflang="en">Editorial policy</a> · <a href="/learn/progress/" hreflang="en">Learning journal</a></section>
+<!-- ekguru:ultra-appearance:end -->
+</body>
+</html>

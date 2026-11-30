@@ -260,6 +260,8 @@ def main():
     excluded_dirs = {
         ".git", "node_modules", ".venv", "vendor", "build", "dist", "coverage",
         "out", "target", "reports", "research", "docs", "tools", "data", "A-Manually",
+        # The private staff admin app (issue #91) is not a public page.
+        "admin",
     }
     machine_file = re.compile(r"^google[a-z0-9]+\.html$")
     for dirpath, dirnames, filenames in os.walk(ROOT):
