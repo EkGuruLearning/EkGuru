@@ -9,8 +9,8 @@
      (js/student/), not an invented /api/platform endpoint.
    - Sign-in is actual Firebase signInWithPopup, not a POST to a
      made-up /session route.
-   - The only approved private account routes are /v1/auth/session
-     and /v1/auth/logout; every call carries a Firebase bearer token
+   - Reviewed private account routes are /v1/auth/session, /v1/account
+     (read-only) and /v1/auth/logout; every call carries a Firebase bearer token
      and the response is validated against the approved shape.
    - A generic HTTP 200 is NOT treated as a confirmed business
      outcome — only a response that passes the approved validator
@@ -73,6 +73,27 @@ check("api.js validates the response shape before returning",
 check("api.js rejects a generic 200 that does not match the shape",
   /validResponse\(op\.shape,value\)/.test(api));
 
+/* Account-only read contract: execute real request code with a synthetic transport. */
+check("account is a read-only reviewed endpoint", /account:\{method:'GET',path:'\/v1\/account'/.test(api));
+const clientSource=api.replace("import { studentConfig } from './config.js';","const studentConfig={workerOrigin:'https://api.ekguru.shop'};");
+const client=await import('data:text/javascript;base64,'+Buffer.from(clientSource).toString('base64'));
+const originalFetch=globalThis.fetch;
+let reply, sent=[];
+const fakeUser={getIdToken:async()=> 'synthetic-test-token'};
+globalThis.fetch=async (url,init)=>{sent.push({url,method:init.method,authorization:init.headers.Authorization});return new Response(JSON.stringify(reply),{headers:{'Content-Type':'application/json'}});};
+try{
+  reply={user:{id:'u1',email:'tutor@example.invalid',emailVerified:true,displayName:'Synthetic tutor',photoUrl:null,role:'tutor'}};
+  check("actual session validator accepts tutor role",(await client.request('session',fakeUser)).user.role==='tutor');
+  reply={accountId:'u1',accountType:'tutor',status:'active',emailVerified:true,canPurchaseEducation:true,canApplyAsTutor:true,canBookTutors:false,studentBookingEligible:false,courseSalesEnabled:false};
+  check("actual account response validates",(await client.request('account',fakeUser)).accountId==='u1');
+  check("account transport uses bearer GET and fixed origin",sent.at(-1).method==='GET'&&sent.at(-1).url==='https://api.ekguru.shop/v1/account'&&sent.at(-1).authorization==='Bearer synthetic-test-token');
+  for(const bad of [{...reply,courseSalesEnabled:true},{...reply,accountType:'admin'},{...reply,status:'unknown'},{...reply,emailVerified:'true'}]){
+    const saved=reply;reply=bad;let rejected=false;try{await client.request('account',fakeUser);}catch(e){rejected=e.name==='ApiUnavailable';}reply=saved;
+    check("malformed or unsafe account response rejected",rejected);
+  }
+}finally{globalThis.fetch=originalFetch;}
+check("all three account surfaces expose the guarded account status",["account.html","dashboard.html","tutor-dashboard.html"].every(p=>read(p).includes("data-account-overview")));
+check("actual protected root is explicitly hidden on invalidation and shown on verified session",/main\.hidden = true/.test(platform)&&/main\.hidden = false/.test(platform));
 /* 4. maintenance surfaces never fabricate outcomes */
 check("checkout reports honest maintenance, no fabricated order",
   /Payment is in maintenance/.test(platform) && !/providerUrl/.test(platform));

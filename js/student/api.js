@@ -1,9 +1,10 @@
-// Only the authentication session and logout operations are included.
+// Reviewed account-only read contracts plus authentication session and logout.
 // The intended origin does not establish that the Worker is deployed.
 import { studentConfig } from './config.js';
 const ORIGIN='https://api.ekguru.shop';
 const operations=Object.freeze({
   session:{method:'GET',path:'/v1/auth/session',shape:'session'},
+  account:{method:'GET',path:'/v1/account',shape:'account'},
   logout:{method:'POST',path:'/v1/auth/logout',shape:'logout'}
 });
 export class ApiUnavailable extends Error { constructor(message='The learning service is temporarily unavailable.') { super(message); this.name='ApiUnavailable'; } }
@@ -12,10 +13,11 @@ export class ApiForbidden extends Error { constructor(code='access_denied') { su
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const str=x=>typeof x==='string';
 const nullableString=x=>x===null||str(x);
-function validProfile(p,photo=true){return object(p)&&str(p.id)&&nullableString(p.email)&&typeof p.emailVerified==='boolean'&&nullableString(p.displayName)&&(!photo||nullableString(p.photoUrl))&&['student','admin'].includes(p.role);}
+function validProfile(p,photo=true){return object(p)&&str(p.id)&&nullableString(p.email)&&typeof p.emailVerified==='boolean'&&nullableString(p.displayName)&&(!photo||nullableString(p.photoUrl))&&['student','tutor','admin'].includes(p.role);}
 function validResponse(shape,v){
   if(!object(v))return false;
   if(shape==='session')return validProfile(v.user);
+  if(shape==='account')return str(v.accountId)&&v.accountId.length>0&&['student','tutor'].includes(v.accountType)&&['active','suspended'].includes(v.status)&&['emailVerified','canPurchaseEducation','canApplyAsTutor','canBookTutors','studentBookingEligible'].every(k=>typeof v[k]==='boolean')&&v.courseSalesEnabled===false;
   if(shape==='logout')return v.loggedOut===true;
   return false;
 }
