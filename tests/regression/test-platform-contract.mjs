@@ -235,6 +235,37 @@ function freshContext() {
   return { p, obs, ev, em, ve, sec, st, btn, as, chMsg, ch, w, flush: () => new Promise(r => setImmediate(r)) };
 }
 
+/* The real root (not just an optional child) must remain hidden until verified. */
+{
+  const c = freshContext();
+  const mount = c.w.document;
+  c.w.__test.initProtected("tutor-dashboard", mount);
+  await c.flush();
+  check("tutor root hidden before verification", mount.hidden === true);
+  for (const role of ["student", "admin", "unknown"]) {
+    c.obs[0]({ id: role, emailVerified: true });
+    c.p.at(-1).resolve({ user: { email: role + "@example.invalid", emailVerified: true, role } });
+    await c.flush();
+    check("tutor root denies " + role + " session", mount.hidden && c.sec.hidden && c.em.textContent === "");
+  }
+  c.obs[0]({ id: "tutor", emailVerified: true });
+  c.p.at(-1).resolve({ user: { email: "tutor@example.invalid", emailVerified: true, role: "tutor" } });
+  await c.flush();
+  check("verified tutor session reveals actual root", mount.hidden === false && !c.sec.hidden && c.em.textContent === "tutor@example.invalid");
+  c.obs[0]({ id: "student", emailVerified: true });
+  check("identity change immediately hides actual root", mount.hidden === true && c.em.textContent === "");
+}
+
+/* Exercise the actual API response validator without Firebase or network. */
+{
+  const source = api.replace(/^import .*;$/m, "").replace(/^export /gm, "");
+  const validate = runInNewContext(source + "\nvalidResponse;", {});
+  const user = { id: "synthetic", email: "tutor@example.invalid", emailVerified: true, displayName: "Tutor", photoUrl: null };
+  check("session API accepts verified tutor role", validate("session", { user: { ...user, role: "tutor" } }));
+  check("session API rejects unknown role", !validate("session", { user: { ...user, role: "owner" } }));
+  check("session API rejects malformed verification", !validate("session", { user: { ...user, role: "tutor", emailVerified: "yes" } }));
+}
+
 /* bfcache re-validation: a persisted pageshow re-checks the session so
    restored private data is re-verified, not shown from the cached DOM. */
 {
