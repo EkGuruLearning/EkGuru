@@ -75,6 +75,7 @@ jobs:
         run: |
           node tests/regression/test-public-surface.mjs
           node tests/regression/test-admin-auth-boundary.mjs
+          node tests/regression/test-platform-contract.mjs
           node tests/regression/test-admin-dashboard-states.mjs
 
       - name: Readiness preflights

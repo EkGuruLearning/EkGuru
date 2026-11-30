@@ -140,7 +140,8 @@ def html_files():
  out=[]
  for p in ROOT.rglob('*.html'):
   rel=p.relative_to(ROOT)
-  if any(x in EXCLUDED_DIRS for x in rel.parts) or p.name=='admin.html': continue
+  # Staff application is private, not part of the public website inventory.
+  if rel.parts[0]=='admin' or any(x in EXCLUDED_DIRS for x in rel.parts) or p.name=='admin.html': continue
   if MACHINE_FILES.match(p.name): continue
   out.append(p)
  return sorted(out)

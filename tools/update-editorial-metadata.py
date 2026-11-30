@@ -23,7 +23,7 @@ def original_hashes(files, commit):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--check', action='store_true'); ap.add_argument('--date'); args = ap.parse_args()
     today = args.date or dt.datetime.now(ZoneInfo('Asia/Kolkata')).date().isoformat(); dt.date.fromisoformat(today)
-    files = [p for p in pages() if p.name != 'admin.html']; old = load('data/editorial/page-metadata.json', {}).get('pages', {})
+    files = [p for p in pages() if p.name != 'admin.html' and p.relative_to(ROOT).parts[0] != 'admin']; old = load('data/editorial/page-metadata.json', {}).get('pages', {})
     base = original_hashes(files, load('data/quality/indexing-baseline.json')['base_commit']) if any(p.relative_to(ROOT).as_posix() not in old for p in files) else {}
     rows, changed = {}, 0
     for p in files:

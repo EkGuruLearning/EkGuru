@@ -14,7 +14,7 @@
      Google-signed-JWT verifier). If no verifier is configured, this
      module FAILS CLOSED: every request is denied.
 
-   · On successful verification the boundary issues a short-lived
+   · On successful verification the boundary issues a bounded
      server-side session (an opaque id in an httpOnly cookie). Data
      endpoints authorize the REQUEST, not the token, against that
      server-side session. Revoking a session takes effect immediately.
@@ -109,39 +109,59 @@ function clearSessionCookie(res) {
  */
 function createAuthz({ verifyToken, resolveRole, store } = {}) {
   const sessions = store || createSessionStore();
-  const roleResolver = typeof resolveRole === "function" ? resolveRole : async () => "viewer";
+  const configured = typeof verifyToken === "function" && typeof resolveRole === "function";
+  const allowedStaffRoles = PERMISSIONS.session;
 
-  function isVerified(v) { return typeof v === "function"; }
-
-  /**
-   * Resolve the authenticated staff identity for a request, or null.
-   * Order: server-side session cookie (preferred) → bearer token
-   * (verified, then a session is minted so the browser can use cookies).
-   */
-  async function authenticate(req, res) {
-    const cookies = parseCookies(req.headers.cookie);
-    const sid = cookies[SESSION_COOKIE];
-    if (sid) {
-      const s = sessions.get(sid);
-      if (s) return s;
-    }
-    if (!isVerified(verifyToken)) return null; // fail closed
-    const header = req.headers.authorization || "";
-    const m = /^Bearer\s+(.+)$/i.exec(header.trim());
-    if (!m) return null;
-    let claims;
+  // Both Google authentication and explicit staff authorization are mandatory.
+  async function verifiedStaff(token) {
+    if (!configured || typeof token !== "string" || !token || token.length > 16384) return null;
     try {
-      claims = await verifyToken(m[1]);
-    } catch (_) {
+      const claims = await verifyToken(token);
+      if (!claims || typeof claims.sub !== "string" || !claims.sub ||
+          typeof claims.email !== "string" || !claims.email || claims.email_verified !== true ||
+          claims.firebase?.sign_in_provider !== "google.com") return null;
+      const role = await resolveRole(claims);
+      if (!allowedStaffRoles.has(role)) return null;
+      return { uid: claims.sub, email: claims.email, name: claims.name || claims.email, role };
+    } catch (_) { return null; }
+  }
+
+  async function startSession(req, res, token) {
+    const staff = await verifiedStaff(token);
+    if (!staff) return null;
+    const previous = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+    if (previous) sessions.destroy(previous);
+    // Reference store is process memory only. Never persist or log the token.
+    const sid = sessions.create({ ...staff, token });
+    setSessionCookie(res, sid);
+    return staff;
+  }
+
+  // Explicit bearer credentials take precedence: never fall back to an old
+  // staff cookie after a failed or switched Firebase login.
+  async function authenticate(req, res) {
+    if (!configured) return null;
+    const sid = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+    const header = req.headers.authorization;
+    if (header !== undefined) {
+      const m = /^Bearer\s+(.+)$/i.exec(String(header).trim());
+      const staff = m ? await verifiedStaff(m[1]) : null;
+      const previous = sid && sessions.get(sid);
+      if (previous && (!staff || previous.uid !== staff.uid || previous.role !== staff.role)) {
+        sessions.destroy(sid);
+        clearSessionCookie(res);
+      }
+      return staff;
+    }
+    const s = sid && sessions.get(sid);
+    if (!s) return null;
+    const current = await verifiedStaff(s.token);
+    if (!current || current.uid !== s.uid || current.role !== s.role) {
+      sessions.destroy(sid);
+      clearSessionCookie(res);
       return null;
     }
-    if (!claims || !claims.sub) return null;
-    const role = await roleResolver(claims);
-    const sid2 = sessions.create({
-      uid: claims.sub, email: claims.email, name: claims.name || claims.email, role, token: m[1]
-    });
-    setSessionCookie(res, sid2);
-    return sessions.get(sid2);
+    return current;
   }
 
   async function requireAuth(req, res) {
@@ -166,10 +186,10 @@ function createAuthz({ verifyToken, resolveRole, store } = {}) {
   }
 
   return {
-    authenticate, requireAuth, requireRole,
+    authenticate, startSession, requireAuth, requireRole,
     sessions, PERMISSIONS,
     setSessionCookie, clearSessionCookie,
-    isConfigured: isVerified(verifyToken)
+    isConfigured: configured
   };
 }
 

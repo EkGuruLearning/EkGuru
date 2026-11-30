@@ -12,7 +12,7 @@ export class ApiForbidden extends Error { constructor(code='access_denied') { su
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const str=x=>typeof x==='string';
 const nullableString=x=>x===null||str(x);
-function validProfile(p,photo=true){return object(p)&&str(p.id)&&nullableString(p.email)&&typeof p.emailVerified==='boolean'&&nullableString(p.displayName)&&(!photo||nullableString(p.photoUrl))&&['student','admin'].includes(p.role);}
+function validProfile(p,photo=true){return object(p)&&str(p.id)&&nullableString(p.email)&&typeof p.emailVerified==='boolean'&&nullableString(p.displayName)&&(!photo||nullableString(p.photoUrl))&&['student','tutor','admin'].includes(p.role);}
 function validResponse(shape,v){
   if(!object(v))return false;
   if(shape==='session')return validProfile(v.user);

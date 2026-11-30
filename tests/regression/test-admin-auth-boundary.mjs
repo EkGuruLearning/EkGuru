@@ -121,7 +121,7 @@ async function req(base, method, p, { body, cookie } = {}) {
   return { status: res.status, headers: res.headers, json };
 }
 
-const claims = (role) => ({ sub: "staff-" + role, email: role + "@staff.example", name: "Staff " + role, email_verified: true, role });
+const claims = (role) => ({ sub: "staff-" + role, email: role + "@staff.example", name: "Staff " + role, email_verified: true, firebase: { sign_in_provider: "google.com" }, role });
 const goodVerify = async (token) => token === "good-token" ? claims("owner") : (() => { throw new Error("bad token"); })();
 
 /* Fail closed: no verifier configured. */
@@ -131,6 +131,40 @@ const goodVerify = async (token) => token === "good-token" ? claims("owner") : (
   ok(sess.status === 503, "no verifier configured -> session creation is refused (503, fail closed)", sess.status);
   const dash = await req(s.base, "GET", "/v1/admin/dashboard");
   ok(dash.status === 401, "no verifier configured -> data access is denied (401)", dash.status);
+  await s.close();
+}
+
+/* A verified ordinary student must not acquire a staff session. */
+{
+  const s = await startServer({ verifyToken: goodVerify });
+  const noResolver = await req(s.base, "POST", "/v1/admin/session", { body: { token: "good-token" } });
+  ok(noResolver.status === 503, "missing explicit staff resolver fails closed", noResolver.status);
+  await s.close();
+  const student = await startServer({ verifyToken: goodVerify, resolveRole: async () => null });
+  const ordinary = await req(student.base, "POST", "/v1/admin/session", { body: { token: "good-token" } });
+  ok(ordinary.status === 401 && !ordinary.headers.get("set-cookie"), "no staff role means no session", ordinary.status);
+  await student.close();
+}
+{
+  let active = true;
+  const s = await startServer({
+    verifyToken: async (t) => {
+      if (t === "unverified") return { ...claims("owner"), email_verified: false };
+      if (t === "password") return { ...claims("owner"), firebase: { sign_in_provider: "password" } };
+      if (t !== "good-token") throw Error("invalid");
+      return claims("owner");
+    },
+    resolveRole: async () => active ? "owner" : null
+  });
+  for (const token of ["unverified", "password"]) {
+    const denied = await req(s.base, "POST", "/v1/admin/session", { body: { token } });
+    ok(denied.status === 401 && !denied.headers.get("set-cookie"), "non-verified-Google identity denied: " + token, denied.status);
+  }
+  const login = await req(s.base, "POST", "/v1/admin/session", { body: { token: "good-token" } });
+  const cookie = (login.headers.get("set-cookie") || "").split(";")[0];
+  active = false;
+  const stale = await req(s.base, "GET", "/v1/admin/session", { cookie });
+  ok(stale.status === 401, "staff role removal immediately invalidates old session", stale.status);
   await s.close();
 }
 
