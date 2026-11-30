@@ -63,7 +63,8 @@ const SHINGLE = 6;          // words per window
 const MAX_SHINGLES = 160;   // per page: enough to match a lifted paragraph
 const MIN_WORDS = 150;      // below this, a match means nothing
 const SKIP_DIRS = new Set([".git", "node_modules", "images", "css", "js", "data",
-  "reports", "docs", "research", "tools", "templates", "A-Manually"]);
+  "reports", "docs", "research", "tools", "templates", "A-Manually",
+  "admin"]);  // Issue #91: private staff app, never fingerprinted publicly
 // Issue #91: admin.html is the private owner dashboard, excluded from the
 // public deploy set. Its content fingerprint must not be published in the
 // public data/copy-index.json (a sensitive-info exposure of the admin page).
