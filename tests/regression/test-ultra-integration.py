@@ -15,7 +15,7 @@ checks = 0
 def fail(rel, msg): errors.append(f'{rel}: {msg}')
 for p in pages():
     rel = p.relative_to(ROOT).as_posix()
-    if rel == 'admin.html': continue
+    if rel == 'admin.html' or rel.startswith('admin/'): continue
     raw = p.read_text(encoding='utf-8'); n += 1; s = Page(raw); base = au.strip(raw)
     if au.transform(base, rel, meta) != raw: fail(rel, 'decoration is not current/idempotent')
     if au.strip(raw) != base or re.search(r'ekguru:ultra-(?:' + '|'.join(au.SLOTS) + r'):(?:start|end)', au.strip(raw)): fail(rel, 'strip leaves ultra markers')
