@@ -5,7 +5,7 @@
    publicly like every other file here.
    Regenerate: node tools/adminstats.js */
 window.EKGURU_ADMIN_STATS = {
- "generated": "2026-11-17T06:34:04.752Z",
+ "generated": "2026-11-29T13:27:01.102Z",
  "sections": {
   "countryPages": 158,
   "languagePages": 30,
@@ -17,8 +17,8 @@ window.EKGURU_ADMIN_STATS = {
   "questions": 43,
   "answers": 28,
   "locations": 32,
-  "tutorProfiles": 19,
-  "totalHtml": 2763,
+  "tutorProfiles": 21,
+  "totalHtml": 5208,
   "materials": 0
  },
  "countries": {
@@ -3922,25 +3922,25 @@ window.EKGURU_ADMIN_STATS = {
  "seo": {
   "pass": true,
   "critical": 0,
-  "warnings": 0,
-  "pages": 2727,
-  "sitemapUrls": 1006,
+  "warnings": 3,
+  "pages": 3030,
+  "sitemapUrls": 1562,
   "sitemapFiles": 15,
   "brokenLinks": 0,
-  "orphans": 0
+  "orphans": 3
  },
  "privacy": {
-  "state": "FAIL",
-  "fails": 216797,
-  "blocked": 5,
-  "note": "4758 files scanned, 18 secrets"
+  "state": "PASS",
+  "fails": 229595,
+  "blocked": 0,
+  "note": "7528 files scanned, 0 secrets"
  },
  "gate": {
-  "doctorProblems": 5,
-  "doctorWarnings": 0,
+  "doctorProblems": 0,
+  "doctorWarnings": 4,
   "doctorChecks": 12,
   "seoPass": true,
-  "privacyState": "FAIL"
+  "privacyState": "PASS"
  },
  "tutors": [
   {
@@ -4558,9 +4558,9 @@ window.EKGURU_ADMIN_STATS = {
   "ar/join.html"
  ],
  "release": {
-  "commit": "b97285a1da9231016d95b7c15262f3b840fa541b",
-  "subject": "test-runtime-qa: the .xp-sugg calc() contract keeps its operator spaces (the squeezed form was the minifier bug fixed in ec3e142)",
-  "buildTime": "2026-11-17T06:34:04.765Z",
+  "commit": "4735cb53b98d247951c016aa75785fa6151fd404",
+  "subject": "Merge validated consent usability and public attribution gate fixes",
+  "buildTime": "2026-11-29T13:27:01.115Z",
   "dataSourceStatus": "LIVE",
   "toolQa": {
    "tools": 12,
@@ -4572,8 +4572,8 @@ window.EKGURU_ADMIN_STATS = {
    "refreshRequiredAnywhere": false
   },
   "sections": {
-   "totalHtml": 2763,
-   "tutorProfiles": 19,
+   "totalHtml": 5208,
+   "tutorProfiles": 21,
    "materials": 0
   }
  },

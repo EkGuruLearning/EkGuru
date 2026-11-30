@@ -371,19 +371,18 @@ console.log("C. Home search suggestions — runtime");
 }
 
 /* ================= D. SUPPORT RELEASE MODE ================= */
-console.log("D. Support page — hosted-payment release mode");
+console.log("D. Support page — legacy payment flows retired");
 {
   const html = fs.readFileSync(path.join(ROOT, "support/index.html"), "utf8");
   const dom = new JSDOM(html, { url: "https://ekguru.shop/support/", runScripts: "outside-only", pretendToBeVisual: true });
   const { document } = dom.window;
-  const pay = document.querySelectorAll('a[href*="pages.razorpay.com"], a[href*="rzp.io/rzp/"]');
-  ok(pay.length === 1, "one canonical Razorpay-hosted payment link");
-  ok(pay[0] && pay[0].target === "_blank" && /noopener/.test(pay[0].rel), "external payment link isolates opener");
+  const pay = document.querySelectorAll('a[href*="pages.razorpay.com"], a[href*="rzp.io/rzp/"], a[href*="paypal.me"]');
+  ok(pay.length === 0, "no legacy payment link is public");
   ok(!document.getElementById("support-payment-form"), "unfinished custom checkout is not public");
   ok(!document.getElementById("recent-supporters-section"), "unverified supporter feed is not public");
   ok(!document.querySelector('script[src*="razorpay"]'), "no third-party payment script runs before visitor action");
-  ok(!document.querySelector('script[src*="support-razorpay.js"]'), "disabled custom payment runtime is not loaded");
-  ok(/contribution is optional/i.test(html) && /does not purchase access/i.test(html), "payment state and consideration are disclosed");
+  ok(!document.querySelector('script[src*="support-razorpay.js"]'), "retired payment runtime is not loaded");
+  ok(/contributions are paused|Contributions are temporarily unavailable/i.test(html), "contribution pause is disclosed");
 }
 
 /* ================= E. DRAWER OWNERSHIP + FILE GUARDS (§11/v200.2) ================= */
@@ -457,12 +456,13 @@ function esc(win) {
   ok(!nav.classList.contains("open"), "fallback drawer closes on Escape");
 }
 {
-  // E4: payment + settings files run exactly once even if injected twice.
+  // E4: the retired payment module is gone; js/support.js runs once and
+  // performs no payment/supporter fetch even if injected twice.
   const html = fs.readFileSync(path.join(ROOT, "support/index.html"), "utf8");
   const dom = new JSDOM(html, { url: "http://localhost/support/", runScripts: "outside-only", pretendToBeVisual: true });
   const { window } = dom;
   polyfills(window);
-  let order = 0, support = 0;
+  let support = 0, order = 0;
   window.fetch = (u) => {
     const s = String(u);
     if (/\/api\/support\/recent/.test(s)) support++;
@@ -471,10 +471,10 @@ function esc(win) {
   };
   installClock(window);
   await ready(window);
-  load(window, "js/support-razorpay.js");
-  load(window, "js/support-razorpay.js"); // livepatch/SW re-injection
-  ok(window.EKGURU_RAZORPAY_READY === true, "razorpay guard flag set");
-  ok(support === 0 && order === 0, "disabled payment module performs no supporter/order fetch when public UI is absent");
+  load(window, "js/support.js");
+  load(window, "js/support.js"); // livepatch/SW re-injection
+  ok(typeof window.EkGuruSupport === "object", "support renderer exposes a single instance");
+  ok(support === 0 && order === 0, "retired payment module performs no supporter/order fetch");
 
   // E5: swipe-to-close on the shell-owned drawer (ported from main.js v163)
   const sdom = drawerPage("en", ["js/site-shell.js", "js/experience.js", "js/main.js"]);
@@ -696,7 +696,7 @@ console.log("G. One module, one init chain — runtime");
   ok(typeof first === "object" && window.EkGuruMail === first, "mailer: second evaluation returns early (single Mail)");
 }
 {
-  // G4: site-config behavior IIFEs run once; banner + payment guard both alive
+  // G4: site-config behavior IIFEs run once; offline banner is single-execution
   const dom = new JSDOM(`<!DOCTYPE html><html lang="en"><body></body></html>`,
     { url: "http://localhost/", runScripts: "outside-only", pretendToBeVisual: true });
   const { window } = dom;
@@ -704,7 +704,8 @@ console.log("G. One module, one init chain — runtime");
   await ready(window);
   load(window, "js/site-config.js");
   load(window, "js/site-config.js");
-  ok(window.EKGURU_SITECONFIG_BEHAVIOR === true && window.EKGURU_SITECONFIG_BANNER === true, "site-config: both behavior flags set, second eval skipped");
+  ok(window.EKGURU_SITECONFIG_BANNER === true, "site-config: banner guard flag set, second eval skipped");
+  ok(window.EKGURU_SITECONFIG_BEHAVIOR === undefined, "site-config: retired payment guard no longer registers a flag");
   window.dispatchEvent(new window.Event("offline"));
   ok(window.document.querySelectorAll("#ekg-net-banner").length === 1, "offline event paints exactly one banner (no double listener)");
 }

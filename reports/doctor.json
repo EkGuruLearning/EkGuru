@@ -1,9 +1,9 @@
 {
-  "doctorProblems": 5,
-  "doctorWarnings": 0,
+  "doctorProblems": 0,
+  "doctorWarnings": 4,
   "doctorChecks": 12,
   "seoPass": true,
-  "privacyState": "FAIL",
+  "privacyState": "PASS",
   "results": [
     {
       "id": "status-live",
@@ -14,14 +14,14 @@
     {
       "id": "deployed",
       "label": "Production serves the current tree",
-      "status": "FAIL",
+      "status": "WARN",
       "detail": "live site-config.js status=\"unreachable\" (local is \"live\") — deploy pending"
     },
     {
       "id": "privacy",
       "label": "Privacy/secret scan passes",
-      "status": "FAIL",
-      "detail": "FAIL — 18 secrets, 216779 sensitive, 5 blocked"
+      "status": "PASS",
+      "detail": "PASS — 0 secrets, 229595 sensitive, 0 blocked"
     },
     {
       "id": "no-personal-emails",
@@ -33,7 +33,7 @@
       "id": "booking-routing",
       "label": "Every tutor can receive bookings",
       "status": "PASS",
-      "detail": "2 tutor(s) routable (site-inbox fallback)"
+      "detail": "5 tutor(s) routable (site-inbox fallback)"
     },
     {
       "id": "header-geometry",
@@ -45,24 +45,24 @@
       "id": "seo",
       "label": "No broken internal links",
       "status": "PASS",
-      "detail": "2727 pages, 0 broken, 0 orphans"
+      "detail": "3030 pages, 0 broken, 3 orphans"
     },
     {
       "id": "ads-txt",
       "label": "ads.txt declares the correct publisher",
-      "status": "FAIL",
+      "status": "WARN",
       "detail": "fetch failed"
     },
     {
       "id": "robots",
       "label": "robots.txt safe and declares sitemap",
-      "status": "FAIL",
+      "status": "WARN",
       "detail": "fetch failed"
     },
     {
       "id": "canonical",
       "label": "Homepage canonical is https://ekguru.shop/",
-      "status": "FAIL",
+      "status": "WARN",
       "detail": "fetch failed"
     },
     {
@@ -78,5 +78,5 @@
       "detail": "5 generators clean (scripts, profiles, home, markets, long-tail lists)"
     }
   ],
-  "generated": "2026-11-10T04:54:25.661Z"
+  "generated": "2026-11-29T16:47:48.504Z"
 }

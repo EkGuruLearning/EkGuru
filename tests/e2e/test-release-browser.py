@@ -148,12 +148,12 @@ def main() -> int:
         check("course catalogue exposes exactly gated courses", page.locator(".course-card[data-code]").count() == 18, str(page.locator(".course-card[data-code]").count()))
         check("research-only Polish is absent from catalogue", page.locator('.course-card[data-code="pl"]').count() == 0)
 
-        # Support release mode.
+        # Support release mode — legacy payment flows retired.
         response = page.goto(BASE + "/support/", wait_until="domcontentloaded")
         check("support HTTP 200", bool(response and response.status == 200))
-        check("support has one hosted payment link", page.locator('a[href*="pages.razorpay.com"]').count() == 1)
+        check("support exposes no legacy payment link", page.locator('a[href*="pages.razorpay.com"], a[href*="rzp.io"], a[href*="paypal.me"]').count() == 0)
         check("support has no unfinished checkout form", page.locator("#support-payment-form").count() == 0)
-        check("support loads no payment provider before click", not any("razorpay" in u for u in ad_requests + analytics_requests))
+        check("support loads no payment provider", not any("razorpay" in u for u in ad_requests + analytics_requests))
         check("support has no mobile overflow", page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"))
 
         # Publication gate: unsupported/synthetic levels are reachable but noindex.
