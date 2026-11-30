@@ -1,0 +1,25 @@
+# C08 patch manifest (transfer copy for assigned branch)
+
+Requested target: branch `audit/firebase-release-readiness-20261130` of
+`EkGuruLearning/EkGuru-Premium` @ `e0b3dc0d4c164e7eb3d49320d87ec70095ddc844`
+Blocker: repository inaccessible from this environment (REST 403 / web 404 / git ls-remote denied),
+and session policy confines commits to the current branch. Therefore the package is committed to
+`arena/17d6fecf-ekguru` of `EkGuruLearning/EkGuru` AND provided as a checksummed patch.
+
+Source commit : 183865823b09f69a96d89e994a9195168d2f7ecf
+Patch file    : c08-firebase-readiness.patch (git format-patch of that commit, 68146 bytes)
+SHA-256       : a26e6a705d35083af4d4354ee551e3ffb0d59d14e0b7a4f95b4848a7aae4883e
+Verify        : sha256sum -c c08-firebase-readiness.patch.sha256
+Apply (on the assigned branch, after access is granted):
+        git am c08-firebase-readiness.patch
+  or    git apply --check c08-firebase-readiness.patch   # dry run
+
+Files added by the patch (9, all under docs/audits/firebase-release-readiness-20261130/):
+  README.md, 01-firebase-configuration-audit.md, 02-authentication-acceptance-matrix.md,
+  03-uid-migration-recovery-plan.md, 04-credential-rotation-dependency-plan.md,
+  05-failure-anticipation.md, 06-security-findings.md, 07-remaining-permissions.md,
+  readiness-report.json
+
+Sanitization: package scanned for Google API keys, PEM private keys, Razorpay live keys,
+Web3Forms key, Apps Script exec IDs, JWTs, GitHub/Slack tokens, sheet IDs and email addresses
+-> 0 hits. No secrets, no private user records, no raw owner evidence.
