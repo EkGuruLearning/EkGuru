@@ -14,8 +14,8 @@
    - Sign-in uses the actual Firebase Google provider
      (signInWithPopup). It is not a POST to a made-up /session
      route.
-   - The only approved private account routes are /v1/auth/session
-     and /v1/auth/logout (js/student/api.js). Every call carries a
+   - Reviewed private account routes are /v1/auth/session,
+     /v1/account (read-only) and /v1/auth/logout. Every call carries a
      Firebase bearer token (user.getIdToken()) and the response is
      validated against the approved shape before anything is shown.
    - A generic HTTP 200 is NOT treated as a confirmed business
@@ -137,12 +137,13 @@
      are re-exported from js/student/api.js. We never call a route that
      is not in that allow-list. */
   function approvedOperation(name) {
-    // The only approved operations (js/student/api.js operations map):
+    // Reviewed operations (js/student/api.js operations map):
     //   session  -> GET  /v1/auth/session   (shape: session)
     //   logout   -> POST /v1/auth/logout   (shape: logout)
     var OP = {
       session: { method: "GET", path: "/v1/auth/session", shape: "session" },
-      logout: { method: "POST", path: "/v1/auth/logout", shape: "logout" }
+      logout: { method: "POST", path: "/v1/auth/logout", shape: "logout" },
+      account: { method: "GET", path: "/v1/account", shape: "account" }
     };
     return OP[name] || null;
   }
@@ -210,6 +211,12 @@
   function clearProtected(main) {
     $all("[data-protected]", main).forEach(function (el) { el.hidden = true; });
     $all("[data-profile-email], [data-profile-verified]", main).forEach(function (el) { el.textContent = ""; });
+    var overview = $("[data-account-overview]", main);
+    if (overview) overview.replaceChildren();
+    var form = $("form[data-platform-form]", main);
+    if (form && typeof form.reset === "function") form.reset();
+    // The actual HTML marks the entire protected root hidden, not just its descendants.
+    main.hidden = true;
   }
 
   function sessionGuard(clear) {
@@ -270,10 +277,40 @@
         return;
       }
       if (!m) return;
-      if (status) setState(status, "loading", { title: "Verifying your session…", message: "Checking your account with the learning service." });
+      if (status) {
+        main.hidden = false; // status and sign-out are safe; private fields were cleared
+        setState(status, "loading", { title: "Verifying your session…", message: "Checking your account with the learning service." });
+      }
       // Approved route only, with a Firebase bearer token.
-      m.request("session", user, { signal: request.signal }).then(function (session) {
+      m.request("session", user, { signal: request.signal }).then(async function (session) {
         if (!request.current()) return;
+        var overview = $("[data-account-overview]", main);
+        var role = session.user.role;
+        if (page === "tutor-dashboard" && role !== "tutor") {
+          if (status) setState(status, "error", { title: "Tutor account required", message: "Sign in with an activated tutor account. No tutor information was loaded.", action: { href: "dashboard.html", label: "Open account dashboard" } });
+          return;
+        }
+        // This extra read is opt-in on the actual account/dashboard surface only.
+        // The session and account must describe the same server-side identity.
+        if (overview) {
+          if (role === "admin") {
+            overview.textContent = "Staff identity verified. Administrative actions are not available here.";
+          } else {
+            var account = await m.request("account", user, { signal: request.signal });
+            if (!request.current()) return;
+            if (account.accountId !== session.user.id || account.accountType !== role || account.emailVerified !== session.user.emailVerified) throw new Error("account_session_mismatch");
+            overview.textContent = (role === "tutor" ? "Tutor" : "Student") + " account · " + (account.status === "active" ? "Active" : "Suspended") + " · " + (account.emailVerified ? "Email verified" : "Email not verified") + ". Account status does not establish tutor profile approval. Booking and course purchases remain unavailable in this pilot.";
+            if (role === "tutor" && account.status === "active" && page !== "tutor-dashboard") {
+              var link = doc.createElement("a");
+              link.href = "tutor-dashboard.html";
+              link.className = "plat-btn plat-btn-ghost";
+              link.textContent = "Open tutor dashboard";
+              overview.appendChild(doc.createElement("br"));
+              overview.appendChild(link);
+            }
+          }
+        }
+        main.hidden = false;
         // validResponse already ran inside request(); a shape mismatch
         // throws ApiUnavailable. Only a validated session is rendered.
         if (status) {
@@ -288,6 +325,7 @@
         if (!request.current()) return;
         clearProtected(main);
         if (status) {
+          main.hidden = false; // show the failure without restoring private data
           var kind = err && err.name === "ApiUnauthorized" ? "error" : classifyError(err);
           setState(status, kind, {
             title: kind === "offline" ? "Offline" : "Session could not be verified",
@@ -319,6 +357,14 @@
   }
 
   /* ---- logout (approved /v1/auth/logout) ------------------------ */
+  // Logout feedback lives outside the protected root: invalidation and late
+  // Firebase observer events may hide that root but must not hide failures.
+  function logoutFeedback(kind, opts) {
+    $all("[data-logout-status]").forEach(function (host) {
+      setState(host, kind, opts);
+      host.hidden = false;
+    });
+  }
   function initLogout(card) {
     var btn = $("[data-logout]", card);
     if (!btn) return;
@@ -332,6 +378,7 @@
       $all("[data-protected-status]").forEach(function (status) {
         setState(status, "loading", { title: "Signing out", message: "Closing your session." });
       });
+      logoutFeedback("loading", { title: "Signing out", message: "Closing your session." });
       btn.setAttribute("disabled", "disabled");
       student().then(function (m) {
         return m.connect().then(function (conn) {
@@ -345,6 +392,7 @@
                 $all("[data-protected-status]").forEach(function (status) {
                   setState(status, "error", { title: "Signed out locally", message: "The server could not confirm logout. Close this tab." });
                 });
+                logoutFeedback("error", { title: "Signed out locally", message: "The server could not confirm logout. Close this tab." });
                 return;
               }
               root.location.replace("account.html");
@@ -355,14 +403,15 @@
         $all("[data-protected-status]").forEach(function (status) {
           setState(status, "error", { title: "Sign-out could not complete", message: "Close this tab and retry sign-out. Private information remains hidden." });
         });
-        logoutInProgress = false;
-        btn.removeAttribute("disabled");
+        logoutFeedback("error", { title: "Sign-out could not complete", message: "Private information remains hidden. Close this tab and reopen the account page to retry sign-out.", action: { href: "account.html", label: "Reopen account page" } });
+        // Stay invalidated in this document. A failed sign-out must not
+        // let a late non-null auth event restore private information.
       });
     });
   }
 
   /* ---- forms (honest maintenance; no invented endpoints) --------- */
-  /* The approved account routes cover session and logout only. Forms
+  /* Account reads and logout are reviewed; these write forms are not. Forms
      that would write to a service that is not yet deployed (settings,
      bookings) are shown as an honest maintenance state on submit:
      nothing is recorded and no success is claimed. */

@@ -9,8 +9,8 @@
      (js/student/), not an invented /api/platform endpoint.
    - Sign-in is actual Firebase signInWithPopup, not a POST to a
      made-up /session route.
-   - The only approved private account routes are /v1/auth/session
-     and /v1/auth/logout; every call carries a Firebase bearer token
+   - Reviewed private account routes are /v1/auth/session, /v1/account
+     (read-only) and /v1/auth/logout; every call carries a Firebase bearer token
      and the response is validated against the approved shape.
    - A generic HTTP 200 is NOT treated as a confirmed business
      outcome — only a response that passes the approved validator
@@ -73,6 +73,27 @@ check("api.js validates the response shape before returning",
 check("api.js rejects a generic 200 that does not match the shape",
   /validResponse\(op\.shape,value\)/.test(api));
 
+/* Account-only read contract: execute real request code with a synthetic transport. */
+check("account is a read-only reviewed endpoint", /account:\{method:'GET',path:'\/v1\/account'/.test(api));
+const clientSource=api.replace("import { studentConfig } from './config.js';","const studentConfig={workerOrigin:'https://api.ekguru.shop'};");
+const client=await import('data:text/javascript;base64,'+Buffer.from(clientSource).toString('base64'));
+const originalFetch=globalThis.fetch;
+let reply, sent=[];
+const fakeUser={getIdToken:async()=> 'synthetic-test-token'};
+globalThis.fetch=async (url,init)=>{sent.push({url,method:init.method,authorization:init.headers.Authorization});return new Response(JSON.stringify(reply),{headers:{'Content-Type':'application/json'}});};
+try{
+  reply={user:{id:'u1',email:'tutor@example.invalid',emailVerified:true,displayName:'Synthetic tutor',photoUrl:null,role:'tutor'}};
+  check("actual session validator accepts tutor role",(await client.request('session',fakeUser)).user.role==='tutor');
+  reply={accountId:'u1',accountType:'tutor',status:'active',emailVerified:true,canPurchaseEducation:true,canApplyAsTutor:true,canBookTutors:false,studentBookingEligible:false,courseSalesEnabled:false};
+  check("actual account response validates",(await client.request('account',fakeUser)).accountId==='u1');
+  check("account transport uses bearer GET and fixed origin",sent.at(-1).method==='GET'&&sent.at(-1).url==='https://api.ekguru.shop/v1/account'&&sent.at(-1).authorization==='Bearer synthetic-test-token');
+  for(const bad of [{...reply,courseSalesEnabled:true},{...reply,accountType:'admin'},{...reply,status:'unknown'},{...reply,emailVerified:'true'}]){
+    const saved=reply;reply=bad;let rejected=false;try{await client.request('account',fakeUser);}catch(e){rejected=e.name==='ApiUnavailable';}reply=saved;
+    check("malformed or unsafe account response rejected",rejected);
+  }
+}finally{globalThis.fetch=originalFetch;}
+check("all three account surfaces expose the guarded account status",["account.html","dashboard.html","tutor-dashboard.html"].every(p=>read(p).includes("data-account-overview")));
+check("actual protected root is explicitly hidden on invalidation and shown on verified session",/main\.hidden = true/.test(platform)&&/main\.hidden = false/.test(platform));
 /* 4. maintenance surfaces never fabricate outcomes */
 check("checkout reports honest maintenance, no fabricated order",
   /Payment is in maintenance/.test(platform) && !/providerUrl/.test(platform));
@@ -204,11 +225,12 @@ check("logout broadcasts a cross-tab clear message", channelMessages.some(m => m
 
 /* ---- fresh context: logout failure, expired token, revoked, offline,
    cross-tab logout, and service-worker cache safety ---- */
-function freshContext() {
+function freshContext({ failSignOut = false } = {}) {
   const p = [], obs = [], ev = [];
   const f = () => ({ textContent: "", hidden: false });
   const em = f(), ve = f(), sec = f();
   const st = { innerHTML: "", setAttribute() {} };
+  const logoutStatus = { innerHTML: "", hidden: true, setAttribute() {} };
   const btn = { handler: null, setAttribute() {}, removeAttribute() {}, addEventListener(n, fn) { if (n === "click") this.handler = fn; } };
   const els = { "[data-profile-email]": em, "[data-profile-verified]": ve, "[data-protected-status]": st, "[data-logout]": btn };
   const mnt = {
@@ -217,13 +239,14 @@ function freshContext() {
       if (sel === "[data-protected]") return [sec];
       if (sel === "[data-profile-email], [data-profile-verified]") return [em, ve];
       if (sel === "[data-protected-status]") return [st];
+      if (sel === "[data-logout-status]") return [logoutStatus];
       return [];
     }
   };
   const as = { currentUser: null, authStateReady: async () => {} };
   const chMsg = [], chLst = [];
   const ch = { postMessage(msg) { chMsg.push(msg); chLst.forEach(fn => fn({ data: msg })); }, set onmessage(fn) { chLst.push(fn); }, get onmessage() { return chLst[chLst.length - 1]; } };
-  const auth = { configured: () => true, connect: async () => ({ auth: as, sdk: { signOut: async () => { ev.push("firebase-signout"); as.currentUser = null; } } }), watch: async cb => { obs.push(cb); return () => {}; } };
+  const auth = { configured: () => true, connect: async () => ({ auth: as, sdk: { signOut: async () => { ev.push("firebase-signout"); if (failSignOut) throw new Error("Firebase sign-out failed"); as.currentUser = null; } } }), watch: async cb => { obs.push(cb); return () => {}; } };
   const api = { request(op, user, options) { ev.push(op + ":" + user.id); return new Promise((resolve, reject) => p.push({ operation: op, user, options, resolve, reject })); } };
   const doc = { readyState: "loading", addEventListener() {}, querySelector: mnt.querySelector, querySelectorAll: mnt.querySelectorAll };
   const w = { document: doc, navigator: { onLine: true }, location: { replace(url) { ev.push("redirect:" + url); } }, BroadcastChannel: function () { return ch; }, __auth: auth, __api: api };
@@ -232,7 +255,7 @@ function freshContext() {
     .replace('import("./student/api.js")', 'Promise.resolve(root.__api)')
     .replace("  root.EkGuruPlatform = {", "  root.__test = { initProtected: initProtected, initLogout: initLogout, revalidators: revalidators, fireHide: function () { pageSuspended = true; sessionInvalidators.forEach(function (r) { r(); }); }, fireRevalidate: function () { pageSuspended = false; revalidators.forEach(function (r) { r(); }); } };\n  root.EkGuruPlatform = {");
   runInNewContext(instr, { window: w, AbortController });
-  return { p, obs, ev, em, ve, sec, st, btn, as, chMsg, ch, w, flush: () => new Promise(r => setImmediate(r)) };
+  return { p, obs, ev, em, ve, sec, st, logoutStatus, btn, as, chMsg, ch, w, flush: () => new Promise(r => setImmediate(r)) };
 }
 
 /* bfcache re-validation: a persisted pageshow re-checks the session so
@@ -285,8 +308,30 @@ function freshContext() {
   await c.flush();
   check("logout-failure: private data cleared and no redirect claimed", c.sec.hidden && c.em.textContent === "" && !c.ev.includes("redirect:account.html"));
   check("logout-failure: Firebase sign-out still runs", c.ev.includes("firebase-signout"));
+  check("logout-failure: feedback visible outside protected data", !c.logoutStatus.hidden && c.logoutStatus.innerHTML.includes("Signed out locally"));
+  c.obs[0](null); await c.flush();
+  check("logout-failure: late signed-out event preserves visible feedback", !c.logoutStatus.hidden && c.logoutStatus.innerHTML.includes("Signed out locally") && c.em.textContent === "");
 }
 
+/* Firebase sign-out failure must keep data cleared even after a late observer. */
+{
+  const c = freshContext({ failSignOut: true });
+  c.w.__test.initProtected("account", c.w.document);
+  await c.flush();
+  c.obs[0]({ id: "u1", emailVerified: true });
+  await c.flush();
+  c.p.at(-1).resolve({ user: { email: "u1@example.invalid", emailVerified: true } });
+  await c.flush();
+  c.as.currentUser = { id: "u1", emailVerified: true };
+  c.w.__test.initLogout({ querySelector: (s) => s === "[data-logout]" ? c.btn : null });
+  c.btn.handler(); await c.flush();
+  check("logout progress is visible outside protected root", !c.logoutStatus.hidden && c.logoutStatus.innerHTML.includes("Signing out"));
+  c.p.at(-1).resolve({ loggedOut: true }); await c.flush();
+  check("Firebase sign-out failure displays recovery", !c.logoutStatus.hidden && c.logoutStatus.innerHTML.includes("Sign-out could not complete"));
+  const count = c.p.length;
+  c.obs[0]({ id: "u1", emailVerified: true }); await c.flush();
+  check("failed Firebase logout blocks stale account restoration", c.p.length === count && c.sec.hidden && c.em.textContent === "");
+}
 /* expired token: session request rejects with ApiUnauthorized -> clears. */
 {
   const c = freshContext();
