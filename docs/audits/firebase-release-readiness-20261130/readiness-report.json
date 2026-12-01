@@ -1,0 +1,142 @@
+{
+  "schema": "ekguru.firebase-release-readiness/v1",
+  "generated_utc": "2026-11-30T00:00:00Z",
+  "task": {
+    "id": "C08",
+    "title": "Firebase production acceptance",
+    "issue": "https://github.com/EkGuruLearning/EkGuru-Premium/issues/11",
+    "register": "https://github.com/EkGuruLearning/EkGuru-Premium/issues/10",
+    "requested_repository": "EkGuruLearning/EkGuru-Premium",
+    "requested_branch": "audit/firebase-release-readiness-20261130",
+    "requested_base_commit": "e0b3dc0d4c164e7eb3d49320d87ec70095ddc844"
+  },
+  "audit_context": {
+    "actual_repository": "EkGuruLearning/EkGuru",
+    "actual_branch": "arena/17d6fecf-ekguru",
+    "actual_commit": "7a7cd64082d99a92c3cf74b42d634eefaa709b4e",
+    "environment": "sandbox; egress limited to github.com, codeload.github.com, api.github.com, registry.npmjs.org, pypi.org, files.pythonhosted.org",
+    "credentials_present": ["github_token"],
+    "credentials_absent": ["gcloud", "firebase_cli", "wrangler", "google_application_credentials", "cloudflare_api_token"]
+  },
+  "blockers": [
+    {
+      "id": "BLK-1",
+      "summary": "Authenticated Firebase/Google Cloud access unavailable; Google API hosts unreachable (HTTP 000)",
+      "reported_once": true,
+      "unblocks": ["phase1", "phase4-provider-tests", "phase2-inventory"]
+    },
+    {
+      "id": "BLK-2",
+      "summary": "Repository EkGuruLearning/EkGuru-Premium inaccessible: REST 403 'Resource not accessible by integration', web 404, git ls-remote denied; issues #10/#11, assigned branch and base commit unreadable",
+      "reported_once": true,
+      "unblocks": ["task-register-verification", "worker-d1-source-audit", "assigned-branch-delivery"]
+    },
+    {
+      "id": "BLK-3",
+      "summary": "Cloudflare Worker/D1 unverifiable: no wrangler, no Cloudflare credentials, api.ekguru.shop and ekguru.shop unreachable (HTTP 000)",
+      "reported_once": true,
+      "unblocks": ["phase3-verification", "live-cors-and-route-probes"]
+    }
+  ],
+  "phase_status": {
+    "phase1_firebase_configuration": {
+      "status": "BLOCKED",
+      "items_total": 14,
+      "items_blocked": 13,
+      "items_source_only": 1,
+      "items_passed": 0,
+      "note": "No configuration item verified; repository contains zero Firebase surface (source-only)"
+    },
+    "phase2_account_migration": {
+      "status": "PLAN_READY_NOT_EXECUTED",
+      "user_records_read": 0,
+      "users_modified": 0,
+      "users_deleted": 0,
+      "providers_disabled": 0,
+      "merges_performed": 0,
+      "plan_doc": "03-uid-migration-recovery-plan.md"
+    },
+    "phase3_credential_rotation": {
+      "status": "PLAN_READY_NOT_EXECUTED",
+      "rotations_executed": 0,
+      "revocations_executed": 0,
+      "activations_executed": 0,
+      "plaintext_binding_claim_verified": false,
+      "plan_doc": "04-credential-rotation-dependency-plan.md"
+    },
+    "phase4_acceptance_testing": {
+      "status": "PARTIAL",
+      "provider_tests_run": 0,
+      "provider_tests_passed": 0,
+      "local_or_synthetic_tests_run": 6,
+      "failures_observed": ["T08", "T09", "T11"],
+      "note": "No unavailable test reported as passed; see 02-authentication-acceptance-matrix.md"
+    },
+    "phase5_failure_anticipation": {
+      "status": "COMPLETE",
+      "changes_documented": 7,
+      "changes_applied": 0,
+      "plan_doc": "05-failure-anticipation.md"
+    },
+    "phase6_deliverables": {
+      "status": "COMPLETE_ON_SESSION_BRANCH",
+      "note": "Assigned branch lives in inaccessible repository; package committed to session branch with checksummed patch for transfer"
+    }
+  },
+  "test_matrix": [
+    {"id": "T01", "name": "successful_google_login", "class": "provider-actual", "result": "NOT_RUN", "reason": "BLK-1"},
+    {"id": "T02", "name": "unauthorized_access", "class": "actual-local", "result": "PASS_LOCAL_PARTIAL", "detail": "unsigned webhook -> 400; firebase-protected resources NOT_RUN"},
+    {"id": "T03", "name": "wrong_project_token", "class": "provider-actual", "result": "NOT_RUN", "reason": "BLK-1"},
+    {"id": "T04", "name": "expired_token", "class": "provider-actual", "result": "NOT_RUN", "reason": "BLK-1"},
+    {"id": "T05", "name": "revoked_token", "class": "provider-actual", "result": "NOT_RUN", "reason": "BLK-1"},
+    {"id": "T06", "name": "logout", "class": "provider-actual", "result": "NOT_RUN", "reason": "BLK-1; no firebase client session exists in this repository (source-only)"},
+    {"id": "T07", "name": "uid_preservation", "class": "provider-actual", "result": "NOT_RUN", "reason": "BLK-1; migration not executed"},
+    {"id": "T08", "name": "role_boundaries", "class": "source-only+actual-local", "result": "FAIL", "detail": "no server-side role enforcement; admin gate is client-side passcode; tracked by issue #91"},
+    {"id": "T09", "name": "blocked_private_routes", "class": "actual-local+source-only", "result": "FAIL", "detail": "/admin.html -> 200 locally; robots.txt disallow is crawler policy only; production probe NOT_RUN (BLK-3)"},
+    {"id": "T10", "name": "anonymous_free_content", "class": "actual-local", "result": "PASS_LOCAL", "detail": "/, /privacy/, /courses/ -> 200 without auth; live confirmation NOT_RUN (BLK-3)"},
+    {"id": "T11", "name": "cors", "class": "actual-local+source-only", "result": "FAIL", "detail": "origin reflection + ACAO:* at server/api.js:22-23 on local server; production behaviour NOT_RUN (BLK-3)"},
+    {"id": "T12", "name": "payment_signature_regression", "class": "actual-local", "result": "PASS", "detail": "tests/integration/test-razorpay-api.mjs 30/30 gates"},
+    {"id": "T13", "name": "secrets_absent_from_artifacts", "class": "actual-local", "result": "PASS", "detail": "gates 29-30; independent pattern scan 0 hits for private keys/AIza/live keys"},
+    {"id": "T14", "name": "app_check_enforcement", "class": "provider-actual", "result": "NOT_RUN", "reason": "BLK-1; App Check status unknown"}
+  ],
+  "findings": [
+    {"id": "F-01", "severity": "high", "title": "admin surface lacks server-side authorization boundary", "state": "known_tracked_issue_91"},
+    {"id": "F-02", "severity": "medium", "title": "CORS reflects any origin; ACAO:* fallback (local server)", "state": "observed_local_production_unverified"},
+    {"id": "F-03", "severity": "medium", "title": "private build/tooling paths world-readable on static host", "state": "observed_local_mitigation_unverified"},
+    {"id": "F-04", "severity": "high", "title": "task-reported plaintext bindings in maintenance Worker", "state": "claimed_verification_blocked"},
+    {"id": "F-05", "severity": "info", "title": "no service-account or live payment key material in repository", "state": "verified_positive"},
+    {"id": "F-06", "severity": "info", "title": "zero Firebase surface in this repository", "state": "verified_scope_defining"},
+    {"id": "F-07", "severity": "low", "title": "missing security headers on static site (GitHub Pages limits)", "state": "preexisting_reported_2026_09_11"},
+    {"id": "F-08", "severity": "info", "title": "payment webhook signature enforcement verified locally", "state": "verified_positive_local"}
+  ],
+  "remaining_permissions": {
+    "firebase_gcp": ["A1_auth_viewer", "A2_apikeys_and_consent_viewer", "A3_billing_viewer", "A4_iam_sa_viewer", "A5_datastore_rules_viewer", "A6_adminsdk_read_owner_run", "A7_appcheck_viewer", "A8_egress_to_google_apis"],
+    "github": ["B1_read_ekgurulearning_ekguru_premium", "B2_write_assigned_branch"],
+    "cloudflare": ["C1_worker_read", "C2_d1_read", "C3_worker_deploy_and_secrets_execution_only", "C4_egress_to_ekguru_shop"],
+    "owner_authorizations": ["D1_rotation_activation_approval", "D2_per_user_recovery_approval", "D3_google_only_enforcement_window", "D4_waf_rule_confirmation"]
+  },
+  "constraints_honored": {
+    "no_secret_committed": true,
+    "no_private_user_records_committed": true,
+    "no_raw_owner_evidence_committed": true,
+    "no_user_deleted": true,
+    "no_provider_disabled": true,
+    "no_account_merged_by_email": true,
+    "no_rotation_or_activation_executed": true,
+    "no_database_write": true,
+    "no_paid_infrastructure_activation": true,
+    "no_fabricated_approval": true,
+    "no_unavailable_test_reported_passed": true,
+    "maintenance_worker_traffic_untouched": true,
+    "restricted_code_areas_untouched": ["course_importer", "public_frontend", "admin_dashboard", "PR_5", "PR_7", "PR_8"]
+  },
+  "readiness": {
+    "firebase_production_acceptance": "NOT_READY",
+    "reason": "All provider-dependent acceptance criteria are NOT_RUN due to BLK-1/BLK-2/BLK-3; three local failures (T08, T09, T11) remain open; no approval fabricated.",
+    "safe_to_proceed_when": [
+      "A1-A8 granted and T01,T03-T07,T14 executed",
+      "B1 granted and Worker/D1 source audited against F-04",
+      "T08-T11 remediated or explicitly accepted by owner with tracking issue"
+    ]
+  }
+}
