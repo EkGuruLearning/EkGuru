@@ -58,6 +58,13 @@ def get_config_csvurls():
     cfg = (ROOT / "js" / "site-config.js").read_text(encoding="utf-8")
     return re.findall(r'csvUrl:\s*"([^"]*)"', cfg)
 
+def get_feed_url():
+    """Primary Apps Script LiveFeed /exec URL from js/site-config.js."""
+    cfg = (ROOT / "js" / "site-config.js").read_text(encoding="utf-8")
+    m = re.search(r'feed:\s*\{[\s\S]*?url:\s*"([^"]*)"', cfg)
+    u = (m.group(1).strip() if m else "")
+    return u if re.fullmatch(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec", u) else ""
+
 def reviews_feed_only():
     """17 Nov 2026 — the separate `reviews` tab was deleted on the owner's
     instruction; reviews are served ONLY by the Apps Script feed from
@@ -186,19 +193,37 @@ else:
     failures.append("mixed csvUrl state: all four must be set (LIVE) or all empty + paused (PAUSED)")
 
 sheets = {}
+tutors_from_feed = False
+FEED_URL = get_feed_url()
+
+def fetch_feed_tab(tab):
+    """Fetch a public tab from the Apps Script LiveFeed (?tab=<tab>)."""
+    if not FEED_URL:
+        return None, []
+    u = f"{FEED_URL}?tab={tab}"
+    try:
+        status, ctype, text = fetch(u)
+    except Exception as e:
+        print(f"  [{tab}] feed -> {type(e).__name__}: {e}")
+        return None, []
+    if status != 200 or text.lstrip().startswith("<"):
+        print(f"  [{tab}] feed -> HTTP {status}")
+        return None, []
+    rows = parse(text, ",")
+    head = [h.strip().lower() for h in rows[0]] if rows else []
+    if not head or not any(c in head for c in ("id", "tutor", "key", "slug")):
+        return None, []
+    check(f"{tab}: reachable via Apps Script feed", True)
+    return rows, head
 
 if MODE == "LIVE":
-    print("\n== 1. Configured CSV/TSV endpoints ==")
+    print("\n== 1. Configured LiveFeed + CSV/TSV endpoints ==")
     urls = live_urls
     BASE = "2PACX-1vQIman_Um2wQrj_3mXqqgq4k69zzmJHkhZ1TRoAnh2jcamhzoo-0VeTd55UieGMi6mEaTl3Zy84G44h"
     for u in urls:
         if "/d/e/" in u:
             check(f"consolidated workbook: {u.split('/d/e/')[1].split('/')[0][:20]}…", BASE in u)
         else:
-            # Same-origin snapshot, not a Google tab: reviews moved to
-            # live-sheets/reviews.csv (4 Nov 2026 dedupe removed the dead
-            # duplicate Google URL). Static files ignore ?output=, so the
-            # csv→tsv fallback in fetch_sheet() still resolves on csv.
             check(f"same-origin snapshot: {u[:64]}…",
                   u.startswith("https://ekguru.shop/live-sheets/"))
 
@@ -216,9 +241,22 @@ if MODE == "LIVE":
     print("  tabs configured:", sorted(labeled.keys()))
 
     for label, u in labeled.items():
-        rows, head = fetch_sheet(u, label)
+        rows, head = None, []
+        if label in ("tutors", "settings", "reviews") and FEED_URL:
+            rows, head = fetch_feed_tab(label)
+            if rows is not None and label == "tutors":
+                tutors_from_feed = True
         if rows is None:
-            check(f"{label}: reachable in ANY format (csv AND tsv failed)", False)
+            rows, head = fetch_sheet(u, label)
+        if rows is None and label == "content" and (ROOT / "csv" / "ekguru_content.csv").exists():
+            # Content tab is static Q&A and not exposed on LiveFeed; when the
+            # workbook's Publish-to-web URL is unpublished (HTTP 401/403 for
+            # privacy), csv/ekguru_content.csv is the authoritative snapshot.
+            rows = read_local("ekguru_content.csv")
+            head = [h.strip().lower() for h in rows[0]] if rows else []
+            check("content: local snapshot csv/ekguru_content.csv readable (workbook Publish-to-web private)", True)
+        if rows is None:
+            check(f"{label}: reachable via LiveFeed or published CSV/TSV", False)
             sheets[label] = ([], [])
             continue
         check(f"{label}: has header row", len(rows) >= 2 and len(head) > 0)
@@ -266,10 +304,15 @@ elif MODE == "PAUSED":
 print("\n== 2. Schema checks (identical for csv and tsv) ==")
 t_rows, t_head = sheets.get("tutors", ([], []))
 check("tutors: has 'id' column", "id" in t_head, str(t_head[:8]))
-check("tutors: has 'formkey' column", "formkey" in t_head)
+if tutors_from_feed:
+    # LiveFeed.gs strips private contact columns (email, notification_email, formkey) server-side.
+    check("tutors: LiveFeed stripped 'formkey' column", "formkey" not in t_head)
+    check("tutors: LiveFeed stripped 'email' column", "email" not in t_head)
+else:
+    check("tutors: has 'formkey' column", "formkey" in t_head)
+    check("tutors: has 'email' column", "email" in t_head)
 check("tutors: has 'holiday' column", "holiday" in t_head)
 check("tutors: has 'exams' column", "exams" in t_head)
-check("tutors: has 'email' column", "email" in t_head)
 t_ids = [r[t_head.index("id")] for r in data_rows(t_rows) if t_head]
 check("tutors: has data rows", len(t_ids) >= 1, f"got {len(t_ids)}")
 check("tutors: unique ids", len(set(t_ids)) == len(t_ids), f"dup? {[k for k,v in Counter(t_ids).items() if v>1]}")
@@ -314,11 +357,12 @@ print("\n== 3. Apps Script endpoint ==")
 if MODE == "OFFLINE":
     print("  skipped (offline verification mode)")
 else:
-    APPS = "https://script.google.com/macros/s/AKfycbzdX02U8KQU0XZpqXp4ACuNDAShrOKcHPCrMW5R3UcWOtHuWqquyouppkNusnLIz5ri/exec"
+    APPS = FEED_URL or "https://script.google.com/macros/s/AKfycbzdX02U8KQU0XZpqXp4ACuNDAShrOKcHPCrMW5R3UcWOtHuWqquyouppkNusnLIz5ri/exec"
     try:
         status, ctype, text, tries = fetch_retry(APPS, label="Apps Script")
         body = json.loads(text)
-        check("Apps Script: HTTP 200 JSON health", status == 200 and "json" in ctype and str(body.get("success")).lower() == "true", f"{status} {text[:80]}")
+        ok_flag = str(body.get("ok", body.get("success"))).lower() == "true"
+        check("Apps Script: HTTP 200 JSON health", status == 200 and "json" in ctype and ok_flag, f"{status} {text[:80]}")
         if tries > 1:
             print(f"  [Apps Script] answered on attempt {tries}/3 (the earlier timeout was transient)")
     except Exception as e:

@@ -28,7 +28,10 @@ const cfgText = fs.readFileSync(path.join(__dirname, "../..", "js", "site-config
 const m = /sheet:\s*\{[\s\S]*?csvUrl:\s*"([^"]+)"/.exec(cfgText);
 if (!m) { console.error("could not find sheet.csvUrl in js/site-config.js"); process.exit(1); }
 const CSV_URL = m[1];
+const fm = /feed:\s*\{[\s\S]*?url:\s*"([^"]*)"/.exec(cfgText);
+const FEED_URL = (fm && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(fm[1])) ? fm[1] : "";
 console.log("sheet.csvUrl:", CSV_URL.slice(0, 70) + "…");
+if (FEED_URL) console.log("feed.url:    ", FEED_URL.slice(0, 70) + "…");
 
 const REGISTRY = (() => {
   const src = fs.readFileSync(path.join(__dirname, "../..", "js", "tutors", "_registry.js"), "utf8");
@@ -37,16 +40,33 @@ const REGISTRY = (() => {
 })();
 
 (async function () {
-  /* ---- 1. the live fetch, through the shared fallback contract ---- */
-  let rows, fmt, usedFallback, rawText;
-  try {
-    const got = await SHEET_FETCH.fetchSheetRows((u) => fetch(u), CSV_URL);
-    rows = got.rows; fmt = got.format; usedFallback = got.usedFallback; rawText = got.text;
-  } catch (e) {
-    console.log("FAIL: published Sheet unreachable in every format: " + e.message);
-    process.exit(1);
+  /* ---- 1. the live fetch: Apps Script feed first (matching js/sheet.js),
+            published Sheet CSV -> TSV fallback second ---- */
+  let rows, fmt, usedFallback = false, rawText, sourceLabel = "published Sheet";
+  if (FEED_URL) {
+    try {
+      const r = await fetch(FEED_URL + "?tab=tutors", { redirect: "follow" });
+      const text = await r.text();
+      if (r.ok && !SHEET_FETCH.looksLikeHtml(text)) {
+        const parsed = SHEET_FETCH.parseCSV(text);
+        if (SHEET_FETCH.headerOf(parsed).indexOf("id") !== -1) {
+          rows = parsed; fmt = "csv"; rawText = text; sourceLabel = "Apps Script feed (?tab=tutors)";
+        }
+      }
+    } catch (feedErr) {
+      console.warn("feed.url unreachable, falling back to sheet.csvUrl: " + feedErr.message);
+    }
   }
-  console.log(`live sheet: ${rows.length} rows via output=${fmt}` +
+  if (!rows) {
+    try {
+      const got = await SHEET_FETCH.fetchSheetRows((u) => fetch(u), CSV_URL);
+      rows = got.rows; fmt = got.format; usedFallback = got.usedFallback; rawText = got.text;
+    } catch (e) {
+      console.log("FAIL: neither Apps Script feed nor published Sheet reachable: " + e.message);
+      process.exit(1);
+    }
+  }
+  console.log(`live sheet (${sourceLabel}): ${rows.length} rows via output=${fmt}` +
     (usedFallback ? "  (tsv fallback — csv endpoint down, expected 30 Sep 2026)" : ""));
   if (usedFallback) console.log("PASS  csv -> tsv fallback on the live endpoint");
 

@@ -66,8 +66,10 @@ jobs:
           python3 tools/apply-ultra.py --strip
           python3 tools/build-search-index.py
           node tools/build-copy-index.js
+          python3 tools/build-seo-aeo-geo.py
           python3 tools/update-editorial-metadata.py
           python3 tools/apply-ultra.py
+          python3 tools/language-gate.py
           python3 tools/build-full-page-inventory.py
           python3 tools/build-phase2-content-inventory.py
           python3 tools/build-phase3-originality-audit.py
