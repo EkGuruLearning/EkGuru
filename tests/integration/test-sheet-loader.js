@@ -130,7 +130,15 @@ const REGISTRY = (() => {
   function finish() {
     const info = window.EKGURU_SHEET_INFO || {};
     console.log("EKGURU_SHEET_INFO:", JSON.stringify(info));
-    const missing = warns.filter((w) => /missing columns/.test(w));
+    const PRIVACY_STRIPPED_BY_FEED = new Set(["email", "notification_email", "formkey"]);
+    const missing = warns.filter((w) => {
+      if (!/missing columns:/.test(w)) return false;
+      if (sourceLabel.indexOf("Apps Script feed") === -1) return true;
+      const mCols = /missing columns:\s*([^—]+?)(?:\s*—|$)/.exec(w);
+      if (!mCols) return true;
+      const cols = mCols[1].split(",").map((c) => c.trim().toLowerCase()).filter(Boolean);
+      return cols.some((c) => !PRIVACY_STRIPPED_BY_FEED.has(c));
+    });
     console.log("tutors published after apply:", window.EKGURU_TUTORS.map((t) => t.id).join(", ") || "(none)");
     console.log("expected (active registry + approved/photo-eligible sheet rows):", shouldShow.join(", ") || "(none)");
 
