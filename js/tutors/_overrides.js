@@ -2,7 +2,7 @@
    EkGuru — SHEET OVERRIDES  (GENERATED — DO NOT EDIT)
    ---------------------------------------------------------
    Written by tools/sheetsync.js from the Google Sheet on
-   2026-11-30T08:12:16.931Z.
+   2026-12-02T01:10:41.781Z.
 
    Loaded AFTER the hand-written tutor files, so the sheet
    wins. Delete this file and the site falls back to those
@@ -1435,10 +1435,274 @@ window.EKGURU_SHEET_TUTORS = [
         "desc": ""
       }
     ],
+    "availability": {
+      "Mon": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ],
+      "Tue": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ],
+      "Wed": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ],
+      "Thu": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ],
+      "Fri": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ],
+      "Sat": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ],
+      "Sun": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ]
+    },
     "reviews": [],
     "reviewsCount": 0,
     "rating": 0,
     "thumb": "https://nehasharma.me/wp-content/uploads/2026/05/ChatGPT-Image-May-6-2026-11_21_14-AM.png",
+    "sheetOnly": true
+  },
+  {
+    "id": "vikash-sikarwar",
+    "name": "Vikash Sikarwar",
+    "nickname": "Vikash",
+    "headline": "Native Hindi Tutor for Beginners, Children, Adults & Travellers",
+    "city": "Gwalior, Madhya Pradesh",
+    "country": "India",
+    "timezone": "IST (GMT+5:30)",
+    "subject": "Hindi",
+    "lessonLength": "50 min",
+    "priceUSD": 8,
+    "experienceYears": 1,
+    "trialAvailable": true,
+    "countryFlag": "🇮🇳",
+    "tags": [
+      "Beginners",
+      "Travel",
+      "Children",
+      "Adults"
+    ],
+    "teaches": [
+      "Hindi for Children",
+      "Hindi for Adults",
+      "Hindi for Travel",
+      "Conversational Hindi",
+      "Hindi for Beginners"
+    ],
+    "levels": [
+      "Beginner",
+      "Intermediate"
+    ],
+    "speaks": [
+      {
+        "lang": "Hindi",
+        "level": "Native"
+      },
+      {
+        "lang": "English",
+        "level": "Intermediate (B1)"
+      }
+    ],
+    "about": [
+      "Hello! My name is Vikash, and I am a native Hindi tutor from Gwalior, Madhya Pradesh, India.",
+      "I teach Hindi to learners of all age groups — children, teenagers, adults, senior learners, absolute beginners and travellers visiting India.",
+      "My lessons focus on practical speaking practice and everyday Hindi so you can build confidence naturally at your own pace."
+    ],
+    "experience": [
+      "1–2 years of Hindi tuition experience across children, teenagers and adults.",
+      "Bachelor's degree (2025).",
+      "Teaches beginners, conversational practice and Hindi for travel."
+    ],
+    "methodology": [
+      {
+        "title": "Practice-first speaking",
+        "desc": "Regular speaking practice in Hindi, explained in English whenever helpful."
+      },
+      {
+        "title": "All ages welcome",
+        "desc": "Adapted for children, adults, senior learners and travellers."
+      }
+    ],
+    "availability": {
+      "Mon": [
+        "06:00",
+        "07:00"
+      ],
+      "Tue": [
+        "06:00",
+        "07:00"
+      ],
+      "Wed": [
+        "06:00",
+        "07:00"
+      ],
+      "Thu": [
+        "06:00",
+        "07:00"
+      ],
+      "Fri": [
+        "06:00",
+        "07:00"
+      ],
+      "Sat": [
+        "06:00",
+        "07:00"
+      ],
+      "Sun": [
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00"
+      ]
+    },
+    "reviews": [],
+    "reviewsCount": 0,
+    "rating": 0,
+    "photo": "images/placeholder-tutor.jpg",
+    "thumb": "images/placeholder-tutor.jpg",
+    "noPhoto": true,
+    "sheetOnly": true
+  },
+  {
+    "id": "sabitha-mamunuri",
+    "name": "Sabitha Mamunuri",
+    "nickname": "Sabitha",
+    "headline": "Experienced Online Hindi Tutor (10+ Years) — Classes 1–10, Kids & International Learners",
+    "city": "Bengaluru, Karnataka",
+    "country": "India",
+    "timezone": "IST (GMT+5:30)",
+    "subject": "Hindi",
+    "lessonLength": "50 min",
+    "priceUSD": 8,
+    "experienceYears": 10,
+    "trialAvailable": true,
+    "countryFlag": "🇮🇳",
+    "tags": [
+      "Structured",
+      "Interactive",
+      "Classes 1–10",
+      "International learners"
+    ],
+    "teaches": [
+      "Hindi speaking",
+      "Devanagari reading and writing",
+      "Hindi grammar",
+      "Vocabulary",
+      "Classes 1–10 Hindi",
+      "Hindi for children and international students"
+    ],
+    "levels": [
+      "Beginner",
+      "Intermediate",
+      "Advanced"
+    ],
+    "speaks": [
+      {
+        "lang": "Hindi",
+        "level": "Native"
+      },
+      {
+        "lang": "English",
+        "level": "Fluent"
+      }
+    ],
+    "about": [
+      "Hello! My name is Sabitha Mamunuri, and I am an online Hindi tutor based in Bengaluru, Karnataka, with over 10 years of experience in online teaching and academic content development.",
+      "I hold a B.Tech in Electrical and Electronics Engineering and an MBA in Marketing and Human Resources. I teach learners from diverse backgrounds and age groups, including school students in Classes 1 to 10 as well as children and international learners living outside India.",
+      "My lessons focus on making Hindi simple, interactive and effective — developing speaking, reading, writing, grammar and vocabulary through structured lessons, customised worksheets and practical exercises."
+    ],
+    "experience": [
+      "Over 10 years of experience in online Hindi teaching and academic content development.",
+      "Teaches beginner to advanced learners, including Classes 1 to 10 and international students living abroad.",
+      "Provides customised worksheets, grammar exercises, reading practice and regular assessments.",
+      "B.Tech in Electrical and Electronics Engineering; MBA in Marketing and Human Resources."
+    ],
+    "methodology": [
+      {
+        "title": "Structured lessons",
+        "desc": "Clear progression across speaking, reading, writing, grammar and vocabulary."
+      },
+      {
+        "title": "Customised worksheets",
+        "desc": "Practice sheets, reading exercises and regular assessments tailored to each learner."
+      },
+      {
+        "title": "Free demo lesson",
+        "desc": "First trial session offered free so students and parents can experience the teaching approach."
+      }
+    ],
+    "availability": {
+      "Mon": [
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Tue": [
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Wed": [
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Thu": [
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Fri": [
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Sat": [
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Sun": []
+    },
+    "reviews": [],
+    "reviewsCount": 0,
+    "rating": 0,
+    "photo": "images/placeholder-tutor.jpg",
+    "thumb": "images/placeholder-tutor.jpg",
+    "noPhoto": true,
     "sheetOnly": true
   }
 ];

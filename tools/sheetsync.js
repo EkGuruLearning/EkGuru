@@ -53,13 +53,49 @@ const SRC = {
 
 /* The deployed Apps Script /exec from js/site-config.js (feed.url), or ""
    when the feed is not wired. Same regex tests/regression/test-public-surface.mjs uses. */
-function feedReviewsUrl() {
+function feedBaseUrl() {
   try {
     const cfg = fs.readFileSync(path.join(__dirname, "..", "js", "site-config.js"), "utf8");
     const url = (cfg.match(/feed:\s*\{[\s\S]*?url:\s*"([^"]*)"/) || [])[1] || "";
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)) return "";
-    return url + "?tab=reviews&format=json";
+    return url;
   } catch (e) { return ""; }
+}
+
+function feedReviewsUrl() {
+  const base = feedBaseUrl();
+  return base ? base + "?tab=reviews&format=json" : "";
+}
+
+/* Fetch a public tab (tutors | settings | support | reviews) from the live
+   Apps Script feed (Unified.gs / LiveFeed.gs). Tries ?tab=<tab>&format=json
+   first (Unified.gs), then ?tab=<tab> CSV (standalone LiveFeed.gs). Private
+   columns (email, notification_email, formKey, phone, etc.) are stripped
+   server-side, so this works even when Google's "Publish to web" link on the
+   workbook is unpublished (HTTP 401/403). */
+async function fetchFeedTabRows(tab) {
+  const base = feedBaseUrl();
+  if (!base) throw new Error("feed.url not configured");
+  const jsonUrl = `${base}?tab=${encodeURIComponent(tab)}&format=json`;
+  try {
+    const r = await fetch(jsonUrl, { redirect: "follow", headers: { "accept": "application/json" } });
+    if (r.ok) {
+      const body = await r.text();
+      const j = JSON.parse(body);
+      if (j && j.ok === true && Array.isArray(j.header) && Array.isArray(j.rows) && j.header.length) {
+        return [j.header].concat(j.rows);
+      }
+    }
+  } catch (e) { /* fall through to CSV feed */ }
+
+  const csvUrl = `${base}?tab=${encodeURIComponent(tab)}`;
+  const r = await fetch(csvUrl, { redirect: "follow", headers: { "accept": "text/csv,text/plain,*/*" } });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const text = await r.text();
+  if (SHEET_FETCH.looksLikeHtml(text)) throw new Error("feed returned HTML, not CSV");
+  const rows = parseCSV(text);
+  if (!rows.length || !(rows[0] || []).length) throw new Error("feed returned empty rows");
+  return rows;
 }
 
 /* Approved reviews from the feed, already in the public row shape
@@ -407,8 +443,34 @@ if (require.main === module) (async function main() {
     const src = offlineAll(argv[offIdx + 1]);
     tutors = src.tutors; reviews = src.reviews; settings = src.settings; support = src.support;
   } else {
+    async function loadTutors() {
+      if (feedBaseUrl()) {
+        try {
+          const rows = await fetchFeedTabRows("tutors");
+          const recs = toRecords(rows);
+          console.log(`  tutors: ${recs.length} row(s) from the Apps Script feed`);
+          return recs;
+        } catch (e) {
+          console.warn(`  !! feed tutors not read (${e.message}) — falling back to published Sheet CSV/TSV.`);
+        }
+      }
+      return fetchCSV(SRC.tutors);
+    }
+    async function loadKeyValues(tab, fallbackUrl) {
+      if (feedBaseUrl()) {
+        try {
+          const rows = await fetchFeedTabRows(tab);
+          const kv = keyValues(rows);
+          console.log(`  ${tab}: ${kv.length} key(s) from the Apps Script feed`);
+          return kv;
+        } catch (e) {
+          console.warn(`  !! feed ${tab} not read (${e.message}) — falling back to published Sheet CSV/TSV.`);
+        }
+      }
+      return fetchSettings(fallbackUrl);
+    }
     [tutors, settings, support] = await Promise.all([
-      fetchCSV(SRC.tutors), fetchSettings(SRC.settings), fetchSettings(SRC.support),
+      loadTutors(), loadKeyValues("settings", SRC.settings), loadKeyValues("support", SRC.support),
     ]);
     /* reviews_pending is the review source (approved rows only): the Apps
        Script feed first (private columns never leave the server), the

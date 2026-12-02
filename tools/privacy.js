@@ -254,10 +254,27 @@ function parseCSV(text) {
 }
 
 async function scanSheets() {
-  for (const [label, url] of Object.entries(CSVS)) {
+  const sources = Object.entries(CSVS).map(([label, url]) => ({ label, url, kind: "published" }));
+  try {
+    const cfg = fs.readFileSync(path.join(ROOT, "js", "site-config.js"), "utf8");
+    const m = /feed:\s*\{[\s\S]*?url:\s*"([^"]*)"/.exec(cfg);
+    if (m && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(m[1])) {
+      for (const tab of ["tutors", "reviews", "settings", "support"]) {
+        sources.push({ label: `feed:${tab}`, url: `${m[1]}?tab=${tab}`, kind: "feed" });
+      }
+    }
+  } catch (e) {}
+
+  for (const { label, url, kind } of sources) {
     try {
       const r = await fetch(url);
-      if (!r.ok) { blocked++; addFinding("secret", `sheets:${label}`, "fetch failed HTTP " + r.status, "BLOCKED"); continue; }
+      if (!r.ok) {
+        if (kind === "published" && (r.status === 401 || r.status === 403 || r.status === 404)) {
+          addFinding("public", `sheets:${label}`, `published CSV private/unpublished (HTTP ${r.status}) — served via Apps Script feed`);
+          continue;
+        }
+        blocked++; addFinding("secret", `sheets:${label}`, "fetch failed HTTP " + r.status, "BLOCKED"); continue;
+      }
       const text = await r.text();
       const rows = parseCSV(text);
       const head = (rows[0] || []).map(h => h.trim());
