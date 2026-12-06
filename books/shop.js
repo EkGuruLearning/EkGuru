@@ -184,7 +184,8 @@ form.addEventListener('submit', async event => {
     } else {
       dialog.close();
       const checkout = new window.Razorpay({
-        key: order.keyId, order_id: order.providerId, name: 'EkGuru', description: product.title,
+        key: order.keyId, order_id: order.providerId, amount: product.amountMinor, currency: product.currency,
+        name: 'EkGuru', description: product.title,
         prefill: { name: fields.name, email: fields.email },
         handler() { recordOrder(order.id); void showReceipt(5); },
         modal: { ondismiss() { recordOrder(order.id); void showReceipt(); } },
