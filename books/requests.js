@@ -1,0 +1,78 @@
+'use strict';
+
+(() => {
+  const form = document.getElementById('book-request-form');
+  const status = document.getElementById('book-request-status');
+  const button = form.querySelector('button[type="submit"]');
+  const type = form.elements.namedItem('request');
+  const details = form.elements.namedItem('details');
+  const book = form.elements.namedItem('book');
+
+  function syncFields() {
+    const custom = type.value === 'custom';
+    document.getElementById('request-book-field').hidden = custom;
+    document.getElementById('request-photos-field').hidden = !custom;
+    details.required = custom;
+  }
+
+  type.addEventListener('change', syncFields);
+  syncFields();
+  document.addEventListener('ekguru:book-catalogue', event => {
+    const previous = book.value;
+    for (const product of event.detail) {
+      if (product.id === 'bundle') continue;
+      if (![...book.options].some(option => option.value === product.title)) book.add(new Option(product.title, product.title));
+    }
+    book.value = previous;
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    if (!window.EkGuruIntake?.ready()) {
+      status.textContent = 'The online form is temporarily unavailable. Please use the Order support link below.';
+      return;
+    }
+
+    const data = new FormData(form);
+    const custom = type.value === 'custom';
+    const description = details.value.trim();
+    if (custom && !description) {
+      status.textContent = 'Tell us what you would like in the custom book.';
+      details.focus();
+      return;
+    }
+
+    const subject = custom ? 'Personalized Hindi PDF' : String(data.get('book'));
+    const message = [
+      'Age group: ' + data.get('age'),
+      'Language: ' + data.get('language'),
+      custom ? 'Family photo preference: ' + data.get('photos') : '',
+      description ? 'Book preferences: ' + description : '',
+    ].filter(Boolean).join('\n');
+
+    button.disabled = true;
+    form.setAttribute('aria-busy', 'true');
+    status.textContent = 'Sending your request…';
+    try {
+      const saved = await window.EkGuruIntake.submit('contact', {
+        name: String(data.get('name')).trim(),
+        email: String(data.get('email')).trim(),
+        subject,
+        topic: custom ? 'Custom Hindi PDF' : 'Hindi PDF interest',
+        message,
+        page: 'https://ekguru.shop/books/',
+      }, data.get('consent') === 'on', data.get('website'));
+      if (!saved.ok) {
+        status.textContent = saved.error || 'Your request could not be saved. Please try again.';
+        return;
+      }
+      form.reset();
+      syncFields();
+      status.textContent = 'Request received. Your reference is ' + saved.reference + '.';
+    } finally {
+      button.disabled = false;
+      form.removeAttribute('aria-busy');
+    }
+  });
+})();

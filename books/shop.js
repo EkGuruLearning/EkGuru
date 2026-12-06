@@ -78,6 +78,7 @@ async function loadCatalogue() {
   try {
     const { products, gateways } = await request('/catalog');
     methods = gateways.filter(gateway => Object.hasOwn(names, gateway));
+    document.dispatchEvent(new CustomEvent('ekguru:book-catalogue', { detail: products }));
     const bundle = products.find(product => product.id === 'bundle');
     byId('bundle').replaceChildren(...(bundle ? [productCard(bundle)] : []));
     byId('books').replaceChildren(...products.filter(product => /^\d\d$/.test(product.id)).map(productCard));

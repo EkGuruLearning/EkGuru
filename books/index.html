@@ -15,7 +15,10 @@
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/style.min.css">
   <link rel="stylesheet" href="./shop.css">
+  <script defer src="../js/site-config.js"></script>
+  <script defer src="../js/intake.js"></script>
   <script defer src="./shop.js"></script>
+  <script defer src="./requests.js"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
@@ -74,6 +77,57 @@
       <div id="bundle"></div>
       <div id="books" class="book-grid"></div>
       <noscript><p>Enable JavaScript to see current prices and buy PDFs.</p></noscript>
+    </section>
+    <section id="book-requests" class="book-requests" aria-labelledby="book-request-heading">
+      <div class="section-header">
+        <h2 id="book-request-heading">Tell us what book you’d like</h2>
+      </div>
+      <p>Register your interest in a book or request a printable PDF made for your child. We can discuss using family photos to help your child recognize familiar people and routines while learning Hindi.</p>
+      <form id="book-request-form">
+        <div class="request-grid">
+          <label>Parent or guardian name<input name="name" autocomplete="name" maxlength="80" required></label>
+          <label>Your email<input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+          <label>What are you looking for?
+            <select name="request" required>
+              <option value="interest">I’m interested in a book or bundle</option>
+              <option value="custom">I’d like a personalized PDF</option>
+            </select>
+          </label>
+          <label id="request-book-field">Which book or bundle?
+            <select id="request-book" name="book">
+              <option value="Any Hindi PDF or unsure">Any book or I’m still deciding</option>
+              <option value="Complete Hindi PDF Bundle">Complete Hindi PDF Bundle</option>
+            </select>
+          </label>
+          <label>Child’s age group
+            <select name="age" required>
+              <option value="">Select an age group</option>
+              <option>Under 1 year</option><option>1–2 years</option><option>2–3 years</option>
+              <option>3–5 years</option><option>5–8 years</option><option>9 years or older</option>
+            </select>
+          </label>
+          <label>Book language
+            <select name="language" required>
+              <option value="">Select a language</option>
+              <option>Hindi</option><option>Hindi and English</option><option>Another language</option><option>Not sure yet</option>
+            </select>
+          </label>
+          <label id="request-photos-field" hidden>Include family photos?
+            <select name="photos"><option>Possibly, tell me how</option><option>Yes, I would like family photos</option><option>No, use illustrations</option></select>
+          </label>
+        </div>
+        <label>What should the book help your child learn?
+          <textarea name="details" rows="5" maxlength="1500" placeholder="For example, first Hindi words, family names like Nani and Dada, everyday routines, or short stories. Add a preferred language, topic, or reading level."></textarea>
+        </label>
+        <p class="request-note">Keep photos, photo links and children’s full names out of this form. For a custom book, we’ll discuss the details and price with you by email before you share any images.</p>
+        <div class="request-trap" hidden><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <label class="request-consent"><input type="checkbox" name="consent" required> EkGuru may email me about this request.</label>
+        <div class="request-actions">
+          <button class="button" type="submit">Send book request</button>
+          <p id="book-request-status" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+      <noscript><p>Enable JavaScript for the form or <a href="/contact/">contact EkGuru</a> about a book.</p></noscript>
     </section>
     <p class="shop-policies"><a href="/contact/">Order support</a><a href="/terms/#pdf-refunds">PDF refund policy</a></p>
   </main>

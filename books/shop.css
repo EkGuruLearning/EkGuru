@@ -103,3 +103,14 @@ html[data-theme="contrast"] {
 html[data-theme="contrast"] :is(.bundle, .book-art, .hero-books::before) { background: #fff; }
 
 .shop-policies { display: flex; gap: 18px; flex-wrap: wrap; padding-bottom: 22px; color: var(--muted); }
+
+.book-requests { border-top: 1px solid var(--line); padding-block: 36px 24px; }
+.book-requests > p { max-width: 68ch; color: var(--muted); }
+#book-request-form { background: var(--white); border: 1px solid var(--line); border-radius: 13px; padding: clamp(17px, 4vw, 28px); display: grid; gap: 16px; max-width: 820px; }
+.request-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+#book-request-form textarea { display: block; width: 100%; margin-top: 5px; border: 1px solid #858c80; border-radius: 6px; padding: 10px; resize: vertical; font: inherit; font-weight: 400; color: var(--ink); background: var(--white); }
+.request-note, #book-request-status { margin: 0; color: var(--muted); font-size: .9rem; }
+.request-consent { display: flex; gap: 10px; align-items: center; }
+.request-consent input { width: 18px; height: 18px; min-height: 0; flex: 0 0 auto; margin: 0; }
+.request-actions { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+@media (max-width: 560px) { .request-grid { grid-template-columns: 1fr; } }
