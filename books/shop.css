@@ -114,3 +114,8 @@ html[data-theme="contrast"] :is(.bundle, .book-art, .hero-books::before) { backg
 .request-consent input { width: 18px; height: 18px; min-height: 0; flex: 0 0 auto; margin: 0; }
 .request-actions { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
 @media (max-width: 560px) { .request-grid { grid-template-columns: 1fr; } }
+
+/* Keep the age badges on earlier cover versions out of the storefront previews. */
+:is(.hero-books, .book-art) img:is([src$="/06.jpg"], [src$="/07.jpg"], [src$="/08.jpg"], [src$="/09.jpg"], [src$="/10.jpg"]) {
+  clip-path: inset(9% 0 0 round 3px 6px 6px 3px);
+}
