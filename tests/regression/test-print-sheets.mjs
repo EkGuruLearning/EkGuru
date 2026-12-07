@@ -190,7 +190,7 @@ ok("the baked sheet has real questions and answers",
   sheets.every((p) => {
     const h = read(p);
     const qs = (h.match(/<p style="font-weight:700[^>]*>\d+\./g) || []).length;
-    return qs >= 3 && /<h3 style="margin:18px 0 6px">Answers<\/h3>/.test(h);
+    return qs >= 3 && /<h3\b[^>]*>Answers<\/h3>/.test(h);
   }));
 
 ok("the print target is the element that holds the sheet",
