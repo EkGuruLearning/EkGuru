@@ -34,8 +34,11 @@ def lesson_path(slug):
     return p if os.path.exists(p) else None
 
 
-def quiz_html(questions):
-    """Render one <section class="quiz"> for a lesson's questions."""
+def quiz_html(questions, anchor_id=None):
+    """Render an accessible quiz, preserving an existing safe heading fragment."""
+    if anchor_id and not re.fullmatch(r'[A-Za-z][A-Za-z0-9_.:-]*', anchor_id):
+        raise ValueError('Unsafe quiz heading id')
+    heading_id = ' id="%s"' % anchor_id if anchor_id else ''
     items = []
     for q in questions:
         a = q["a"].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -48,7 +51,7 @@ def quiz_html(questions):
     return ('<!-- quiz:auto:' + ",".join(q["id"] for q in questions) + ' -->\n'
             '    <section class="quiz" aria-label="Quick check" '
             'style="background:var(--bg-soft);border:1px solid #ddd8ff;border-radius:14px;'
-            'padding:16px 18px;margin:30px 0"><h2 style="margin:0 0 12px;font-size:1.15rem">Quick check</h2>'
+            'padding:16px 18px;margin:30px 0"><h2' + heading_id + ' style="margin:0 0 12px;font-size:1.15rem">Quick check</h2>'
             + "".join(items) + "</section>")
 
 
@@ -86,24 +89,28 @@ def main():
             missing.append(slug)
             continue
         html = open(path, encoding="utf-8").read()
-        block = quiz_html(questions)
-        # 1) remove any previous quiz (hand-authored or auto) inside .rel
+        # Keep established links to a static or previously authored quiz.
+        existing = re.search(r'<!-- quiz:auto:[^>]*-->\s*<section\b[^>]*>\s*<h2\b[^>]*\bid="([A-Za-z][A-Za-z0-9_.:-]*)"[^>]*>\s*Quick check\s*</h2>', html, re.S)
+        block = quiz_html(questions, existing.group(1) if existing else None)
+        # Update in place: preserves surrounding anchors, order and whitespace.
         if "<!-- quiz:auto:" in html:
-            html = re.sub(r'<!-- quiz:auto:.*?</section>', "", html, count=1, flags=re.S)
+            html, count = re.subn(r'<!-- quiz:auto:.*?</section>', lambda _: block, html, count=1, flags=re.S)
+            if count != 1:
+                raise ValueError("Malformed quiz marker in " + path)
             updated.append(slug)
-        elif '<section class="quiz"' in html:
-            html = re.sub(r'<section class="quiz".*?</section>', "", html, count=1, flags=re.S)
-            updated.append(slug)
-        # 2) insert before "Keep going" inside .rel (fallback: right after <div class="rel">)
-        anchor = '<h2>Keep going</h2>'
-        if anchor in html:
-            html = html.replace(anchor, block + "\n    " + anchor, 1)
         else:
-            rel = '<div class="rel">'
-            if rel not in html:
-                missing.append(slug + ":no-rel")
-                continue
-            html = html.replace(rel, rel + "\n    " + block, 1)
+            if '<section class="quiz"' in html:
+                html = re.sub(r'<section class="quiz".*?</section>', "", html, count=1, flags=re.S)
+                updated.append(slug)
+            anchor = '<h2>Keep going</h2>'
+            if anchor in html:
+                html = html.replace(anchor, block + "\n    " + anchor, 1)
+            else:
+                rel = '<div class="rel">'
+                if rel not in html:
+                    missing.append(slug + ":no-rel")
+                    continue
+                html = html.replace(rel, rel + "\n    " + block, 1)
         open(path, "w", encoding="utf-8").write(html)
         injected[slug] = len(questions)
 
