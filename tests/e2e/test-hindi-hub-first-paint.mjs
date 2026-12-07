@@ -25,7 +25,7 @@ const pages = {
     link:'a[href="../../hindi/greetings/"]', expected:'../../hindi/greetings/'},
   kids: {url:'/ask/hindi-for-kids-how-to-start/', path:'ask/hindi-for-kids-how-to-start/index.html', marker:'kids-question-critical', prefix:'../../',
     selectors:['.hdr','.hdr-in','.logo','.qw','.crumb','.sb-chapter','h1','.eg-byline','.sb-hint','.sb-toc','.answer'],
-    link:'.answer ~ p a[href="../../contact/"]', expected:'../../contact/'},
+    link:'.answer ~ p a[href="../../books/#free-hindi-book"]', expected:'../../books/#free-hindi-book'},
   learn: {url:'/learn/', path:'learn/index.html', marker:'learn-index-critical', prefix:'../',
     selectors:['.hdr','.hdr-in','.logo','.lw','.crumb','.hero','h1','.eg-byline','.sb-hint','.lede','.li-nav','.li-hindi'],
     link:'.li-hindi', expected:'hindi/'},

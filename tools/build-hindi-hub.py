@@ -299,11 +299,11 @@ def build_region() -> str:
     a('<h2 id="hh-levels">Choose where to begin</h2>')
     a('<p>Explore the existing Hindi learning collections below, from the script '
       'to conversation and advanced topics. Learners of any age can choose a level that fits them.</p>')
-    a('<p>Looking for a Hindi textbook, children’s Hindi book or workbook? Start with the free '
+    a('<p>Looking for a Hindi textbook, children’s Hindi book or workbook? '
+      'Download the <a href="../../books/#free-hindi-book">free Hindi photo book</a> or browse the '
       '<a href="beginner/">beginner collection</a> and '
       '<a href="../../materials/">printable worksheets and charts</a>. '
-      'For book details and availability, <a href="../../contact/">contact EkGuru</a>; '
-      'this page does not offer a book checkout. '
+      'Book requests and any available paid checkout are on the Books page. '
       '<a href="../../ask/hindi-for-kids-how-to-start/">Hindi teaching ideas for children</a> · '
       '<a href="../../ask/is-italki-or-preply-better-for-hindi/#teaching-notes">Hindi lesson notes for online tutoring</a>.</p>')
     a('<div class="hh-grid">')

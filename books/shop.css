@@ -24,6 +24,8 @@ h1 { font-size: clamp(2.9rem, 6.6vw, 5.5rem); line-height: .99; letter-spacing: 
 h2 { font-size: clamp(1.85rem, 4.2vw, 2.75rem); line-height: 1.07; letter-spacing: -.028em; }
 h3 { font-size: clamp(1.25rem, 2.15vw, 1.52rem); line-height: 1.11; }
 .lede { color: var(--muted); max-width: 47ch; line-height: 1.65; margin-block: 20px 25px; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.hero-actions > a:not(.button) { display: inline-flex; align-items: center; min-height: 44px; }
 .hero-books { position: relative; min-height: 320px; isolation: isolate; display: flex; align-items: center; justify-content: center; }
 .hero-books::before { content: ""; inset: 8% 3%; position: absolute; border-radius: 50%; background: #f3e4ca; z-index: -1; }
 .hero-books img { position: absolute; width: 42%; height: auto; max-width: 205px; border-radius: 4px 10px 10px 4px; box-shadow: 0 15px 25px #35291842; border: 1px solid #35291824; }

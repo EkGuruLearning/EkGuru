@@ -33,12 +33,12 @@ for path in ('js/i18n.js', 'js/seo.js'):
 
 hub = Page()
 hub.feed((ROOT / 'learn/hindi/index.html').read_text(encoding='utf-8'))
-assert all(href in hub.links for href in ('beginner/', '../../materials/', '../../contact/'))
+assert all(href in hub.links for href in ('beginner/', '../../materials/', '../../books/#free-hindi-book'))
 assert not any(path.endswith('/js/course-player.js') for path in hub.scripts)
 for path in ('materials/index.html', 'contact/index.html', 'find-tutors.html', 'tutor/sushila-g/index.html'):
     text = (ROOT / path).read_text(encoding='utf-8')
     assert 'data-course-player' not in text and 'js/course-player.js' not in text, path
 assert 'data-course-player' in (ROOT / 'courses/index.html').read_text(encoding='utf-8')
 assert 'js/course-player.js' in (ROOT / 'courses/index.html').read_text(encoding='utf-8')
-assert 'this page does not offer a book checkout' in ' '.join(hub.text)
+assert 'Book requests and any available paid checkout are on the Books page.' in ' '.join(hub.text)
 print('PASS homepage metadata, single SRS script, and honest Hindi book discovery links')

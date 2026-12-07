@@ -34,8 +34,8 @@ assert 'name="robots"' in kids and 'index, follow' in kp.meta['robots']
 assert 'data-eg-static-toc' in kids and 'data-eg-static-toc open' not in kids
 for fragment in ('everyday-words', 'playful-lessons', 'books-and-support', 'next-step'):
     assert kp.ids.count(fragment) == 1 and '#' + fragment in kp.links
-assert '../../contact/' in kp.links and '../../materials/' in kp.links
-assert 'This page does not sell books or process book orders.' in kids
+assert '../../books/#free-hindi-book' in kp.links and '../../books/#book-requests' in kp.links and '../../materials/' in kp.links
+assert 'this page does not process orders.' in kids
 assert 'get confused by adults switching' not in kids
 assert 'data-course-player' not in kids and 'js/course-player.js' not in kids
 # The primary answer in both JSON-LD nodes must match the visible answer.
