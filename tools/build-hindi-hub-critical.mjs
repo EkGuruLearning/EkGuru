@@ -43,10 +43,14 @@ const pages = {
     marker: 'worksheets-critical', link: '<link rel="stylesheet" href="../../../../css/style.min.css">'},
   'worksheets-storybook': {path: 'learn/hindi/practice/worksheets/index.html', route: '/learn/hindi/practice/worksheets/', output: 'css/worksheets-storybook-critical.css',
     marker: 'worksheets-storybook-critical', link: '<link rel="stylesheet" href="../../../../css/storybook.css">', source: 'css/storybook.css'},
+  beginner: {path: 'learn/hindi/beginner/index.html', route: '/learn/hindi/beginner/', output: 'css/beginner-critical.css',
+    marker: 'beginner-critical', link: '<link href="../../../css/style.min.css" rel="stylesheet"/>'},
+  'beginner-storybook': {path: 'learn/hindi/beginner/index.html', route: '/learn/hindi/beginner/', output: 'css/beginner-storybook-critical.css',
+    marker: 'beginner-storybook-critical', link: '<link href="../../../css/storybook.css" rel="stylesheet"/>', source: 'css/storybook.css'},
 };
 const args = process.argv.slice(2);
 if (args.length && (args.length !== 2 || args[0] !== '--page' || !pages[args[1]])) {
-  throw new Error('Usage: node tools/build-hindi-hub-critical.mjs [--page hindi|materials|contact|tutor|learn|swar|swar-storybook|kids|preply|worksheets|worksheets-storybook]');
+  throw new Error('Usage: node tools/build-hindi-hub-critical.mjs [--page hindi|materials|contact|tutor|learn|swar|swar-storybook|kids|preply|worksheets|worksheets-storybook|beginner|beginner-storybook]');
 }
 const selected = pages[args[1] || 'hindi'];
 const sourcePath = selected.source || 'css/style.min.css';
