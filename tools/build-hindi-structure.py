@@ -19,6 +19,7 @@ Run:  python3 tools/build-hindi-structure.py
 """
 import json, os, re, sys, time
 from html import unescape
+from lib.hindi_beginner_intro import DESCRIPTION as BEGINNER_DESCRIPTION, OUTCOMES as BEGINNER_OUTCOMES, intro as beginner_intro
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
@@ -250,7 +251,8 @@ LEVELS = {
     "beginner": {
         "h1": "Beginner Hindi — start here",
         "who": "You have never studied Hindi, or you tried and stalled. You can read nothing yet, or only a few letters.",
-        "outcomes": "Read and sound out Devanagari, count to 100, greet people correctly, build simple SOV sentences, and use the right 'you' (aap/tum/tu).",
+        "outcomes": BEGINNER_OUTCOMES,
+        "description": BEGINNER_DESCRIPTION,
         "order": ["learn/hindi-alphabet-for-beginners", "learn/hindi-how-to-write-vowels",
                   "learn/hindi-how-to-write-consonants", "learn/hindi-barakhadi",
                   "learn/write-your-name-in-hindi",
@@ -259,9 +261,9 @@ LEVELS = {
                   "learn/hindi-verbs-present-past-future", "learn/hindi-gender-masculine-feminine",
                   "learn/aap-tum-tu-hindi", "learn/hindi-days-months-time",
                   "learn/hindi-family-words", "learn/common-hindi-mistakes"],
-        "practice": ["learn/practice/writing", "learn/practice/reading", "learn/practice/vocabulary",
+        "practice": ["learn/hindi/practice/worksheets", "learn/practice/writing", "learn/practice/reading", "learn/practice/vocabulary",
                      "learn/practice/sentence-builder", "learn/practice/placement"],
-        "materials": ["materials/alphabet/devanagari-chart", "materials/vocabulary/100-essential-words",
+        "materials": ["materials/hindi-teaching-resources", "books", "materials/alphabet/devanagari-chart", "materials/vocabulary/100-essential-words",
                       "materials/grammar/beginner-grammar-reference"],
         "paths": ["learn/paths/hindi-from-zero", "learn/paths/reading-hindi", "learn/paths/speaking-starter"],
         "next": "Elementary",
@@ -443,6 +445,13 @@ def _floats_html(floats):
     return "\n".join(out)
 
 def hero_img(pre, file, alt, floats, caption):
+    if file == 'level-beginner.jpg':
+        # The beginner hero follows the first lesson and is below the initial
+        # viewport; provide bounded responsive images without shifting layout.
+        sizes = '(max-width: 760px) calc(100vw - 112px), 700px'
+        return ('<figure class="sb-hero"><picture><source type="image/webp" srcset="%simages/level-beginner-576.webp 576w, %simages/level-beginner-768.webp 768w, %simages/level-beginner-1152.webp 1152w" sizes="%s">'
+                '<img src="%simages/level-beginner-576.jpg" srcset="%simages/level-beginner-576.jpg 576w, %simages/level-beginner-768.jpg 768w, %simages/level-beginner-1152.jpg 1152w" sizes="%s" alt="%s" width="1536" height="1024" loading="lazy" decoding="async">'
+                '</picture><figcaption>%s</figcaption></figure>') % (pre, pre, pre, sizes, pre, pre, pre, pre, sizes, alt, caption)
     return ('<figure class="sb-hero">\n<img src="%simages/%s" alt="%s" width="1536" height="1024" fetchpriority="high">\n%s\n'
             '<figcaption>%s</figcaption>\n</figure>') % (pre, file, alt, _floats_html(floats), caption)
 
@@ -601,6 +610,8 @@ def render_level(level):
     body.append(f'  <p class="crumb"><a href="../../../">EkGuru</a> › <a href="../../">Learn Hindi</a> › <a href="../">Hindi</a> › {meta["h1"].split(" — ")[0]}</p>')
     body.append(f'  <h1>{meta["h1"]}</h1>')
     body.append(f'  <p class="lede">{meta["who"]}</p>')
+    if level == 'beginner':
+        body.append(beginner_intro())
     body.append("  " + hero_img("../../../", *LEVEL_HERO[level]))
     strip = []
     for lv in ("beginner", "elementary", "intermediate", "advanced"):
@@ -610,23 +621,24 @@ def render_level(level):
     body.append('  <p class="sb-path">Your path: ' + " → ".join(strip) + "</p>")
     body.append('  <p class="sb-hint">🔊 <b>Tap any speaker button to hear Hindi spoken.</b> '
                 "Too fast or slow? Use the <b>speed</b> button at the bottom-right of the page.</p>")
-    body.append('  <h2>Who this is for</h2>')
+    anchor = lambda n: (' id="sb-s%d"' % n) if level == 'beginner' else ''
+    body.append('  <h2%s>Who this is for</h2>' % anchor(1))
     body.append(f'  <p>{meta["who"]}</p>')
-    body.append('  <h2>What you will be able to do</h2>')
+    body.append('  <h2%s>What you will be able to do</h2>' % anchor(2))
     body.append(f'  <p>{meta["outcomes"]}</p>')
-    body.append('  <h2>The order to learn in</h2><ol class="linklist">')
+    body.append('  <h2%s>The order to learn in</h2><ol class="linklist">' % anchor(3))
     for t in meta["order"]:
         body.append(li(base, t))
     body.append('</ol>')
-    body.append('  <h2>Practice</h2><ul class="linklist">')
+    body.append('  <h2%s>Practice</h2><ul class="linklist">' % anchor(4))
     for t in meta["practice"]:
         body.append(li(base, t))
     body.append('</ul>')
-    body.append('  <h2>Printable materials</h2><ul class="linklist">')
+    body.append('  <h2%s>Printable materials</h2><ul class="linklist">' % anchor(5))
     for t in meta["materials"]:
         body.append(li(base, t))
     body.append('</ul>')
-    body.append('  <h2>Learning paths</h2><ul class="linklist">')
+    body.append('  <h2%s>Learning paths</h2><ul class="linklist">' % anchor(6))
     for t in meta["paths"]:
         body.append(li(base, t))
     body.append('</ul>')
@@ -638,8 +650,14 @@ def render_level(level):
                     'intermediate content, the deeper material lives in '
                     '<a href="../daily-life/">Daily life &amp; culture</a> and '
                     '<a href="../grammar/">Grammar</a>. <a href="../">Back to Learn Hindi</a>.</p>')
-    j = jsonld("CollectionPage", title, meta["outcomes"], canon)
-    return shell(depth, title, meta["outcomes"], canon, meta["h1"], lede, "\n".join(body), j), base
+    description = meta.get('description', meta['outcomes'])
+    j = jsonld("CollectionPage", title, description, canon)
+    html = shell(depth, title, description, canon, meta["h1"], lede, "\n".join(body), j)
+    if level == 'beginner':
+        from lib.beginner_critical import apply as apply_beginner_critical
+        html = html.replace('</head>', '<link rel="stylesheet" href="/css/hindi-beginner.css">\n</head>', 1)
+        html = apply_beginner_critical(html)
+    return html, base
 
 def render_hub():
     base = "learn/hindi"
