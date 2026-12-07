@@ -37,6 +37,9 @@ h3 { font-size: clamp(1.25rem, 2.15vw, 1.52rem); line-height: 1.11; }
 .button:disabled { opacity: .6; cursor: default; }
 :focus-visible { outline: 3px solid #a95e2d; outline-offset: 3px; }
 #catalogue { margin-block: 44px 68px; scroll-margin-top: 22px; }
+.currency-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 18px; }
+.currency-bar select { width: auto; max-width: 100%; margin: 0; }
+.currency-bar p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .85rem; }
 .free-book { margin-top: 36px; scroll-margin-top: 22px; }
 .free-book .button { flex-shrink: 0; }
 .free-book .bundle-meta { max-width: 68ch; }
@@ -51,6 +54,9 @@ h3 { font-size: clamp(1.25rem, 2.15vw, 1.52rem); line-height: 1.11; }
 .book-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; }
 .book-card { min-width: 0; border-radius: 13px; border: 1px solid var(--line); background: var(--white); overflow: hidden; display: flex; flex-direction: column; }
 .book-art { display: grid; place-items: center; padding: 22px 12px; background: #f2e9d7; }
+.book-art, .book-title-button { border: 0; cursor: pointer; }
+.book-art:focus-visible { outline-offset: -4px; }
+.book-title-button { background: none; color: inherit; font: inherit; text-align: left; padding: 0; text-decoration: underline; text-underline-offset: .16em; }
 .book-card:nth-child(3n+2) .book-art { background: #e9eee5; }
 .book-card:nth-child(3n+3) .book-art { background: #f4e6dd; }
 .book-art img { width: auto; height: 165px; border-radius: 3px 6px 6px 3px; box-shadow: 0 7px 15px #382d2a24; }
@@ -70,6 +76,13 @@ input, select { display: block; margin-top: 5px; padding: 10px; width: 100%; min
 .purchase-policy { margin: 0; color: var(--muted); font-size: .85rem; }
 #checkout-status { margin: 0; color: #843725; font-size: .88rem; }
 #checkout-status:empty { display: none; }
+#book-details { width: min(550px, calc(100% - 30px)); }
+#book-details-title { padding-right: 35px; }
+#book-details-age { margin-top: 8px; }
+#book-details-description { line-height: 1.55; }
+#payment-link-request { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 18px; margin-top: 16px; }
+#payment-link-status { font-weight: 650; }
+#payment-link-status:empty { display: none; }
 @media (max-width: 780px) {
   .shop-hero { min-height: 0; grid-template-columns: 1fr 1fr; padding-block: 36px; gap: 10px; }
   .hero-books { min-height: 240px; }

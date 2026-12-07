@@ -18,11 +18,11 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/style.min.css">
-  <link rel="stylesheet" href="./shop.css?v=free-1">
+  <link rel="stylesheet" href="./shop.css?v=book-details-1">
   <script defer src="../js/site-config.js"></script>
   <script defer src="../js/intake.js"></script>
-  <script defer src="./shop.js?v=free-1"></script>
-  <script defer src="./requests.js?v=free-1"></script>
+  <script defer src="./shop.js?v=book-details-1"></script>
+  <script defer src="./requests.js?v=book-details-1"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
@@ -90,13 +90,20 @@
     <section id="catalogue" aria-labelledby="catalogue-heading">
       <div class="section-header">
         <h2 id="catalogue-heading">Shop Hindi PDFs</h2>
-        <p>Prices in USD. The 10-book bundle includes the free photo book above. Paid download links arrive by email.</p>
+        <p>The 10-book bundle includes the free photo book above. Choose a book to see what’s inside and request a payment link.</p>
+      </div>
+      <div class="currency-bar">
+        <label for="display-currency">Display currency</label>
+        <select id="display-currency" aria-describedby="currency-status">
+          <option value="USD">USD · US Dollar</option>
+        </select>
+        <p id="currency-status" role="status">Base prices are in USD. Other currencies are estimates. Your payment link shows the amount and currency to pay.</p>
       </div>
       <p id="catalogue-status" role="status">Loading books…</p>
       <button class="button" type="button" id="retry-catalogue" hidden>Reload books</button>
       <div id="bundle"></div>
       <div id="books" class="book-grid"></div>
-      <noscript><p>Enable JavaScript to see current prices and buy PDFs.</p></noscript>
+      <noscript><p>Enable JavaScript to see book details and request a payment link.</p></noscript>
     </section>
     <section id="book-requests" class="book-requests" aria-labelledby="book-request-heading">
       <div class="section-header">
@@ -151,6 +158,30 @@
     </section>
     <p class="shop-policies"><a href="/contact/">Order support</a><a href="/terms/#pdf-refunds">PDF refund policy</a></p>
   </main>
+  <dialog id="book-details" aria-labelledby="book-details-title">
+    <div class="dialog-inner">
+      <button id="close-book-details" class="close" type="button" aria-label="Close book details">×</button>
+      <h2 id="book-details-title"></h2>
+      <p id="book-details-age" class="detail"></p>
+      <p id="book-details-description"></p>
+      <p id="book-details-price" class="price"></p>
+      <a id="book-details-preview" class="contents-preview" target="_blank" rel="noopener">View watermarked contents</a>
+      <ul id="book-details-included" hidden></ul>
+      <form id="payment-link-request" method="post" aria-labelledby="payment-link-heading">
+        <h3 id="payment-link-heading">Request a payment link</h3>
+        <p class="request-note">After checking your request, EkGuru will email you the payment link. The PDF is sent after payment is confirmed.</p>
+        <label>Your name<input name="name" autocomplete="name" maxlength="80" required></label>
+        <label>Email for your payment link<input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+        <label>Phone with country code<input name="phone" type="tel" autocomplete="tel" maxlength="25" placeholder="+91 98765 43210" required></label>
+        <label class="request-consent"><input type="checkbox" name="consent" required> EkGuru may email me about this order.</label>
+        <div hidden><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <button class="button" type="submit" disabled>Request payment link</button>
+        <p class="request-note"><a href="/privacy/">Privacy policy</a></p>
+      </form>
+      <p id="payment-link-status" role="status" aria-live="polite" tabindex="-1"></p>
+      <button class="button" id="pay-book-now" type="button" hidden>Pay now</button>
+    </div>
+  </dialog>
   <dialog id="checkout" aria-labelledby="checkout-heading">
     <div class="dialog-inner">
       <button id="close-checkout" class="close" type="button" aria-label="Close checkout">×</button>

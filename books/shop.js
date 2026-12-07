@@ -8,11 +8,41 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 const priceText = cents => money.format(cents / 100);
 const byId = id => document.getElementById(id);
 const dialog = byId('checkout');
+const detailsDialog = byId('book-details');
+const displayCurrency = byId('display-currency');
+const rates = new Map([['USD', 1]]);
+const descriptions = {
+  '02': 'Build everyday Hindi vocabulary with photographs, Roman pronunciation and English meanings.',
+  '03': 'Practise simple greetings, questions and everyday phrases in Hindi.',
+  '04': 'Explore familiar actions and opposite words through pictures and short prompts.',
+  '05': 'Read short Hindi stories and rhymes aloud, with pronunciation and meaning to help you.',
+  '06': 'Explore Hindi vowel sounds through pictures and simple activities.',
+  '07': 'Get ready to write with strokes, patterns and introductory vowel practice.',
+  '08': 'Explore Hindi consonants and practise putting sounds together to read simple words.',
+  '09': 'Practise vowel signs and the barakhadi combinations used in Hindi reading.',
+  '10': 'Practise reading with half letters, joined consonants and short passages.',
+  bundle: 'Get the complete collection of 10 printable Hindi PDFs, including the free photo book.',
+};
+// Keep requestable details available if the live pricing sheet is temporarily unreachable.
+const printables = [
+  ['bundle', 'Complete Hindi PDF Bundle', '10 PDF books', 10],
+  ['02', 'My First Hindi Words', '12–24 months', 1],
+  ['03', 'My First Hindi Conversations', '18–36 months', 1],
+  ['04', 'My First Hindi Actions and Opposites', '24–36 months', 1],
+  ['05', 'My First Hindi Stories and Rhymes', '12–36 months', 1],
+  ['06', 'Hindi Sound Play: Swar', 'Vowel sounds', 1],
+  ['07', 'Pre-Writing and Swar Companion', 'Pre-writing', 1],
+  ['08', 'Hindi Vyanjan and First Decoding', 'First reading skills', 1],
+  ['09', 'Hindi Matras and Barakhadi', 'Vowel signs and combinations', 1],
+  ['10', 'Hindi Advanced Reading', 'Early reading practice', 1],
+].map(([id, title, age, bookCount]) => ({id, title, age, bookCount}));
 const form = byId('payment-form');
 const submit = form.querySelector('[type="submit"]');
 const gatewayField = form.elements.namedItem('gateway');
 const phoneField = form.elements.namedItem('phone');
 let selected;
+let detailProduct;
+let catalogue = [];
 let methods = [];
 let activeOrder = new URLSearchParams(location.search).get('order');
 
@@ -22,6 +52,56 @@ function element(tag, text, className) {
   if (className) node.className = className;
   return node;
 }
+
+function displayPrice(cents) {
+  const code = displayCurrency.value || 'USD';
+  if (code === 'USD' || !rates.has(code)) return priceText(cents) + ' USD';
+  const amount = new Intl.NumberFormat(undefined, { style: 'currency', currency: code, currencyDisplay: 'code' });
+  return '≈ ' + amount.format(cents / 100 * rates.get(code));
+}
+
+function renderPrice(node, {amountMinor, baseMinor}) {
+  if (!Number.isSafeInteger(amountMinor)) {
+    delete node.dataset.amountMinor;
+    delete node.dataset.baseMinor;
+    node.textContent = 'Price confirmed by email';
+    return;
+  }
+  node.dataset.amountMinor = amountMinor;
+  node.dataset.baseMinor = baseMinor;
+  node.replaceChildren();
+  if (baseMinor > amountMinor) node.append(element('del', displayPrice(baseMinor)));
+  node.append(document.createTextNode(displayPrice(amountMinor)));
+}
+
+async function loadCurrencies() {
+  const note = byId('currency-status');
+  try {
+    const response = await fetch('https://api.frankfurter.dev/v2/rates?base=USD', {
+      signal: AbortSignal.timeout(5500), credentials: 'omit', referrerPolicy: 'no-referrer',
+    });
+    if (!response.ok) throw new Error('rates_unavailable');
+    const quotes = await response.json();
+    const supported = new Set(Intl.supportedValuesOf?.('currency') || []);
+    for (const {base, quote, rate} of quotes) {
+      if (base === 'USD' && /^[A-Z]{3}$/.test(quote) && quote !== 'USD'
+          && (!supported.size || supported.has(quote)) && Number.isFinite(rate) && rate > 0) rates.set(quote, rate);
+    }
+    if (rates.size < 2) throw new Error('rates_unavailable');
+    const labels = new Intl.DisplayNames(undefined, {type: 'currency'});
+    for (const currency of [...rates.keys()].filter(code => code !== 'USD').sort()) {
+      displayCurrency.add(new Option(currency + ' · ' + labels.of(currency), currency));
+    }
+  } catch {
+    note.textContent = 'Currency conversion is temporarily unavailable. Showing USD base prices. Your payment link confirms the final amount and currency.';
+  }
+}
+
+displayCurrency.addEventListener('change', () => {
+  for (const node of document.querySelectorAll('#catalogue .price[data-amount-minor], #book-details-price[data-amount-minor]')) {
+    renderPrice(node, { amountMinor: Number(node.dataset.amountMinor), baseMinor: Number(node.dataset.baseMinor) });
+  }
+});
 
 async function request(path, options) {
   const response = await fetch(api + path, { ...options, signal: AbortSignal.timeout(20000) });
@@ -39,25 +119,56 @@ function openCheckout(product) {
   dialog.showModal();
 }
 
+function openBookDetails(product) {
+  detailProduct = product;
+  byId('book-details-title').textContent = product.title;
+  byId('book-details-age').textContent = product.age;
+  byId('book-details-description').textContent = descriptions[product.id] || 'Printable Hindi learning PDF.';
+  renderPrice(byId('book-details-price'), product);
+  const bundle = product.id === 'bundle';
+  const preview = byId('book-details-preview');
+  preview.hidden = bundle;
+  if (!bundle) preview.href = './previews/' + product.id + '.jpg';
+  else preview.removeAttribute('href');
+  const included = byId('book-details-included');
+  const listedBooks = catalogue.filter(item => item.id !== 'bundle' && item.id !== '01');
+  included.hidden = !bundle || listedBooks.length + 1 !== product.bookCount;
+  included.replaceChildren(...(!included.hidden
+    ? [element('li', 'My First Hindi Photo Book (also free)'), ...listedBooks
+        .map(item => element('li', item.title))]
+    : []));
+  byId('pay-book-now').hidden = !methods.length;
+  document.dispatchEvent(new CustomEvent('ekguru:payment-link-selection', {
+    detail: {id: product.id, title: product.title, amountMinor: product.amountMinor, displayCurrency: displayCurrency.value},
+  }));
+  detailsDialog.showModal();
+}
+
 function productCard(product) {
   const bundle = product.id === 'bundle';
   const card = element('article', null, bundle ? 'bundle' : 'book-card');
   const description = element('div', null, bundle ? 'bundle-meta' : 'book-meta');
   const price = element('span', null, 'price');
-  if (product.baseMinor > product.amountMinor) price.append(element('del', priceText(product.baseMinor)));
-  price.append(document.createTextNode(priceText(product.amountMinor)));
-  const action = element('button', bundle ? 'Buy bundle' : 'Buy PDF', 'button');
+  renderPrice(price, product);
+  const action = element('button', bundle ? 'Bundle details' : 'Book details', 'button');
   action.type = 'button';
-  action.disabled = !methods.length;
-  action.setAttribute('aria-label', action.textContent + ' · ' + product.title + ' · ' + priceText(product.amountMinor) + ' USD');
-  action.addEventListener('click', () => openCheckout(product));
+  action.setAttribute('aria-label', action.textContent + ' · ' + product.title);
+  action.addEventListener('click', () => openBookDetails(product));
   const purchase = element('div', null, 'purchase');
   purchase.append(price, action);
-  description.append(element('h3', product.title), element('p', product.age, 'detail'));
+  const heading = element('h3');
+  const title = element('button', product.title, 'book-title-button');
+  title.type = 'button';
+  title.addEventListener('click', () => openBookDetails(product));
+  heading.append(title);
+  description.append(heading, element('p', product.age, 'detail'));
   if (bundle) {
     card.append(description, purchase);
   } else {
-    const art = element('div', null, 'book-art');
+    const art = element('button', null, 'book-art');
+    art.type = 'button';
+    art.setAttribute('aria-label', 'Open ' + product.title);
+    art.addEventListener('click', () => openBookDetails(product));
     const image = element('img');
     image.src = './covers/' + product.id + '.jpg';
     image.width = 438;
@@ -76,6 +187,14 @@ function productCard(product) {
   return card;
 }
 
+function renderCatalogue(products) {
+  catalogue = products;
+  document.dispatchEvent(new CustomEvent('ekguru:book-catalogue', { detail: products }));
+  const bundle = products.find(product => product.id === 'bundle');
+  byId('bundle').replaceChildren(...(bundle ? [productCard(bundle)] : []));
+  byId('books').replaceChildren(...products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01').map(productCard));
+}
+
 async function loadCatalogue() {
   const message = byId('catalogue-status');
   message.textContent = 'Loading books…';
@@ -83,16 +202,12 @@ async function loadCatalogue() {
   try {
     const { products, gateways } = await request('/catalog');
     methods = gateways.filter(gateway => Object.hasOwn(names, gateway));
-    document.dispatchEvent(new CustomEvent('ekguru:book-catalogue', { detail: products }));
-    const bundle = products.find(product => product.id === 'bundle');
-    byId('bundle').replaceChildren(...(bundle ? [productCard(bundle)] : []));
-    byId('books').replaceChildren(...products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01').map(productCard));
-    message.textContent = products.length ? (methods.length ? '' : 'Checkout is currently closed.') : 'There are no books available right now.';
+    renderCatalogue(products);
+    message.textContent = products.length ? '' : 'There are no books available right now.';
   } catch {
     methods = [];
-    byId('bundle').replaceChildren();
-    byId('books').replaceChildren();
-    message.textContent = 'Book prices are temporarily unavailable.';
+    renderCatalogue(printables);
+    message.textContent = 'Live prices are temporarily unavailable. You can still request a book and confirm the price by email.';
     byId('retry-catalogue').hidden = false;
   }
 }
@@ -218,7 +333,19 @@ form.addEventListener('submit', async event => {
 gatewayField.addEventListener('change', showPhone);
 byId('close-checkout').addEventListener('click', () => { if (!submit.disabled) dialog.close(); });
 dialog.addEventListener('cancel', event => { if (submit.disabled) event.preventDefault(); });
+byId('close-book-details').addEventListener('click', () => {
+  if (!byId('payment-link-request').hasAttribute('aria-busy')) detailsDialog.close();
+});
+detailsDialog.addEventListener('cancel', event => {
+  if (byId('payment-link-request').hasAttribute('aria-busy')) event.preventDefault();
+});
+byId('pay-book-now').addEventListener('click', () => {
+  if (!detailProduct || !methods.length || byId('payment-link-request').hasAttribute('aria-busy')) return;
+  detailsDialog.close();
+  openCheckout(detailProduct);
+});
 byId('retry-catalogue').addEventListener('click', loadCatalogue);
 byId('check-payment').addEventListener('click', () => void showReceipt(3));
 void loadCatalogue();
+void loadCurrencies();
 if (/^[a-f0-9-]{36}$/.test(activeOrder || '')) void showReceipt(5);

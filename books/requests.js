@@ -78,3 +78,73 @@
     }
   });
 })();
+
+(() => {
+  const form = document.getElementById('payment-link-request');
+  const status = document.getElementById('payment-link-status');
+  const submit = form.querySelector('[type="submit"]');
+  const phoneField = form.elements.namedItem('phone');
+  let selection;
+
+  document.addEventListener('ekguru:payment-link-selection', event => {
+    selection = event.detail;
+    form.reset();
+    form.hidden = false;
+    submit.disabled = false;
+    status.textContent = '';
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!selection || submit.disabled) return;
+    if (!window.EkGuruIntake?.ready()) {
+      status.textContent = 'Payment link requests are temporarily unavailable. Please try again later.';
+      return;
+    }
+
+    const phone = phoneField.value.replace(/[\s()-]/g, '');
+    if (!/^\+[1-9]\d{6,14}$/.test(phone)) {
+      status.textContent = 'Enter a phone number with a country code, such as +91 for India.';
+      phoneField.focus();
+      return;
+    }
+    const fields = new FormData(form);
+    const message = [
+      'Request type: Payment link',
+      'Product ID: ' + selection.id,
+      'Book or bundle: ' + selection.title,
+      'Phone: ' + phone,
+      Number.isSafeInteger(selection.amountMinor)
+        ? 'Catalogue price: USD ' + (selection.amountMinor / 100).toFixed(2)
+        : 'Catalogue price: unavailable at time of request',
+      'Display currency selected: ' + selection.displayCurrency,
+    ].join('\n');
+
+    submit.disabled = true;
+    form.setAttribute('aria-busy', 'true');
+    status.textContent = 'Saving your payment link request…';
+    try {
+      const saved = await window.EkGuruIntake.submit('contact', {
+        name: String(fields.get('name')).trim(),
+        email: String(fields.get('email')).trim(),
+        subject: selection.title,
+        topic: 'Hindi PDF interest',
+        message,
+        page: 'https://ekguru.shop/books/',
+      }, fields.get('consent') === 'on', fields.get('website'));
+      if (!saved.ok) {
+        status.textContent = saved.error || 'Your request could not be saved. Please try again.';
+        return;
+      }
+      form.reset();
+      form.hidden = true;
+      status.textContent = 'Request received. EkGuru will email your payment link after confirming your order. Your reference is ' + saved.reference + '.';
+      status.focus();
+    } catch {
+      status.textContent = 'Your request could not be sent. Please try again.';
+    } finally {
+      form.removeAttribute('aria-busy');
+      submit.disabled = form.hidden;
+    }
+  });
+})();
