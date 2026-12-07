@@ -428,6 +428,12 @@ def sample_sheet(path, html):
         % (i + 1, wrap_script_runs(esc(q.get("a", "")), page_lang_code(path, html)),
            " — " + wrap_script_runs(esc(q.get("explain", "")), page_lang_code(path, html)) if q.get("explain") else "")
         for i, q in enumerate(picked))
+    # Question prose is English; the Devanagari runs are tagged individually.
+    if slug == 'hindi':
+        wrapped_lines, wrapped_answers = lines, answers
+    else:
+        wrapped_lines = _lang_wrap(_learning_code(html, slug), lines)
+        wrapped_answers = _lang_wrap(_learning_code(html, slug), answers)
     sheet = (
         '\n' + SAMPLE_MARK + '\n'
         '<div id="w-sheet"><div class="ws-page" style="background:#fff;border:1px solid var(--line);'
@@ -438,7 +444,7 @@ def sample_sheet(path, html):
         '%s<h3 style="margin:18px 0 6px">Answers</h3>%s'
         '<p class="muted" style="margin-top:12px;font-size:.78rem">From the EkGuru %s quiz bank — '
         'free to print and share.</p></div></div>' % (esc(name or "EkGuru"), esc(name or "EkGuru"),
-                                                      _lang_wrap(_learning_code(html, slug), lines), _lang_wrap(_learning_code(html, slug), answers), esc(name or "EkGuru")))
+                                                      wrapped_lines, wrapped_answers, esc(name or "EkGuru")))
     return html[:m.end()] + sheet + html[m.end():]
 
 
@@ -502,13 +508,26 @@ def mark(path, html):
         # … then put it on the tag this page's kind prints
         out = out[:m.end() - 1] + " data-print-target" + out[m.end() - 1:]
 
-    # Keep one baked sample. A rollback briefly enabled both injectors.
-    out = re.sub(re.escape(STATIC_MARK) + r".*?(?=" + re.escape(SAMPLE_MARK) + r")",
-                 "", out, count=1, flags=re.S)
-    out = static_sheet(path, out)
-    out = sample_sheet(path, out)
-    if SAMPLE_MARK in out and STATIC_MARK not in out:
-        out = out.replace(SAMPLE_MARK, STATIC_MARK + "\n" + SAMPLE_MARK, 1)
+    # The Hindi worksheet uses one baked sample, not two duplicate #w-sheet
+    # IDs. The two historical injectors can otherwise each add a sheet.
+    if path.replace(os.sep, '/').endswith('/learn/hindi/practice/worksheets/index.html'):
+        # Regenerate this page's single sample from the canonical bank, so
+        # edits to questions/answers cannot leave old text in the no-JS view.
+        out, count = re.subn(r'(<div id="ws-app"[^>]*>).*?\s*(?=<h2>How the Hindi worksheet is built)',
+                             lambda m: m.group(1) + '</div>\n  ', out, count=1, flags=re.S)
+        if count != 1:
+            raise ValueError('Hindi worksheet sample boundaries missing')
+        out = sample_sheet(path, out)
+        if SAMPLE_MARK in out:
+            out = out.replace(SAMPLE_MARK, STATIC_MARK + "\n" + SAMPLE_MARK, 1)
+    else:
+        # Preserve existing language sheets pending their own content audit.
+        out = re.sub(re.escape(STATIC_MARK) + r".*?(?=" + re.escape(SAMPLE_MARK) + r")",
+                     "", out, count=1, flags=re.S)
+        out = static_sheet(path, out)
+        out = sample_sheet(path, out)
+        if SAMPLE_MARK in out and STATIC_MARK not in out:
+            out = out.replace(SAMPLE_MARK, STATIC_MARK + "\n" + SAMPLE_MARK, 1)
     out = repair_sheet_langs(path, out)
     out = insert_script(out, path)
     out = mark_chain(out, target)

@@ -562,7 +562,11 @@
             " day" + (dayCount === 1 ? "" : "s") +
             (streak > 1 ? ' · <b class="sb-streak">🔥 ' + streak + "-day streak</b>" : "");
         }
-        var mAnchor = w3.querySelector ? (w3.querySelector(".sb-hint") || w3.querySelector("h1")) : null;
+        // The worksheet hub has a long static activity pack above the quiz.
+        // Keep progress beside its builder rather than inserting a late block
+        // above the page's byline and moving the entire first screen.
+        var isHindiWorksheets = /^\/learn\/hindi\/practice\/worksheets\/(?:index\.html)?$/.test(location.pathname);
+        var mAnchor = w3.querySelector ? ((isHindiWorksheets && w3.querySelector("#worksheet-builder")) || w3.querySelector(".sb-hint") || w3.querySelector("h1")) : null;
         if (mAnchor && mAnchor.parentNode) {
           mAnchor.parentNode.insertBefore(mdiv, mAnchor.nextSibling);
         } else if (w3.firstChild) {

@@ -215,6 +215,7 @@ def main():
             run("Sushila profile first-paint regression", ["python3", "tests/regression/test-sushila-first-paint.py"])
             run("Swar lesson critical CSS, reader and noindex regression", ["python3", "tests/regression/test-swar-first-paint.py"])
             run("Kids Hindi discovery, teaching notes and first-paint regression", ["python3", "tests/regression/test-kids-hindi-discovery.py"])
+            run("Hindi teaching resources and original worksheet integrity", ["python3", "tests/regression/test-hindi-teaching-resources.py"])
             run("the learn index --check (/learn/ lists every language)", ["python3", "tools/build-learn-index.py", "--check"])
             run("Learn index critical CSS and schema ordering regression", ["python3", "tests/regression/test-learn-index-first-paint.py"])
             run("language publication quarantine --check", ["python3", "tools/quarantine-language-surfaces.py", "--check"])
@@ -335,6 +336,7 @@ def main():
     run("language publication quarantine", ["python3", "tools/quarantine-language-surfaces.py"])
     run("courses by country (published + sourced)", ["python3", "tools/build-course-countries.py"])
     run("Hindi learning pages (learn/hindi/**)", ["python3", "tools/build-hindi-pages.py"])
+    run("Hindi teacher guide and original worksheet print view", ["python3", "tools/build-hindi-resources.py"])
     run("the one Hindi hub (/learn/hindi/ — every Hindi page from one door)", ["python3", "tools/build-hindi-hub.py"])
     run("the learn index (/learn/ — every language from one page)", ["python3", "tools/build-learn-index.py"])
     run("country visuals (one plate per country, on both country page sets)",

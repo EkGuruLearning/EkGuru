@@ -94,7 +94,9 @@ const pages = [];
 })(".");
 
 const marked = pages.filter((p) => /<body[^>]*data-print="sheet"/.test(read(p)));
-const worksheets = pages.filter((p) => p.includes("/practice/worksheets/"));
+// The separate Hindi activity-pack print view has its own print CSS and is
+// not a quiz-builder sheet; only the worksheet hub uses the sheet engine.
+const worksheets = pages.filter((p) => /\/practice\/worksheets\/index\.html$/.test(p));
 /* The guides carry their own Print button. materials/index.html is the hub
    that lists them — a listing is not a sheet, and must not be marked. */
 const materials = pages.filter((p) => p.startsWith("materials/"));

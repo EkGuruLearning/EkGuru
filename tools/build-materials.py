@@ -298,7 +298,7 @@ def build_hub(mats):
         items = by_cat.get(slug, [])
         body.append('<h2 id="%s">%s</h2>' % (slug, label))
         if slug == 'beginner':
-            body.append('<p>Teaching young children? <a href="/books/#free-hindi-book">Download our free printable Hindi picture book</a> for babies and browse more Hindi PDF books for kids.</p>')
+            body.append('<p>Teaching young children? <a href="/books/#free-hindi-book">Download our free printable Hindi picture book</a> for babies and browse more Hindi PDF books for kids. For teachers, use the <a href="/materials/hindi-teaching-resources/">Hindi lesson plan, checklist and homework</a>.</p>')
         if items:
             body.append('<div class="rel-list" style="list-style:none;padding:0;margin:0">')
             for m in items:

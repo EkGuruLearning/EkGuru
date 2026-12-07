@@ -1,0 +1,34 @@
+/* Standalone resource pages and the shared activity cards on the worksheet hub. */
+body:has(.eg-resource) { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg, #fff); color: var(--ink, #171a2a); }
+.eg-resource { max-width: 760px; margin: 0 auto; padding: 28px 20px 70px; line-height: 1.65; }
+.eg-resource a, .eg-resource-header a, .eg-resource-footer a { color: var(--brand, #4f32d9); text-decoration: underline; text-underline-offset: .14em; }
+.eg-resource :focus-visible, .eg-resource-header :focus-visible, .eg-skip:focus-visible { outline: 3px solid #b45309; outline-offset: 3px; }
+.eg-skip { position: absolute; left: -10000px; }
+.eg-skip:focus { position: static; display: inline-block; padding: 12px; background: #fff; color: #171a2a; }
+.eg-resource details summary { cursor: pointer; min-height: 44px; font-weight: 700; }
+.eg-resource h1 { line-height: 1.15; }
+.eg-resource h2 { margin-top: 2rem; }
+.eg-resource nav { margin: 1rem 0; }
+.eg-resource a, .eg-worksheet-activities a { overflow-wrap: anywhere; }
+.eg-resource-header, .eg-resource-footer { padding: 16px 20px; border-bottom: 1px solid var(--line, #ccc); }
+.eg-resource-header nav { display:flex; flex-wrap:wrap; gap: 12px 24px; }
+.eg-resource-header a { min-height:44px; display:inline-flex; align-items:center; }
+.eg-practice-sheet { margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--line, #aaa); border-radius: 10px; }
+.eg-practice-sheet li { margin: .75rem 0; }
+.eg-answer-key { margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--line, #aaa); border-radius: 10px; }
+.eg-answer-key summary { cursor: pointer; min-height: 44px; font-weight: 700; }
+/* Reserve room for the voice-availability notice when scripts are enabled;
+   without it the late device-voice check moves the first screen. */
+html.eg-js body:has(#original-worksheets) .eg-voice-note { min-height: 3.5em; }
+.eg-resource table { border-collapse: collapse; width: 100%; }
+.eg-resource th, .eg-resource td { padding: .6rem; border: 1px solid var(--line, #888); text-align: left; vertical-align: top; }
+@media print {
+  @page { size: auto; margin: 15mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  .eg-resource-header, .eg-resource-footer, .eg-screen-only, .eg-appearance, .eg-skip { display: none !important; }
+  .eg-resource { max-width: none; padding: 0; color: #000 !important; }
+  .eg-practice-sheet { break-inside: avoid; border-color: #555; }
+  .eg-practice-sheet li { margin: 1.15rem 0; }
+  .eg-answer-key { break-before: page; border: 0; padding: 0; }
+  .eg-resource a { color: #000; }
+}
