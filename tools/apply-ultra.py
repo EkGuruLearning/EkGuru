@@ -79,7 +79,11 @@ def head_block(raw, rel, code):
     voice = rel in {'index.html', 'contact/index.html', 'tutor/sushila-g/index.html', 'find-tutors.html'} or any(m in raw for m in ('storybook.js', 'hindi-audio.js', 'data-voice-text', 'data-sb-say', 'data-say=', 'course-player.js', 'practice-engine.js', 'data-eg-speaking'))
     learning = bool(re.match(r'^(?:index\.html|(?:learn|languages|courses|start|daily-hindi|toolbox|hindi)/)', rel)) or 'hindi-srs.js' in raw
     scripts = ['<script>' + INIT + '</script>']
-    if learning and 'hindi-srs.js' in raw: scripts.append('<script src="/js/global-srs.js"></script>')  # the compat deck needs it before the page's own scripts
+    if learning and 'hindi-srs.js' in raw:
+        # This guide loads its compat deck with defer too; ordered deferred
+        # scripts preserve migration semantics without blocking its first paint.
+        deferred = ' defer' if rel == 'learn/hindi-alphabet-for-beginners/index.html' else ''
+        scripts.append(f'<script src="/js/global-srs.js"{deferred}></script>')
     for name, wanted in (('voice-languages.js', voice), ('voice.js', voice), ('speech-ui.js', 'data-eg-speaking' in raw), ('ui-motion.js', True),
                          ('global-srs.js', learning and 'hindi-srs.js' not in raw), ('retention.js', learning)):
         if wanted: scripts.append(f'<script src="/js/{name}" defer></script>')

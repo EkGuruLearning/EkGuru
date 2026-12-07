@@ -600,7 +600,7 @@ def transform(html, path, countries, by_country, report=None):
     def style(m):
         # Generated first-paint CSS mirrors the shared bundle; it is managed
         # by its own builder and must remain byte-for-byte intact.
-        if re.match(r'<style\s+id="(?:(?:hindi|materials)-hub|contact|sushila-profile|swar(?:-storybook)?|worksheets(?:-storybook)?|beginner(?:-storybook)?|learn-index|kids-question|preply-question)-critical"\s*>', m.group(1)):
+        if re.match(r'<style\s+id="(?:(?:hindi|materials)-hub|contact|sushila-profile|swar(?:-storybook)?|worksheets(?:-storybook)?|beginner(?:-storybook)?|alphabet(?:-storybook)?|learn-index|kids-question|preply-question)-critical"\s*>', m.group(1)):
             return m.group(0)
         kept, dropped = strip_block(m.group(2), family, report,
                                     ("%s  " % path) if report is not None else "")

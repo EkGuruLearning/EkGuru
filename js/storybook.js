@@ -516,7 +516,9 @@
               we.replace(/"/g, "&quot;") + '">🔊 ' + we.replace(/</g, "&lt;") + "</button>";
           }
           keys.innerHTML = kh;
-          var kAnchor = wrap2.querySelector(".sb-toc") ||
+          // An authored anchor can keep the generated strip beside an
+          // exercise rather than shifting the first screen after load.
+          var kAnchor = wrap2.querySelector("[data-eg-keys-anchor]") || wrap2.querySelector(".sb-toc") ||
             wrap2.querySelector(".sb-hint") || wrap2.querySelector("h1");
           if (kAnchor && kAnchor.parentNode) {
             kAnchor.parentNode.insertBefore(keys, kAnchor.nextSibling);
