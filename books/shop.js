@@ -10,6 +10,8 @@ const byId = id => document.getElementById(id);
 const dialog = byId('checkout');
 const detailsDialog = byId('book-details');
 const displayCurrency = byId('display-currency');
+const requestButton = byId('open-payment-request');
+const productPicker = byId('payment-link-product');
 const rates = new Map([['USD', 1]]);
 const descriptions = {
   '02': 'Build everyday Hindi vocabulary with photographs, Roman pronunciation and English meanings.',
@@ -44,7 +46,9 @@ let selected;
 let detailProduct;
 let catalogue = [];
 let methods = [];
-let activeOrder = new URLSearchParams(location.search).get('order');
+const pageParams = new URLSearchParams(location.search);
+let openRequestOnLoad = pageParams.get('request') === 'payment';
+let activeOrder = pageParams.get('order');
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -119,9 +123,15 @@ function openCheckout(product) {
   dialog.showModal();
 }
 
-function openBookDetails(product) {
+function renderBookDetails(product, resetForm = false) {
   detailProduct = product;
-  byId('book-details-title').textContent = product.title;
+  byId('book-details-title').textContent = product?.title || 'Request a payment link';
+  byId('book-details-product').hidden = !product;
+  byId('pay-book-now').hidden = !product || !methods.length;
+  document.dispatchEvent(new CustomEvent('ekguru:payment-link-selection', {
+    detail: { product, resetForm },
+  }));
+  if (!product) return;
   byId('book-details-age').textContent = product.age;
   byId('book-details-description').textContent = descriptions[product.id] || 'Printable Hindi learning PDF.';
   renderPrice(byId('book-details-price'), product);
@@ -137,11 +147,16 @@ function openBookDetails(product) {
     ? [element('li', 'My First Hindi Photo Book (also free)'), ...listedBooks
         .map(item => element('li', item.title))]
     : []));
-  byId('pay-book-now').hidden = !methods.length;
-  document.dispatchEvent(new CustomEvent('ekguru:payment-link-selection', {
-    detail: {id: product.id, title: product.title, amountMinor: product.amountMinor, displayCurrency: displayCurrency.value},
-  }));
+}
+
+function openBookDetails(product) {
+  const chooseProduct = !product;
+  byId('payment-link-book-picker').hidden = !chooseProduct;
+  byId(chooseProduct ? 'book-details-currency' : 'catalogue-currency').append(byId('currency-options'));
+  if (chooseProduct) productPicker.value = '';
+  renderBookDetails(product, true);
   detailsDialog.showModal();
+  if (chooseProduct) productPicker.focus();
 }
 
 function productCard(product) {
@@ -191,8 +206,17 @@ function renderCatalogue(products) {
   catalogue = products;
   document.dispatchEvent(new CustomEvent('ekguru:book-catalogue', { detail: products }));
   const bundle = products.find(product => product.id === 'bundle');
+  const books = products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01');
+  const requestable = bundle ? [...books, bundle] : books;
+  productPicker.replaceChildren(new Option('Choose a book or bundle', ''),
+    ...requestable.map(product => new Option(product.title, product.id)));
+  requestButton.hidden = !requestable.length;
   byId('bundle').replaceChildren(...(bundle ? [productCard(bundle)] : []));
-  byId('books').replaceChildren(...products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01').map(productCard));
+  byId('books').replaceChildren(...books.map(productCard));
+  if (openRequestOnLoad && requestable.length) {
+    openRequestOnLoad = false;
+    openBookDetails();
+  }
 }
 
 async function loadCatalogue() {
@@ -333,11 +357,18 @@ form.addEventListener('submit', async event => {
 gatewayField.addEventListener('change', showPhone);
 byId('close-checkout').addEventListener('click', () => { if (!submit.disabled) dialog.close(); });
 dialog.addEventListener('cancel', event => { if (submit.disabled) event.preventDefault(); });
+requestButton.addEventListener('click', () => openBookDetails());
+productPicker.addEventListener('change', () => {
+  renderBookDetails(catalogue.find(product => product.id === productPicker.value));
+});
 byId('close-book-details').addEventListener('click', () => {
   if (!byId('payment-link-request').hasAttribute('aria-busy')) detailsDialog.close();
 });
 detailsDialog.addEventListener('cancel', event => {
   if (byId('payment-link-request').hasAttribute('aria-busy')) event.preventDefault();
+});
+detailsDialog.addEventListener('close', () => {
+  if (!detailsDialog.open) byId('catalogue-currency').append(byId('currency-options'));
 });
 byId('pay-book-now').addEventListener('click', () => {
   if (!detailProduct || !methods.length || byId('payment-link-request').hasAttribute('aria-busy')) return;

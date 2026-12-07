@@ -11,8 +11,8 @@ const products = [
 ];
 const turn = () => new Promise(resolve => setImmediate(resolve));
 
-async function page({catalogueAvailable = true, ratesAvailable = true} = {}) {
-  const dom = new JSDOM(load('index.html'), {url: 'https://ekguru.shop/books/', runScripts: 'outside-only'});
+async function page({catalogueAvailable = true, ratesAvailable = true, query = ''} = {}) {
+  const dom = new JSDOM(load('index.html'), {url: 'https://ekguru.shop/books/' + query, runScripts: 'outside-only'});
   const {window} = dom;
   const requests = [];
   window.addEventListener('error', event => assert.fail(event.error || event.message));
@@ -69,6 +69,41 @@ test('book detail submits the selected title and contact details with the USD pr
     assert.match(data.message, /Catalogue price: USD 3\.00/);
     assert.match(data.message, /Display currency selected: INR/);
     assert.match(document.getElementById('payment-link-status').textContent, /will email your payment link.*EG-TEST123/);
+    assert.ok(form.hidden);
+  } finally {
+    close();
+  }
+});
+
+test('the shareable form requests the last book or bundle selected', async () => {
+  const {document, requests, close} = await page({query: '?request=payment#catalogue'});
+  try {
+    const modal = document.getElementById('book-details');
+    const picker = document.getElementById('payment-link-product');
+    const form = document.getElementById('payment-link-request');
+    const change = () => picker.dispatchEvent(new document.defaultView.Event('change'));
+    assert.ok(modal.open);
+    assert.ok(form.hidden);
+    assert.ok(modal.contains(document.getElementById('display-currency')));
+    assert.deepEqual([...picker.options].map(option => option.value), ['', '02', '03', 'bundle']);
+
+    picker.value = '03';
+    change();
+    assert.ok(!form.hidden);
+    form.elements.namedItem('name').value = 'Test Buyer';
+    form.elements.namedItem('email').value = 'buyer@example.invalid';
+    form.elements.namedItem('phone').value = '+1 202 555 0101';
+    form.elements.namedItem('consent').checked = true;
+    picker.value = 'bundle';
+    change();
+    form.requestSubmit();
+    await turn();
+
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0][1].name, 'Test Buyer');
+    assert.equal(requests[0][1].subject, 'Complete Hindi PDF Bundle');
+    assert.match(requests[0][1].message, /Product ID: bundle/);
+    assert.match(requests[0][1].message, /Catalogue price: USD 20\.00/);
     assert.ok(form.hidden);
   } finally {
     close();

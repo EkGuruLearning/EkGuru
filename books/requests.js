@@ -84,13 +84,15 @@
   const status = document.getElementById('payment-link-status');
   const submit = form.querySelector('[type="submit"]');
   const phoneField = form.elements.namedItem('phone');
+  const productPicker = document.getElementById('payment-link-product');
   let selection;
 
   document.addEventListener('ekguru:payment-link-selection', event => {
-    selection = event.detail;
-    form.reset();
-    form.hidden = false;
-    submit.disabled = false;
+    const {product, resetForm} = event.detail;
+    selection = product;
+    if (resetForm) form.reset();
+    form.hidden = !selection;
+    submit.disabled = !selection;
     status.textContent = '';
   });
 
@@ -117,10 +119,11 @@
       Number.isSafeInteger(selection.amountMinor)
         ? 'Catalogue price: USD ' + (selection.amountMinor / 100).toFixed(2)
         : 'Catalogue price: unavailable at time of request',
-      'Display currency selected: ' + selection.displayCurrency,
+      'Display currency selected: ' + document.getElementById('display-currency').value,
     ].join('\n');
 
     submit.disabled = true;
+    productPicker.disabled = true;
     form.setAttribute('aria-busy', 'true');
     status.textContent = 'Saving your payment link request…';
     try {
@@ -145,6 +148,7 @@
     } finally {
       form.removeAttribute('aria-busy');
       submit.disabled = form.hidden;
+      productPicker.disabled = false;
     }
   });
 })();
