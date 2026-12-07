@@ -51,10 +51,14 @@ const pages = {
     marker: 'alphabet-critical', link: '<link href="../../css/style.min.css" rel="stylesheet"/>'},
   'alphabet-storybook': {path: 'learn/hindi-alphabet-for-beginners/index.html', route: '/learn/hindi-alphabet-for-beginners/', output: 'css/alphabet-storybook-critical.css',
     marker: 'alphabet-storybook-critical', link: '<link href="../../css/storybook.css" rel="stylesheet"/>', source: 'css/storybook.css'},
+  vowels: {path: 'learn/hindi-how-to-write-vowels/index.html', route: '/learn/hindi-how-to-write-vowels/', output: 'css/vowels-critical.css',
+    marker: 'vowels-critical', link: '<link href="../../css/style.min.css" rel="stylesheet"/>'},
+  'vowels-storybook': {path: 'learn/hindi-how-to-write-vowels/index.html', route: '/learn/hindi-how-to-write-vowels/', output: 'css/vowels-storybook-critical.css',
+    marker: 'vowels-storybook-critical', link: '<link href="../../css/storybook.css" rel="stylesheet"/>', source: 'css/storybook.css'},
 };
 const args = process.argv.slice(2);
 if (args.length && (args.length !== 2 || args[0] !== '--page' || !pages[args[1]])) {
-  throw new Error('Usage: node tools/build-hindi-hub-critical.mjs [--page hindi|materials|contact|tutor|learn|swar|swar-storybook|kids|preply|worksheets|worksheets-storybook|beginner|beginner-storybook|alphabet|alphabet-storybook]');
+  throw new Error('Usage: node tools/build-hindi-hub-critical.mjs [--page hindi|materials|contact|tutor|learn|swar|swar-storybook|kids|preply|worksheets|worksheets-storybook|beginner|beginner-storybook|alphabet|alphabet-storybook|vowels|vowels-storybook]');
 }
 const selected = pages[args[1] || 'hindi'];
 const sourcePath = selected.source || 'css/style.min.css';
