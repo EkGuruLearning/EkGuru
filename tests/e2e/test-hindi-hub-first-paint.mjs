@@ -38,6 +38,9 @@ const pages = {
   beginner: {url:'/learn/hindi/beginner/', path:'learn/hindi/beginner/index.html', marker:'beginner-critical', prefix:'../../../',
     selectors:['.hdr','.hdr-in','.logo','.art','.crumb','.sb-chapter','h1','.eg-byline','.eg-review-notice','.lede','#first-hindi-steps','#first-hindi-steps-title'],
     link:'#first-hindi-steps a', expected:'/toolbox/hindi-alphabet/'},
+  alphabet: {url:'/learn/hindi-alphabet-for-beginners/', path:'learn/hindi-alphabet-for-beginners/index.html', marker:'alphabet-critical', prefix:'../../',
+    selectors:['.hdr','.hdr-in','.logo','.art','.crumb','.sb-chapter','h1','.eg-byline','.sb-toc','.pg-note'],
+    link:'[data-eg-static-toc] a', expected:'#sb-s1'},
 
 
 };
@@ -49,7 +52,7 @@ const page = fs.readFileSync(config.path, 'utf8');
 const marker = new RegExp(`<!-- ekguru:${config.marker}:start -->[\\s\\S]*?<!-- ekguru:${config.marker}:end -->`);
 assert.match(page, marker);
 let original = page.replace(marker, `<link href="${config.prefix}css/style.min.css" rel="stylesheet"/>`);
-if (['swar-critical','worksheets-critical','beginner-critical'].includes(config.marker)) {
+if (['swar-critical','worksheets-critical','beginner-critical','alphabet-critical'].includes(config.marker)) {
   const name = config.marker.replace('-critical', '');
   const storybookMarker = new RegExp(`<!-- ekguru:${name}-storybook-critical:start -->[\\s\\S]*?<!-- ekguru:${name}-storybook-critical:end -->`);
   assert.match(original, storybookMarker);
@@ -71,7 +74,7 @@ async function visit(width, theme, mode) {
     if (req.isNavigationRequest() && mode === 'baseline')
       req.respond({status:200, contentType:'text/html; charset=utf-8', body:original});
     else if (blockFullCSS && (new URL(req.url()).pathname === '/css/style.min.css' ||
-      (['swar-critical','worksheets-critical','beginner-critical'].includes(config.marker) && new URL(req.url()).pathname === '/css/storybook.css'))) req.abort();
+      (['swar-critical','worksheets-critical','beginner-critical','alphabet-critical'].includes(config.marker) && new URL(req.url()).pathname === '/css/storybook.css'))) req.abort();
     else if (new URL(req.url()).origin === url.origin) req.continue();
     else req.abort();
   });
@@ -137,6 +140,30 @@ async function visit(width, theme, mode) {
         await p.click('[data-eg-static-toc] a[href="#books-and-support"]');
         assert.equal(new URL(p.url()).hash, '#books-and-support');
         assert.equal(await p.$eval('#books-and-support', el => el.textContent), 'Hindi books and support for parents and teachers');
+      }
+      if (config.marker === 'alphabet-critical' && theme === 'light') {
+        const closeNotice = await p.waitForSelector('#consent-close', {timeout:4000}).catch(() => null);
+        if (closeNotice && await closeNotice.isVisible()) await closeNotice.click();
+        assert.equal(await p.$$eval('.sb-toc', els => els.length), 1);
+        assert.ok(await p.$('[data-eg-keys-anchor] + .sb-keys'), 'the generated word strip stays beside the lesson exercise');
+        assert.ok(await p.evaluate(() => Boolean(window.EkGuruGlobalSRS && window.EkGuruSRS && window.EkGuruSRS._shared)));
+        await p.$eval('[data-eg-static-toc] summary', el => el.scrollIntoView({block:'center',behavior:'instant'}));
+        await new Promise(resolve => setTimeout(resolve, 500));
+        await p.click('[data-eg-static-toc] summary');
+        await p.click('[data-eg-static-toc] a[href="#sb-s2"]');
+        assert.equal(new URL(p.url()).hash, '#sb-s2');
+        assert.equal(await p.$eval('#sb-s2', el => el.textContent), 'The vowels — 11 to learn');
+        const firstCard = await p.$('.vcard');
+        await firstCard.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+        await new Promise(resolve => setTimeout(resolve, 500));
+        await firstCard.click();
+        assert.ok(await firstCard.evaluate(el => el.classList.contains('flip')), 'vowel cards remain interactive');
+        const button = await p.$('#lesson-complete button');
+        await button.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+        await button.click();
+        assert.equal(await button.evaluate(el => el.getAttribute('aria-pressed')), 'true');
+        await button.click();
+        assert.equal(await button.evaluate(el => el.getAttribute('aria-pressed')), 'false');
       }
       if (config.marker === 'beginner-critical' && theme === 'light') {
         const closeNotice = await p.waitForSelector('#consent-close', {timeout:4000}).catch(() => null);
@@ -237,6 +264,14 @@ async function visit(width, theme, mode) {
       await p.click('[data-eg-static-toc] a[href="#books-and-support"]');
       assert.equal(new URL(p.url()).hash, '#books-and-support');
     }
+    if (mode === 'nojs' && config.marker === 'alphabet-critical') {
+      assert.ok(await p.$eval('[data-eg-static-toc]', el => !el.open));
+      await p.click('[data-eg-static-toc] summary');
+      await p.click('[data-eg-static-toc] a[href="#sb-s3"]');
+      assert.equal(new URL(p.url()).hash, '#sb-s3');
+      assert.ok(await p.$('table tbody tr'));
+      assert.ok(await p.$('.quiz details summary'));
+    }
     if (mode === 'nojs' && config.marker === 'swar-critical') {
       assert.ok(await p.$('.fd-letter'));
       assert.ok(await p.$eval('.htr-nav details', el => !el.open));
@@ -261,7 +296,7 @@ try {
   }
   const nojs = await visit(390, 'light', 'nojs');
   assert.ok(nojs.stylesheet, 'no-JS visitors receive the full stylesheet');
-  if (['swar-critical','worksheets-critical','beginner-critical'].includes(config.marker)) assert.ok(nojs.storybookStylesheet, 'no-JS visitors receive the full storybook stylesheet');
+  if (['swar-critical','worksheets-critical','beginner-critical','alphabet-critical'].includes(config.marker)) assert.ok(nojs.storybookStylesheet, 'no-JS visitors receive the full storybook stylesheet');
   assert.equal(nojs.firstLink, config.expected);
   console.log(`PASS ${config.url} first paint: mobile/desktop, themes, menu and no-JS fallback`);
 } finally { await browser.close(); }
