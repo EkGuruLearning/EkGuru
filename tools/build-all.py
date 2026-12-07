@@ -218,6 +218,7 @@ def main():
             run("Hindi teaching resources and original worksheet integrity", ["python3", "tests/regression/test-hindi-teaching-resources.py"])
             run("Beginner Hindi landing integrity", ["python3", "tests/regression/test-hindi-beginner-landing.py"])
             run("Hindi alphabet guide integrity", ["python3", "tests/regression/test-hindi-alphabet-landing.py"])
+            run("Hindi vowel guide integrity", ["python3", "tests/regression/test-hindi-vowel-guide.py"])
             run("the learn index --check (/learn/ lists every language)", ["python3", "tools/build-learn-index.py", "--check"])
             run("Learn index critical CSS and schema ordering regression", ["python3", "tests/regression/test-learn-index-first-paint.py"])
             run("language publication quarantine --check", ["python3", "tools/quarantine-language-surfaces.py", "--check"])
