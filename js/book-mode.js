@@ -611,6 +611,13 @@
     art.appendChild(nav);
     art.classList.add("bk-on");
 
+    // Footer columns are top-level sections; in stepped mode article h2s may
+    // all be hidden, so expose the footer headings at their correct level.
+    $$("footer.ftr h3").forEach(function (heading) {
+      heading.setAttribute("role", "heading");
+      heading.setAttribute("aria-level", "2");
+    });
+
     /* The rail sticks under the site header. The header is 70px by design
        but wraps taller on narrow phones, so measure it and tell the CSS. */
     function placeRail() {

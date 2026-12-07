@@ -416,16 +416,31 @@
 
     host.innerHTML = '<span class="chips-label">' + esc(t("search.popular")) + "</span>" +
       topics.map(function (s) {
-        return '<button type="button" class="chip-btn" data-q="' + esc(s) + '">' + esc(s) + "</button>";
+        return '<button type="button" class="chip-btn" aria-pressed="false" data-q="' + esc(s) + '">' + esc(s) + "</button>";
       }).join("") +
       '<button type="button" class="chip-btn chip-clear" data-q="">' + esc(t("find.reset")) + "</button>";
 
+    function syncChips() {
+      var value = input.value.trim().toLowerCase();
+      $all(".chip-btn[data-q]", host).forEach(function (x) {
+        if (x.classList.contains("chip-clear")) return;
+        var active = !!value && x.dataset.q.toLowerCase() === value;
+        x.classList.toggle("on", active);
+        x.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
+    syncChips();
+    // The host survives live-roster repaints; re-render its buttons but do
+    // not accumulate delegated listeners on every repaint.
+    if (host._ekChipsBound) return;
+    host._ekChipsBound = true;
+    input.addEventListener("input", syncChips);
     host.addEventListener("click", function (e) {
       var b = e.target.closest(".chip-btn");
       if (!b) return;
-      input.value = b.dataset.q;
+      // A pressed topic button is a toggle: activating it again clears it.
+      input.value = b.getAttribute("aria-pressed") === "true" ? "" : b.dataset.q;
       input.dispatchEvent(new Event("input", { bubbles: true }));
-      $all(".chip-btn", host).forEach(function (x) { x.classList.toggle("on", x === b && !!b.dataset.q); });
       var list = $("#find-list");
       scrollTo(list, { behavior: "smooth", block: "start" });
     });

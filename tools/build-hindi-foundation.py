@@ -30,6 +30,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+from lib.swar_critical import apply as apply_swar_critical
 
 def _load(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -459,6 +460,8 @@ def lesson_page(L, prev, nxt, total):
     if L['slug'] in DEPTH_CHAPTERS:
         html = D.transformed(html, DEPTH_CHAPTERS[L['slug']])
     html = R.transformed(html, R.load(), 'foundation-' + L['slug'])
+    if L['slug'] == 'swar':
+        html = apply_swar_critical(html)
     path = os.path.join(SECTION, L["slug"], "index.html")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:

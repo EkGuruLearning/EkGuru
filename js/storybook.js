@@ -446,7 +446,7 @@
     try {
       var wrap = document.querySelector(".art,.pw,.qw,.aw");
       // Academy hubs have their own directory and stable fragment IDs.
-      if (wrap && !wrap.classList.contains("ac-hub")) {
+      if (wrap && !wrap.classList.contains("ac-hub") && !wrap.querySelector("[data-eg-static-toc]")) {
         var h2s = wrap.querySelectorAll("h2");
         if (h2s.length >= 3) {
           var toc = document.createElement("details");
@@ -455,10 +455,17 @@
           var shown = Math.min(h2s.length, 14);
           var ol = "";
           for (var ti = 0; ti < shown; ti++) {
-            var hid = "sb-s" + (ti + 1);
-            h2s[ti].setAttribute("id", hid);
+            // Preserve authored fragment URLs: replacing an existing id breaks
+            // incoming links and the page's own navigation after JS boots.
+            var hid = h2s[ti].id;
+            if (!hid) {
+              var baseId = "sb-s" + (ti + 1), suffix = 1;
+              hid = baseId;
+              while (document.getElementById(hid)) hid = baseId + "-" + (++suffix);
+              h2s[ti].id = hid;
+            }
             var ht = (h2s[ti].textContent || "").replace(/\s+/g, " ").trim().slice(0, 70);
-            ol += '<li><a href="#' + hid + '">' +
+            ol += '<li><a href="#' + encodeURIComponent(hid) + '">' +
               ht.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</a></li>";
           }
           if (h2s.length > shown) {
