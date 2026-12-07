@@ -65,7 +65,12 @@ function productCard(product) {
     image.loading = 'lazy';
     image.alt = '';
     art.append(image);
-    description.append(purchase);
+    const preview = element('a', 'Preview contents', 'contents-preview');
+    preview.href = './previews/' + product.id + '.jpg';
+    preview.target = '_blank';
+    preview.rel = 'noopener';
+    preview.setAttribute('aria-label', 'Preview contents of ' + product.title + ' (opens in a new tab)');
+    description.append(preview, purchase);
     card.append(art, description);
   }
   return card;
