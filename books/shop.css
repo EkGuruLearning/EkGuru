@@ -35,6 +35,9 @@ h3 { font-size: clamp(1.25rem, 2.15vw, 1.52rem); line-height: 1.11; }
 .button:disabled { opacity: .6; cursor: default; }
 :focus-visible { outline: 3px solid #a95e2d; outline-offset: 3px; }
 #catalogue { margin-block: 44px 68px; scroll-margin-top: 22px; }
+.free-book { margin-top: 36px; scroll-margin-top: 22px; }
+.free-book .button { flex-shrink: 0; }
+.free-book .bundle-meta { max-width: 68ch; }
 .section-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; margin-bottom: 20px; }
 .section-header p, .detail, #checkout-summary { color: var(--muted); margin: 0; }
 .bundle { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: clamp(18px, 4vw, 32px); background: #e7ede0; border: 1px solid #cdd7c7; border-radius: 13px; margin-bottom: 22px; }

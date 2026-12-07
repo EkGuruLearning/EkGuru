@@ -70,6 +70,8 @@
       form.reset();
       syncFields();
       status.textContent = 'Request received. Your reference is ' + saved.reference + '.';
+    } catch {
+      status.textContent = 'Your request could not be sent. Please try again or contact EkGuru through the support link below.';
     } finally {
       button.disabled = false;
       form.removeAttribute('aria-busy');

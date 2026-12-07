@@ -86,7 +86,7 @@ async function loadCatalogue() {
     document.dispatchEvent(new CustomEvent('ekguru:book-catalogue', { detail: products }));
     const bundle = products.find(product => product.id === 'bundle');
     byId('bundle').replaceChildren(...(bundle ? [productCard(bundle)] : []));
-    byId('books').replaceChildren(...products.filter(product => /^\d\d$/.test(product.id)).map(productCard));
+    byId('books').replaceChildren(...products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01').map(productCard));
     message.textContent = products.length ? (methods.length ? '' : 'Checkout is currently closed.') : 'There are no books available right now.';
   } catch {
     methods = [];
