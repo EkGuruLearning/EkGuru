@@ -210,9 +210,8 @@ LANG_CODE = {"kannada": "kn", "punjabi": "pa", "urdu": "ur", "bengali": "bn", "h
 
 
 def _lang_wrap(code, inner):
-    """Bank text is in the target script: say so, or it reads as English.
-    The code is the page's own data-learning-language (bn, gu, ur, ...)."""
-    return '<div lang="%s">%s</div>' % (code, inner) if code else inner
+    """Question prose is English; wrap_script_runs tags target-script runs."""
+    return '<div>%s</div>' % inner if code else inner
 
 
 def _learning_code(html, slug):
@@ -385,8 +384,8 @@ def static_sheet(path, html):
         'border-radius:12px;padding:20px;max-width:640px">'
         '<h2 style="margin:0 0 4px">%s practice worksheet</h2>'
         '<p class="muted" style="margin:0 0 12px">Five questions from the free %s course on EkGuru, '
-        'with the answers at the foot of the sheet. Press <b>Make worksheet</b> for a fresh set, '
-        'or print this one as it is.</p>'
+        'with answers at the foot of the sheet. With JavaScript enabled, choose a topic and make a fresh set; '
+        'otherwise print this sample.</p>'
         '<p style="margin:0 0 14px"><b>Name</b> <span style="display:inline-block;width:180px;'
         'border-bottom:1px solid var(--line)"></span> &nbsp; <b>Date</b> '
         '<span style="display:inline-block;width:110px;border-bottom:1px solid var(--line)"></span></p>'
@@ -521,13 +520,25 @@ def mark(path, html):
         if SAMPLE_MARK in out:
             out = out.replace(SAMPLE_MARK, STATIC_MARK + "\n" + SAMPLE_MARK, 1)
     else:
-        # Preserve existing language sheets pending their own content audit.
-        out = re.sub(re.escape(STATIC_MARK) + r".*?(?=" + re.escape(SAMPLE_MARK) + r")",
-                     "", out, count=1, flags=re.S)
-        out = static_sheet(path, out)
-        out = sample_sheet(path, out)
-        if SAMPLE_MARK in out and STATIC_MARK not in out:
-            out = out.replace(SAMPLE_MARK, STATIC_MARK + "\n" + SAMPLE_MARK, 1)
+        # Keep one static fallback, including on fresh and legacy pages. Both
+        # markers refer to the same sheet so neither injector adds a second.
+        if WS_APP.search(out):
+            single = STATIC_MARK + "\n" + SAMPLE_MARK
+            if single not in out:
+                if SAMPLE_MARK in out and STATIC_MARK in out:
+                    first, second = sorted((out.index(SAMPLE_MARK), out.index(STATIC_MARK)))
+                    between = out[first:second]
+                    if 'id="w-sheet"' not in between:
+                        raise ValueError('Unexpected worksheet markers in ' + path)
+                    out = out[:first] + out[second:]
+                if STATIC_MARK not in out and SAMPLE_MARK not in out:
+                    out = sample_sheet(path, out)
+                    if SAMPLE_MARK not in out:
+                        out = static_sheet(path, out)
+                if SAMPLE_MARK in out and STATIC_MARK not in out:
+                    out = out.replace(SAMPLE_MARK, single, 1)
+                elif STATIC_MARK in out and SAMPLE_MARK not in out:
+                    out = out.replace(STATIC_MARK, single, 1)
     out = repair_sheet_langs(path, out)
     out = insert_script(out, path)
     out = mark_chain(out, target)

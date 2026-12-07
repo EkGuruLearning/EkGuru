@@ -31,6 +31,8 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 
+INVENTORY_CAVEAT = "<div class='research' data-eg-inventory-caveat><b>Preliminary inventory.</b> This page has not had a recorded independent editorial or source review. Language status, names, speaker estimates and coverage may be incomplete or outdated. Do not use the figures for official decisions; check current government and census sources and specialist references for the country.</div>"
+
 SITE = "https://ekguru.shop"
 TODAY = "2026-09-14"
 
@@ -526,16 +528,11 @@ def country_page(cc, cname, subregion, living, longtail, rels, sibs, say_lang):
         sib_html = ("<h2>Languages of neighbouring countries</h2>\n<div class='chips'>%s\n</div>"
                     % sib_links)
 
-    research = ("<div class='research'><b>Research note.</b> This guide is built from EkGuru's "
-                "language inventory (pass-1 desk research: constitutions, censuses, Ethnologue 27, "
-                "SIL ISO 639-3). Figures are order-of-magnitude estimates still being re-verified; "
-                "language codes are verified against SIL and voice/translation coverage against "
-                "the live Google/Microsoft engine lists (pass 2, 2026-09-14). All 194 countries covered.</div>")
 
     crumb = ('<p class="crumb"><a href="../../">EkGuru</a> › '
              '<a href="../">World languages</a> › %s</p>\n\n<h1>Languages of %s</h1>\n\n'
              '<p class="lede">%s</p>' % (esc(cname), esc(cname), esc(lede)))
-    body = facts_html + "\n" + "\n".join(sections) + "\n" + more_html + "\n" + research + "\n" + chips_html + "\n" + sib_html
+    body = INVENTORY_CAVEAT + "\n" + facts_html + "\n" + "\n".join(sections) + "\n" + more_html + "\n" + chips_html + "\n" + sib_html
     desc = "Languages of %s: %s%s. Official languages, speaker numbers, scripts and notes." % (
         cname, off_names, ("; also " + top_names) if top_names else "")
     return page_shell("Languages of %s | EkGuru" % cname, desc[:300],
@@ -557,9 +554,7 @@ def index_page(countries):
              '<p class="lede">Which languages are spoken where — official languages, speaker '
              'numbers, scripts and honest notes, from EkGuru\'s ongoing language inventory. '
              'All %d countries are covered, from Afghanistan to Zimbabwe.</p>' % len(countries))
-    body = "\n".join(items) + ("\n<div class='research'><b>Research note.</b> Pass-1 desk research "
-        "(constitutions, censuses, Ethnologue 27, SIL ISO 639-3); figures are "
-        "order-of-magnitude estimates being re-verified.</div>")
+    body = INVENTORY_CAVEAT + "\n" + "\n".join(items)
     # index lives one level up: fix relative depths
     html_out = page_shell("World languages by country | EkGuru",
                           "Languages spoken in each country: official languages, speaker numbers, scripts and notes. All %d countries covered."
