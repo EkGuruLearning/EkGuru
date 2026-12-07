@@ -19,6 +19,8 @@ Also (idempotently):
 Run: python3 tools/build-hindi-pages.py
 """
 import os, re
+from lib.hindi_resources import hub_block
+from lib.worksheets_critical import apply as apply_worksheet_critical
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
@@ -157,6 +159,9 @@ def write_page(path, up, title, desc, url, crumb, body, scripts=(), index=True,
                extra_style=""):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     html = head(title, desc, url, up, index=index, extra_style=extra_style)
+    if path == 'learn/hindi/practice/worksheets/index.html':
+        html = html.replace('</head>', '<link rel="stylesheet" href="/css/hindi-resources.css">\n</head>', 1)
+        html = apply_worksheet_critical(html)
     html += '    <p class="crumb">%s</p>\n' % crumb
     html += body
     html += foot(up, scripts)
@@ -450,11 +455,13 @@ def tool_pages():
 
     write_page(
         "learn/hindi/practice/worksheets/index.html", up, "Hindi Worksheets — printable practice",
-        "Make a printable Hindi worksheet: choose a topic, pick 5–15 prompts, print it with a writing space and an optional answer section. Free, no download buttons.",
+        "Free printable Hindi worksheets for beginners: practise first words, swar, vyanjan, matras and reading with examples and answer keys, or use the quiz builder.",
         "learn/hindi/practice/worksheets/", crumb_base + "Worksheets",
         """  <h1>Hindi Worksheets — printable practice</h1>
-  <p class="lede">Build a worksheet from the quiz bank: choose a topic and a number of prompts, then print. Answers are included at the end unless you turn them off.</p>
-""" + sb_band("काग़ज़", "Print it, write on it.") + """
+  <p class="lede">Try four beginner activities or build a worksheet from the quiz bank. Print with an answer key.</p>
+  <details class="sb-toc" data-eg-static-toc><summary>On this page</summary><ol><li><a href="#original-worksheets">Original activities</a></li><li><a href="#first-words">First words</a></li><li><a href="#swar-vyanjan">Swar and vyanjan</a></li><li><a href="#matras">Matras</a></li><li><a href="#reading">Beginner reading</a></li><li><a href="#worksheet-builder">Quiz worksheet builder</a></li></ol></details>
+""" + sb_band("काग़ज़", "Print it, write on it.") + hub_block() + """
+  <h2 id="worksheet-builder">Build a quiz worksheet</h2>
   <div id="ws-app"></div>
   <h2>How the Hindi worksheet is built</h2>
   <p>Choose a topic and a number of prompts, and the builder lays out a printable worksheet with writing space and an answer section at the end. It is designed for paper: one topic per sheet, prompts in a readable size, answers on their own block so they can be folded away. Printing from the browser prints just the sheet, with the watermark and this site's name kept on it.</p>

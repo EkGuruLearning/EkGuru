@@ -26,15 +26,15 @@ window.EKGURU_HINDI_QUIZ =
       "type": "meaning",
       "topic": "basics",
       "level": "beginner",
-      "q": "How many letters are there in the Devanagari alphabet?",
-      "a": "44",
+      "q": "Is आ a swar or a vyanjan?",
+      "a": "swar",
       "opts": [
-        "26",
-        "33",
-        "44",
-        "52"
+        "swar",
+        "vyanjan",
+        "matra",
+        "word"
       ],
-      "explain": "44 — each with one sound. That finite size is why the alphabet comes first: once you know the letters you can read anything."
+      "explain": "आ is an independent vowel, called a swar."
     },
     {
       "id": "alpha-2",
@@ -42,15 +42,15 @@ window.EKGURU_HINDI_QUIZ =
       "type": "usage",
       "topic": "basics",
       "level": "beginner",
-      "q": "Why is the alphabet the right place to start, before vocabulary?",
-      "a": "Hindi is phonetic and finite",
+      "q": "Which vowel sign changes क to का?",
+      "a": "ा",
       "opts": [
-        "Hindi words are short",
-        "Hindi is phonetic and finite",
-        "Hindi has no grammar",
-        "Hindi is written in English letters"
+        "ा",
+        "ि",
+        "ु",
+        "े"
       ],
-      "explain": "Because Hindi is phonetic and finite. Two or three weeks on the letters and you can sound out any word, which makes vocabulary easier, not harder."
+      "explain": "The ा matra gives क the long ā sound: का (kā)."
     },
     {
       "id": "alpha-3",
@@ -58,15 +58,15 @@ window.EKGURU_HINDI_QUIZ =
       "type": "vocab",
       "topic": "basics",
       "level": "beginner",
-      "q": "What does the guide give you to help the letters stick?",
-      "a": "A printable chart and a learning order",
+      "q": "Is म a swar or a vyanjan?",
+      "a": "vyanjan",
       "opts": [
-        "A printable chart and a learning order",
-        "A list of 500 words",
-        "Recordings of a native speaker",
-        "A monthly test"
+        "swar",
+        "vyanjan",
+        "matra",
+        "word"
       ],
-      "explain": "A printable chart and the order to learn the letters in — pin the chart up and work through the letters in that order."
+      "explain": "म is a consonant, called a vyanjan."
     },
     {
       "id": "hello-1",

@@ -32,6 +32,10 @@ const pages = {
   swar: {url:'/learn/hindi/foundation/swar/', path:'learn/hindi/foundation/swar/index.html', marker:'swar-critical', prefix:'../../../../',
     selectors:['.hdr','.hdr-in','.logo','.htr-nav','.htr-nav summary','.art','.bk-rail','.crumb','.sb-chapter','h1','.eg-byline','.eg-review-notice'],
     link:'.htr-context a', expected:'/learn/'},
+  worksheets: {url:'/learn/hindi/practice/worksheets/', path:'learn/hindi/practice/worksheets/index.html', marker:'worksheets-critical', prefix:'../../../../',
+    selectors:['.hdr','.hdr-in','.logo','.art','.crumb','h1','.eg-byline','.eg-review-notice','.lede','.sb-band','#original-worksheets'],
+    link:'#original-worksheets a', expected:'/learn/hindi/practice/worksheets/print/'},
+
 };
 const args = process.argv.slice(2);
 assert.ok(!args.length || (args.length === 2 && args[0] === '--page' && pages[args[1]]));
@@ -41,8 +45,9 @@ const page = fs.readFileSync(config.path, 'utf8');
 const marker = new RegExp(`<!-- ekguru:${config.marker}:start -->[\\s\\S]*?<!-- ekguru:${config.marker}:end -->`);
 assert.match(page, marker);
 let original = page.replace(marker, `<link href="${config.prefix}css/style.min.css" rel="stylesheet"/>`);
-if (config.marker === 'swar-critical') {
-  const storybookMarker = /<!-- ekguru:swar-storybook-critical:start -->[\s\S]*?<!-- ekguru:swar-storybook-critical:end -->/;
+if (config.marker === 'swar-critical' || config.marker === 'worksheets-critical') {
+  const name = config.marker === 'swar-critical' ? 'swar' : 'worksheets';
+  const storybookMarker = new RegExp(`<!-- ekguru:${name}-storybook-critical:start -->[\\s\\S]*?<!-- ekguru:${name}-storybook-critical:end -->`);
   assert.match(original, storybookMarker);
   original = original.replace(storybookMarker, '<link rel="stylesheet" href="../../../../css/storybook.css">');
 }
@@ -62,7 +67,7 @@ async function visit(width, theme, mode) {
     if (req.isNavigationRequest() && mode === 'baseline')
       req.respond({status:200, contentType:'text/html; charset=utf-8', body:original});
     else if (blockFullCSS && (new URL(req.url()).pathname === '/css/style.min.css' ||
-      (config.marker === 'swar-critical' && new URL(req.url()).pathname === '/css/storybook.css'))) req.abort();
+      (['swar-critical','worksheets-critical'].includes(config.marker) && new URL(req.url()).pathname === '/css/storybook.css'))) req.abort();
     else if (new URL(req.url()).origin === url.origin) req.continue();
     else req.abort();
   });
@@ -236,7 +241,7 @@ try {
   }
   const nojs = await visit(390, 'light', 'nojs');
   assert.ok(nojs.stylesheet, 'no-JS visitors receive the full stylesheet');
-  if (config.marker === 'swar-critical') assert.ok(nojs.storybookStylesheet, 'no-JS visitors receive the full storybook stylesheet');
+  if (['swar-critical','worksheets-critical'].includes(config.marker)) assert.ok(nojs.storybookStylesheet, 'no-JS visitors receive the full storybook stylesheet');
   assert.equal(nojs.firstLink, config.expected);
   console.log(`PASS ${config.url} first paint: mobile/desktop, themes, menu and no-JS fallback`);
 } finally { await browser.close(); }
