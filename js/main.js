@@ -274,7 +274,14 @@
 
   /* ---------- 3. Static text via data-i18n ---------- */
   function applyI18n() {
-    $all("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
+    $all("[data-i18n]").forEach(function (el) {
+      var text = t(el.getAttribute("data-i18n"));
+      // Do not replace an identical single text node on boot or live repaint:
+      // that needlessly repaints visible headings and can delay LCP. Nested
+      // markup still follows the existing textContent replacement behavior.
+      if (el.childNodes.length === 1 && el.firstChild.nodeType === 3 && el.firstChild.nodeValue === text) return;
+      el.textContent = text;
+    });
     $all("[data-i18n-ph]").forEach(function (el) { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph"))); });
     $all("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria"))); });
     $all("[data-brand]").forEach(function (el) { el.textContent = SITE.brand; });
@@ -861,9 +868,13 @@
          pre-rendered HTML). Once a guru exists the card is no longer
          the empty state, so the flag goes too. */
       hc.removeAttribute("data-eg-empty");
+      /* The shipped Sushila portrait has an existing card-sized version.
+         Only substitute for that exact source; a sheet-supplied photo must
+         remain authoritative and must not show an old person's portrait. */
+      var heroPhoto = x.photo === "images/sushila.jpg" ? "images/sushila-176.jpg" : x.photo;
       hc.innerHTML =
         '<a class="hc-link" href="' + langHref("tutor.html", "id=" + encodeURIComponent(x.id)) + '" aria-label="' + esc(x.name) + ' — view profile"></a>' +
-        '<img data-safe src="' + esc(x.photo) + '" alt="' + esc(x.name) + '" width="96" height="96">' +
+        '<img data-safe src="' + esc(heroPhoto) + '" alt="' + esc(x.name) + '" loading="lazy" decoding="async" width="96" height="96">' +
         '<p class="hc-name">' + esc(x.name) + "</p>" +
         '<p class="sm">' + esc(t("card.tutor")) + " · " + esc(x.country) + "</p>" +
         (x.reviewsCount ? '<p class="stars" style="margin:6px 0 10px">' + stars(x.rating) + " " + (x.rating || 0).toFixed(1) + "</p>" : "") +
@@ -1007,13 +1018,16 @@
     [q, lvl, pr, so].forEach(function (el) {
       if (!el || el._ekBound) return;
       el._ekBound = true;
-      el.addEventListener("input", apply);
-      el.addEventListener("change", apply);
+      // Text inputs fire input as the visitor types; selects fire change.
+      // Binding both to selects rebuilds the cards twice per selection.
+      el.addEventListener(el === q ? "input" : "change", apply);
     });
     var rs = $("#f-reset");
     if (rs && !rs._ekBound) rs._ekBound = true, rs.addEventListener("click", function () {
       if (q) q.value = ""; if (lvl) lvl.value = ""; if (pr) pr.value = ""; if (so) so.value = "rating";
-      apply();
+      // Also notify chip/suggestion UI, without running the result render twice.
+      if (q) q.dispatchEvent(new Event("input", { bubbles: true }));
+      else apply();
     });
 
     /* localise the price dropdown */
@@ -1025,8 +1039,13 @@
       o.textContent = t("find.upTo") + " " + px(Number(o.dataset.amt));
     });
 
-    var pre = new URLSearchParams(location.search).get("q");
-    if (pre && q) q.value = pre;
+    // Apply a link's search query only on the first render. A later sheet
+    // repaint must not overwrite the search the visitor has edited or reset.
+    if (q && !q._ekPrefilled) {
+      var pre = new URLSearchParams(location.search).get("q");
+      if (pre) q.value = pre;
+      q._ekPrefilled = true;
+    }
     apply();
   }
 

@@ -16,14 +16,17 @@
 .bk-bar{height:6px;border-radius:999px;background:#ece9ff;margin:8px 0 6px;overflow:hidden}
 .bk-bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#6d4aff,#b45309);transition:width .45s cubic-bezier(.2,.8,.2,1)}
 .bk-dots{list-style:none;display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:2px 0}
-.bk-dot{width:14px;height:14px;border-radius:50%;border:2px solid #cfc9ff;background:#fff;padding:0;cursor:pointer;transition:transform .2s}
-.bk-dot.seen{background:#cfc9ff}
-.bk-dot.now{background:#6d4aff;border-color:#6d4aff;transform:scale(1.25)}
-.bk-dot.practice{border-radius:4px;border-color:#f5b942}
-.bk-dot.practice.tried{background:#fde68a}
-.bk-dot.practice.perfect{background:#22c55e;border-color:#22c55e}
-.bk-dot.quiz{border-color:#b45309}
-.bk-dot.finish{border-color:#22c55e}
+/* The small visual dot sits inside a full 44px touch and keyboard target. */
+.bk-dot{width:44px;min-width:44px;height:44px;min-height:44px;display:grid;place-items:center;border:0;background:transparent;padding:0;cursor:pointer}
+.bk-dot::before{content:"";display:block;box-sizing:border-box;width:14px;height:14px;border-radius:50%;border:2px solid #cfc9ff;background:#fff;transition:transform .2s}
+.bk-dot:focus-visible{outline:3px solid #4f32d9;outline-offset:-3px;border-radius:6px}
+.bk-dot.seen::before{background:#cfc9ff}
+.bk-dot.now::before{background:#6d4aff;border-color:#6d4aff;transform:scale(1.25)}
+.bk-dot.practice::before{border-radius:4px;border-color:#f5b942}
+.bk-dot.practice.tried::before{background:#fde68a}
+.bk-dot.practice.perfect::before{background:#22c55e;border-color:#22c55e}
+.bk-dot.quiz::before{border-color:#b45309}
+.bk-dot.finish::before{border-color:#22c55e}
 
 /* Step by step, the storybook "On this page" list would point at headings
    that are hidden; the dots are the table of contents. It returns with

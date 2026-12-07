@@ -13,6 +13,7 @@ learner prints these, a reader reads those.
 Usage:  python3 tools/build-materials.py
 """
 import json, os, re
+from lib.materials_critical import materials_critical_block
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://ekguru.shop"
@@ -164,7 +165,7 @@ def head(mat=None, rel_dir="materials/"):
            '<link rel="apple-touch-icon" href="%simages/apple-touch-icon.png">' % d,
            '<link rel="manifest" href="%smanifest.webmanifest">' % d,
            '<meta name="theme-color" content="#4f32d9">',
-           '<link rel="stylesheet" href="%scss/style.min.css">' % d,
+           materials_critical_block() if mat is None else '<link rel="stylesheet" href="%scss/style.min.css">' % d,
            "<style>" + STYLE + "</style>",
            '<script type="application/ld+json">%s</script>' % json.dumps(jsonld(mat) if mat else {"@context":"https://schema.org","@type":"WebPage","name":title,"url":url}, ensure_ascii=False),
            '<!-- ekguru:adsense:start -->',
@@ -285,6 +286,9 @@ def build_hub(mats):
             '<p class="crumb"><a href="../">EkGuru</a> \u203a Materials</p>',
             "<h1>Hindi learning materials</h1>",
             '<p class="meta">Printable charts, worksheets and quick references \u00b7 updated %s</p>' % TODAY,
+            '<details class="sb-toc" data-eg-static-toc><summary>Browse material categories</summary><ol>' +
+            ''.join('<li><a href="#%s">%s</a></li>' % (slug, esc(label)) for slug, label in CATS) +
+            '</ol></details>',
             "<p>Everything here is made to be <strong>used and printed</strong> \u2014 a chart to pin up, a list to memorise, a worksheet to scribble on. The <a href=\"../learn/\">guides</a> explain the why; these materials are the what-you-need-in-front-of-you. Nothing is hidden behind a sign-up, and every download button on this site is a real print button, never a fake one.</p>",
             '<div class="pg-note"><b>Honest note on levels</b><p>"Beginner" means no prior Hindi; "high beginner" means you can read the script and hold a short, slow conversation. No page here promises fluency by a date \u2014 materials keep knowledge fresh, they do not manufacture it.</p></div>']
     by_cat = {}
@@ -293,6 +297,8 @@ def build_hub(mats):
     for slug, label in CATS:
         items = by_cat.get(slug, [])
         body.append('<h2 id="%s">%s</h2>' % (slug, label))
+        if slug == 'beginner':
+            body.append('<p>Teaching young children? <a href="/books/#free-hindi-book">Download our free printable Hindi picture book</a> for babies and browse more Hindi PDF books for kids.</p>')
         if items:
             body.append('<div class="rel-list" style="list-style:none;padding:0;margin:0">')
             for m in items:

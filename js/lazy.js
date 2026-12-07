@@ -224,7 +224,7 @@
   var TRIGGER = "[data-book],[data-cal]";
 
   var state = "idle";          /* idle | loading | ready | failed */
-  var waiting = [];            /* callbacks queued during loading */
+  var inflight = null;         /* share success AND failure with concurrent callers */
 
   function loadOne(src) {
     return new Promise(function (resolve, reject) {
@@ -240,16 +240,14 @@
       s.src = P + src;
       s.async = false;         /* preserve order — features.js is last */
       s.onload = resolve;
-      s.onerror = function () { reject(new Error("could not load " + src)); };
+      s.onerror = function () { s.remove(); reject(new Error("could not load " + src)); };
       document.head.appendChild(s);
     });
   }
 
   function loadAll() {
     if (state === "ready") return Promise.resolve();
-    if (state === "loading") {
-      return new Promise(function (res) { waiting.push(res); });
-    }
+    if (state === "loading") return inflight;
     state = "loading";
 
     /* Sequential, because features.js reads what the others
@@ -259,10 +257,8 @@
       chain = chain.then(function () { return loadOne(src); });
     });
 
-    return chain.then(function () {
+    inflight = chain.then(function () {
       state = "ready";
-      waiting.forEach(function (f) { f(); });
-      waiting = [];
       /* features.js wires [data-book] on its own DOMContentLoaded
          listener, which has already fired by now. Tell it to wire
          itself, if it exposes a way; otherwise the direct call in
@@ -279,6 +275,7 @@
       }
       throw err;
     });
+    return inflight;
   }
 
   /* =========================================================
@@ -364,23 +361,22 @@
           e.clientY > r.top - 200 && e.clientY < r.bottom + 200) {
         loadAll().catch(function () {});
         document.removeEventListener("mousemove", warmNear);
-        document.removeEventListener("touchstart", warmTouch, { passive: true });
+        document.removeEventListener("touchstart", warmTarget, { passive: true });
         return;
       }
     }
   }
-  function warmTouch() {
-    if (state !== "idle") return;
+  function warmTarget(e) {
+    if (state !== "idle" || !e.target.closest || !e.target.closest(TRIGGER)) return;
     loadAll().catch(function () {});
   }
   document.addEventListener("mousemove", warmNear);
-  document.addEventListener("touchstart", warmTouch, { passive: true });
+  document.addEventListener("touchstart", warmTarget, { passive: true });
+  document.addEventListener("focusin", warmTarget);
 
-  /* And load anyway once the browser is genuinely idle, so a
-     visitor who scrolls straight to a button after reading for a
-     minute never waits. requestIdleCallback where available;
-     a generous timeout otherwise, because the point is to be
-     AFTER everything that matters, not merely late. */
+  /* Non-booking idle work can run here. Booking dependencies are warmed
+     only near a booking control or on focus/touch/click, so reading or
+     scrolling alone does not download the large booking stack. */
   /* The idle-only set. Fetched once, whether or not anybody ever
      touches a booking button, but only after the browser says it
      has nothing better to do. */
@@ -399,8 +395,6 @@
 
   function warmIdle() {
     loadIdleOnly();
-    if (state !== "idle") return;
-    loadAll().catch(function () {});
   }
   if ("requestIdleCallback" in window) {
     requestIdleCallback(warmIdle, { timeout: 6000 });

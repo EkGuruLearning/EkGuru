@@ -260,13 +260,15 @@ function heroBlock(roster, site) {
 <a class="btn btn-primary btn-sm btn-block" href="learn/hindi/">${esc(en("tutors.emptyCta", "Start the free course"))}</a>
 </div>`;
   }
-  const photo = first.thumb || first.photo || "images/placeholder-tutor.jpg";
+  const photo = cardPhoto(first);
+  const small = photo.base && exists(photo.base + '-176.jpg') ? photo.base + '-176.jpg' : photo.img;
+  const image = `<img alt="${esc(first.name)}, online Hindi tutor" height="96" loading="lazy" decoding="async" src="${esc(small)}" width="96"/>`;
   return `<div class="hero-card xp-sheen" id="hero-tutor">
 <!-- Static fallback: a crawler, and anyone before JavaScript runs,
              sees a real tutor here rather than a grey placeholder.
              main.js replaces this with the live first tutor. -->
 <a aria-label="View ${esc(first.name)}'s profile" class="hc-link" href="tutor/${esc(first.id)}/"></a>
-<img alt="${esc(first.name)}, online Hindi tutor" height="96" loading="eager" src="${esc(photo)}" width="96"/>
+${image}
 <p class="hc-name">${esc(first.name)}</p>
 <p class="sm">Hindi tutor · ${esc(first.country || first.city || "India")}</p>
 <p class="sm" style="margin:6px 0 10px">Tutor-stated profile · rating appears after the first on-site review</p>

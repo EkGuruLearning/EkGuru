@@ -46,6 +46,7 @@ Run after the content generators and BEFORE tools/apply-ultra.py:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -296,9 +297,15 @@ def build_region() -> str:
     # The actual level pages and Foundation are the primary entry, not an
     # additional Academy directory. Retain all existing resources below.
     a('<h2 id="hh-levels">Choose where to begin</h2>')
-    a('<p>These are existing learning collections, not yet five completed textbooks. '
-      'Dedicated books for children and older adults are still to be developed; '
-      'learners of any age can use the material below.</p>')
+    a('<p>Explore the existing Hindi learning collections below, from the script '
+      'to conversation and advanced topics. Learners of any age can choose a level that fits them.</p>')
+    a('<p>Looking for a Hindi textbook, children’s Hindi book or workbook? '
+      'Download the <a href="../../books/#free-hindi-book">free Hindi photo book</a> or browse the '
+      '<a href="beginner/">beginner collection</a> and '
+      '<a href="../../materials/">printable worksheets and charts</a>. '
+      'Book requests and any available paid checkout are on the Books page. '
+      '<a href="../../ask/hindi-for-kids-how-to-start/">Hindi teaching ideas for children</a> · '
+      '<a href="../../ask/is-italki-or-preply-better-for-hindi/#teaching-notes">Hindi lesson notes for online tutoring</a>.</p>')
     a('<div class="hh-grid">')
     for t, label, blurb in LEVELS:
         a(card(t, label, blurb))
@@ -493,7 +500,29 @@ def apply_region(h: str, region: str, *, title: str, h1: str, desc: str, crumb: 
     return h[:m_start.start()] + region + "\n" + h[m_end.start():]
 
 
+def hub_critical_css(h: str) -> str:
+    """Inline the sampled first-paint subset; retain the full bundle + no-JS fallback."""
+    css = Path('css/hindi-hub-critical.css').read_text(encoding='utf-8').strip()
+    actual = hashlib.sha256(Path('css/style.min.css').read_bytes()).hexdigest()
+    if not css.startswith('/* Source SHA-256: ' + actual + ';') or '</style' in css.lower():
+        raise SystemExit('Hindi hub critical CSS is stale or unsafe; regenerate it before building.')
+    block = ('<!-- ekguru:hindi-hub-critical:start -->\n'
+             '<style id="hindi-hub-critical">' + css + '</style>\n'
+             '<link href="../../css/style.min.css" rel="preload" as="style" '
+             'onload="this.onload=null;this.rel=\'stylesheet\'"/>\n'
+             '<noscript><link href="../../css/style.min.css" rel="stylesheet"/></noscript>\n'
+             '<!-- ekguru:hindi-hub-critical:end -->')
+    pattern = r'<!-- ekguru:hindi-hub-critical:start -->[\s\S]*?<!-- ekguru:hindi-hub-critical:end -->'
+    if re.search(pattern, h):
+        return re.sub(pattern, lambda _: block, h, count=1)
+    original = '<link href="../../css/style.min.css" rel="stylesheet"/>'
+    if h.count(original) != 1:
+        raise SystemExit('Hindi hub stylesheet anchor missing or duplicated')
+    return h.replace(original, block, 1)
+
+
 def apply_hub(h: str, region: str) -> str:
+    h = hub_critical_css(h)
     h = h.replace('<div class="art pw-legacy">', '<div class="art pw-legacy ac-hub">', 1)
     for asset in ('<link rel="stylesheet" href="/css/academy-shell.css">', '<script defer src="/js/academy-home.js"></script>'):
         h = h.replace(asset + '\n', '')

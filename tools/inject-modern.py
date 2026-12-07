@@ -53,6 +53,15 @@ def inject_into_file(path):
     changed = False
     # Check if already has our markers
     for js_file, name in MODERN_JS:
+        # These measured pages have no player mount; keeping the 72 KB player
+        # there causes parsing and injects unused CSS. Other pages retain their
+        # established script contract. Re-add it if a mount is introduced.
+        if (name == "course-player" and path.relative_to(ROOT).as_posix() in
+                {"index.html", "learn/hindi/index.html", "materials/index.html",
+                 "contact/index.html", "tutor/sushila-g/index.html", "find-tutors.html",
+                 "ask/hindi-for-kids-how-to-start/index.html", "ask/is-italki-or-preply-better-for-hindi/index.html"}
+                and "data-course-player" not in content):
+            continue
         if js_file in content:
             continue
         # Determine prefix

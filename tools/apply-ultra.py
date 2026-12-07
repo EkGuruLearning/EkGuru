@@ -76,7 +76,7 @@ def review_pending(code):
 
 
 def head_block(raw, rel, code):
-    voice = any(m in raw for m in ('storybook.js', 'hindi-audio.js', 'data-voice-text', 'data-sb-say', 'data-say=', 'course-player.js', 'practice-engine.js', 'data-eg-speaking'))
+    voice = rel in {'index.html', 'contact/index.html', 'tutor/sushila-g/index.html', 'find-tutors.html'} or any(m in raw for m in ('storybook.js', 'hindi-audio.js', 'data-voice-text', 'data-sb-say', 'data-say=', 'course-player.js', 'practice-engine.js', 'data-eg-speaking'))
     learning = bool(re.match(r'^(?:index\.html|(?:learn|languages|courses|start|daily-hindi|toolbox|hindi)/)', rel)) or 'hindi-srs.js' in raw
     scripts = ['<script>' + INIT + '</script>']
     if learning and 'hindi-srs.js' in raw: scripts.append('<script src="/js/global-srs.js"></script>')  # the compat deck needs it before the page's own scripts

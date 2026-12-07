@@ -23,6 +23,7 @@ node_modules/
 Thumbs.db
 
 # Local evidence/logs and regenerable QA artifacts are never public deployment assets.
+.cache/
 *.local.json
 .artifacts/
 playwright-report/

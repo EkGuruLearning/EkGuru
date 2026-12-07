@@ -136,7 +136,7 @@
     var fallback = I18N.en || {};
     return {
       t: pack["seo.homeTitle"] || fallback["seo.homeTitle"] || "Learn Hindi Online — Free Course | EkGuru",
-      d: pack["seo.homeDescription"] || fallback["seo.homeDescription"] || "Start a free, self-paced Hindi course with lessons, practice and learning tools. No subscription or account required.",
+      d: pack["seo.homeDescription"] || fallback["seo.homeDescription"] || "Learn Hindi online with free lessons and practice, or explore independent Hindi tutor profiles for one-to-one guidance.",
       k: "learn Hindi online, free Hindi course, Devanagari, Hindi practice"
     };
   }
