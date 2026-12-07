@@ -1,0 +1,11 @@
+# Hindi consonant guide
+
+The guide explains that traditional consonant rows group sounds by articulation, not necessarily by matching letter shapes. It removes unsupported stroke-order, shape, frequency and tutor-trial claims, and clarifies that the halant can be absorbed into a conjunct rather than appearing as a separate visible sign. The existing question set was corrected accordingly. Worksheet, alphabet-tool and beginner links were added; six groups of letters remain readable without JavaScript. Author and native-speaker review remain unrecorded: these changes are not a qualified review of the entire guide.
+
+Local mobile Lighthouse (performance/accessibility/best practices/SEO) was **69/100/96/100** before (FCP/LCP 3.2 seconds, CLS 0.365). Two later local samples measured **99/100/96/100**, FCP/LCP 1.7 seconds, CLS 0 and TBT 10 ms. The restricted local environment blocks third-party requests; these are lab samples, not Google PageSpeed Insights, field results, a 100 score guarantee or evidence of traffic growth.
+
+The closed static TOC preserves existing generated `#sb-s1`–`#sb-s11` fragments. A scoped anchor keeps late generated word chips and progress/offline controls below the introductory content. Scoped first-paint CSS retains a no-JS fallback; the shared SRS engine remains ordered before the Hindi compatibility layer while deferred on this page. The unused course player is excluded only while no player mount exists.
+
+The HTML page is the source; other layers decorate it. Avoid blindly running the Hindi structure builder because it rewrites multiple pages. To regenerate first-paint CSS against local preview, use `CHROME_PATH=/path/to/chromium node tools/build-hindi-hub-critical.mjs --page consonants` and `--page consonants-storybook`, then apply `lib.consonants_critical.apply`. Verify with `python3 tests/regression/test-hindi-consonant-guide.py`, the learning-storage tests and `CHROME_PATH=/path/to/chromium node tests/e2e/test-hindi-hub-first-paint.mjs --page consonants`. Regenerate and check deterministic inventories after HTML edits.
+
+Two unrelated CI failures predate this change: the owner indexing freeze flags previously published books and teacher-resource pages, and the desktop level-reader journey reports an oversized sticky rail. Neither is claimed fixed here.
