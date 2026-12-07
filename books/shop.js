@@ -12,6 +12,7 @@ const detailsDialog = byId('book-details');
 const displayCurrency = byId('display-currency');
 const requestButton = byId('open-payment-request');
 const productPicker = byId('payment-link-product');
+const payBookButton = byId('pay-book-now');
 const rates = new Map([['USD', 1]]);
 const descriptions = {
   '02': 'Build everyday Hindi vocabulary with photographs, Roman pronunciation and English meanings.',
@@ -47,6 +48,9 @@ let detailProduct;
 let catalogue = [];
 let methods = [];
 const pageParams = new URLSearchParams(location.search);
+const linkedBook = pageParams.get('book');
+const razorpayLink = Boolean(linkedBook) && pageParams.get('gateway') === 'razorpay';
+let openBookOnLoad = Boolean(linkedBook);
 let openRequestOnLoad = pageParams.get('request') === 'payment';
 let activeOrder = pageParams.get('order');
 
@@ -127,7 +131,9 @@ function renderBookDetails(product, resetForm = false) {
   detailProduct = product;
   byId('book-details-title').textContent = product?.title || 'Request a payment link';
   byId('book-details-product').hidden = !product;
-  byId('pay-book-now').hidden = !product || !methods.length;
+  payBookButton.hidden = !product || !methods.length;
+  byId('book-payment-availability').hidden = !product || !razorpayLink || Boolean(methods.length);
+  payBookButton.textContent = razorpayLink ? 'Pay with Razorpay' : 'Pay now';
   document.dispatchEvent(new CustomEvent('ekguru:payment-link-selection', {
     detail: { product, resetForm },
   }));
@@ -152,7 +158,7 @@ function renderBookDetails(product, resetForm = false) {
 function openBookDetails(product) {
   const chooseProduct = !product;
   byId('payment-link-book-picker').hidden = !chooseProduct;
-  byId(chooseProduct ? 'book-details-currency' : 'catalogue-currency').append(byId('currency-options'));
+  byId(chooseProduct || razorpayLink ? 'book-details-currency' : 'catalogue-currency').append(byId('currency-options'));
   if (chooseProduct) productPicker.value = '';
   renderBookDetails(product, true);
   detailsDialog.showModal();
@@ -213,9 +219,11 @@ function renderCatalogue(products) {
   requestButton.hidden = !requestable.length;
   byId('bundle').replaceChildren(...(bundle ? [productCard(bundle)] : []));
   byId('books').replaceChildren(...books.map(productCard));
-  if (openRequestOnLoad && requestable.length) {
+  if (requestable.length && (openBookOnLoad || openRequestOnLoad)) {
+    const linkedProduct = openBookOnLoad && requestable.find(product => product.id === linkedBook);
+    if (linkedProduct || openRequestOnLoad) openBookDetails(linkedProduct || undefined);
+    openBookOnLoad = false;
     openRequestOnLoad = false;
-    openBookDetails();
   }
 }
 
@@ -225,7 +233,7 @@ async function loadCatalogue() {
   byId('retry-catalogue').hidden = true;
   try {
     const { products, gateways } = await request('/catalog');
-    methods = gateways.filter(gateway => Object.hasOwn(names, gateway));
+    methods = gateways.filter(gateway => Object.hasOwn(names, gateway) && (!razorpayLink || gateway === 'razorpay'));
     renderCatalogue(products);
     message.textContent = products.length ? '' : 'There are no books available right now.';
   } catch {
@@ -370,7 +378,7 @@ detailsDialog.addEventListener('cancel', event => {
 detailsDialog.addEventListener('close', () => {
   if (!detailsDialog.open) byId('catalogue-currency').append(byId('currency-options'));
 });
-byId('pay-book-now').addEventListener('click', () => {
+payBookButton.addEventListener('click', () => {
   if (!detailProduct || !methods.length || byId('payment-link-request').hasAttribute('aria-busy')) return;
   detailsDialog.close();
   openCheckout(detailProduct);

@@ -11,7 +11,7 @@ const products = [
 ];
 const turn = () => new Promise(resolve => setImmediate(resolve));
 
-async function page({catalogueAvailable = true, ratesAvailable = true, query = ''} = {}) {
+async function page({catalogueAvailable = true, ratesAvailable = true, query = '', gateways = []} = {}) {
   const dom = new JSDOM(load('index.html'), {url: 'https://ekguru.shop/books/' + query, runScripts: 'outside-only'});
   const {window} = dom;
   const requests = [];
@@ -21,7 +21,7 @@ async function page({catalogueAvailable = true, ratesAvailable = true, query = '
   window.HTMLDialogElement.prototype.close = function () { this.open = false; };
   window.fetch = async url => {
     if (url === 'https://checkout.ekguru.shop/catalog') {
-      return {ok: catalogueAvailable, json: async () => ({products, gateways: []})};
+      return {ok: catalogueAvailable, json: async () => ({products, gateways})};
     }
     assert.equal(url, 'https://api.frankfurter.dev/v2/rates?base=USD');
     return {ok: ratesAvailable, json: async () => [{base: 'USD', quote: 'INR', rate: 90}]};
@@ -121,5 +121,32 @@ test('books stay requestable if live prices and rates are unavailable', async ()
     assert.match(document.getElementById('currency-status').textContent, /temporarily unavailable/);
   } finally {
     close();
+  }
+});
+
+test('a Razorpay book link opens its book and only offers Razorpay when available', async () => {
+  const query = '?book=03&gateway=razorpay';
+  const unavailable = await page({query, gateways: ['cashfree']});
+  try {
+    const {document} = unavailable;
+    assert.ok(document.getElementById('book-details').open);
+    assert.equal(document.getElementById('book-details-title').textContent, 'My First Hindi Conversations');
+    assert.ok(document.getElementById('pay-book-now').hidden);
+    assert.ok(!document.getElementById('book-payment-availability').hidden);
+    assert.ok(!document.getElementById('payment-link-request').hidden);
+  } finally {
+    unavailable.close();
+  }
+  const available = await page({query, gateways: ['cashfree', 'razorpay']});
+  try {
+    const {document} = available;
+    const pay = document.getElementById('pay-book-now');
+    assert.ok(!pay.hidden);
+    assert.equal(pay.textContent, 'Pay with Razorpay');
+    pay.click();
+    assert.ok(document.getElementById('checkout').open);
+    assert.deepEqual([...document.querySelectorAll('#payment-form select[name="gateway"] option')].map(option => option.value), ['razorpay']);
+  } finally {
+    available.close();
   }
 });

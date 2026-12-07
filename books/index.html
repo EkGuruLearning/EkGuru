@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="./shop.css?v=book-details-2">
   <script defer src="../js/site-config.js"></script>
   <script defer src="../js/intake.js"></script>
-  <script defer src="./shop.js?v=book-details-2"></script>
+  <script defer src="./shop.js?v=book-details-3"></script>
   <script defer src="./requests.js?v=book-details-2"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
@@ -176,6 +176,8 @@
         <a id="book-details-preview" class="contents-preview" target="_blank" rel="noopener">View watermarked contents</a>
         <ul id="book-details-included" hidden></ul>
       </div>
+      <p id="book-payment-availability" class="request-note" hidden>Razorpay checkout is currently unavailable. You can send EkGuru a request for this book below.</p>
+      <button class="button" id="pay-book-now" type="button" hidden>Pay now</button>
       <form id="payment-link-request" method="post" aria-labelledby="payment-link-heading" hidden>
         <h3 id="payment-link-heading">Request a payment link</h3>
         <p class="request-note">After checking your request, EkGuru will email you the payment link. The PDF is sent after payment is confirmed.</p>
@@ -188,7 +190,6 @@
         <p class="request-note"><a href="/privacy/">Privacy policy</a></p>
       </form>
       <p id="payment-link-status" role="status" aria-live="polite" tabindex="-1"></p>
-      <button class="button" id="pay-book-now" type="button" hidden>Pay now</button>
     </div>
   </dialog>
   <dialog id="checkout" aria-labelledby="checkout-heading">
