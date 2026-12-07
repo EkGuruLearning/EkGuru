@@ -698,15 +698,15 @@ window.EKGURU_HINDI_QUIZ =
       "type": "usage",
       "topic": "pronunciation",
       "level": "beginner",
-      "q": "What does this guide help you do?",
-      "a": "Write any English name in Devanagari",
+      "q": "What is transliterating a name?",
+      "a": "Representing its pronunciation in another script",
       "opts": [
-        "Write any English name in Devanagari",
-        "Speak with a native accent",
-        "Translate your name's meaning",
-        "Learn calligraphy"
+        "Representing its pronunciation in another script",
+        "Translating the meaning of the name",
+        "Guaranteeing one spelling for everyone",
+        "Replacing the name with a different one"
       ],
-      "explain": "Write any English name in Devanagari, letter by letter."
+      "explain": "A Devanagari spelling is an approximation; pronunciation and the person's preferred spelling matter."
     },
     {
       "id": "name-2",
@@ -722,7 +722,7 @@ window.EKGURU_HINDI_QUIZ =
         "A grammar rule",
         "A Hindi region"
       ],
-      "explain": "Devanagari is the script Hindi is written in — an abugida where consonants carry an inherent “a”."
+      "explain": "Hindi is written in Devanagari; the inherent vowel of a consonant is not always pronounced in a word."
     },
     {
       "id": "name-3",
@@ -730,15 +730,15 @@ window.EKGURU_HINDI_QUIZ =
       "type": "usage",
       "topic": "pronunciation",
       "level": "beginner",
-      "q": "Why can't English names always be written exactly?",
-      "a": "Hindi writes sounds, not spellings",
+      "q": "Why might a name have more than one Devanagari spelling?",
+      "a": "Pronunciation and spelling preferences can vary",
       "opts": [
-        "Hindi writes sounds, not spellings",
-        "Hindi has too few letters",
-        "Names are not allowed",
-        "Hindi is only spoken"
+        "Pronunciation and spelling preferences can vary",
+        "Names cannot be written in Devanagari",
+        "Every name must be translated",
+        "A person's preferred spelling does not matter"
       ],
-      "explain": "Hindi letters represent sounds, so a name is written the way it sounds, not the way it is spelt in English."
+      "explain": "Different pronunciations and established spellings can lead to different reasonable choices; ask the person."
     },
     {
       "a": "fever",

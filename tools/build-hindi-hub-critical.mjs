@@ -63,10 +63,14 @@ const pages = {
     marker: 'barakhadi-critical', link: '<link href="../../css/style.min.css" rel="stylesheet"/>'},
   'barakhadi-storybook': {path: 'learn/hindi-barakhadi/index.html', route: '/learn/hindi-barakhadi/', output: 'css/barakhadi-storybook-critical.css',
     marker: 'barakhadi-storybook-critical', link: '<link href="../../css/storybook.css" rel="stylesheet"/>', source: 'css/storybook.css'},
+  name: {path: 'learn/write-your-name-in-hindi/index.html', route: '/learn/write-your-name-in-hindi/', output: 'css/name-guide-critical.css',
+    marker: 'name-guide-critical', link: '<link href="../../css/style.min.css" rel="stylesheet"/>'},
+  'name-storybook': {path: 'learn/write-your-name-in-hindi/index.html', route: '/learn/write-your-name-in-hindi/', output: 'css/name-guide-storybook-critical.css',
+    marker: 'name-guide-storybook-critical', link: '<link href="../../css/storybook.css" rel="stylesheet"/>', source: 'css/storybook.css'},
 };
 const args = process.argv.slice(2);
 if (args.length && (args.length !== 2 || args[0] !== '--page' || !pages[args[1]])) {
-  throw new Error('Usage: node tools/build-hindi-hub-critical.mjs [--page hindi|materials|contact|tutor|learn|swar|swar-storybook|kids|preply|worksheets|worksheets-storybook|beginner|beginner-storybook|alphabet|alphabet-storybook|vowels|vowels-storybook|consonants|consonants-storybook|barakhadi|barakhadi-storybook]');
+  throw new Error('Usage: node tools/build-hindi-hub-critical.mjs [--page hindi|materials|contact|tutor|learn|swar|swar-storybook|kids|preply|worksheets|worksheets-storybook|beginner|beginner-storybook|alphabet|alphabet-storybook|vowels|vowels-storybook|consonants|consonants-storybook|barakhadi|barakhadi-storybook|name|name-storybook]');
 }
 const selected = pages[args[1] || 'hindi'];
 const sourcePath = selected.source || 'css/style.min.css';

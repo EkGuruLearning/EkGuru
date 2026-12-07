@@ -82,7 +82,7 @@ def head_block(raw, rel, code):
     if learning and 'hindi-srs.js' in raw:
         # This guide loads its compat deck with defer too; ordered deferred
         # scripts preserve migration semantics without blocking its first paint.
-        deferred = ' defer' if rel in {'learn/hindi-alphabet-for-beginners/index.html', 'learn/hindi-how-to-write-vowels/index.html', 'learn/hindi-how-to-write-consonants/index.html', 'learn/hindi-barakhadi/index.html'} else ''
+        deferred = ' defer' if rel in {'learn/hindi-alphabet-for-beginners/index.html', 'learn/hindi-how-to-write-vowels/index.html', 'learn/hindi-how-to-write-consonants/index.html', 'learn/hindi-barakhadi/index.html', 'learn/write-your-name-in-hindi/index.html'} else ''
         scripts.append(f'<script src="/js/global-srs.js"{deferred}></script>')
     for name, wanted in (('voice-languages.js', voice), ('voice.js', voice), ('speech-ui.js', 'data-eg-speaking' in raw), ('ui-motion.js', True),
                          ('global-srs.js', learning and 'hindi-srs.js' not in raw), ('retention.js', learning)):
