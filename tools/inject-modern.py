@@ -57,7 +57,7 @@ def inject_into_file(path):
         # there causes parsing and injects unused CSS. Other pages retain their
         # established script contract. Re-add it if a mount is introduced.
         if (name == "course-player" and path.relative_to(ROOT).as_posix() in
-                {"index.html", "learn/hindi/index.html", "learn/hindi/beginner/index.html", "learn/hindi-alphabet-for-beginners/index.html", "learn/hindi-how-to-write-vowels/index.html", "materials/index.html",
+                {"index.html", "learn/hindi/index.html", "learn/hindi/beginner/index.html", "learn/hindi-alphabet-for-beginners/index.html", "learn/hindi-how-to-write-vowels/index.html", "learn/hindi-how-to-write-consonants/index.html", "materials/index.html",
                  "contact/index.html", "tutor/sushila-g/index.html", "find-tutors.html",
                  "ask/hindi-for-kids-how-to-start/index.html", "ask/is-italki-or-preply-better-for-hindi/index.html"}
                 and "data-course-player" not in content):
