@@ -1,0 +1,54 @@
+name: Notify IndexNow of changed pages
+on:
+  pull_request:
+    paths:
+      - 'tools/indexnow-submit.py'
+      - 'tests/regression/test-indexnow-submit.py'
+      - '.github/workflows/indexnow.yml'
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: 'Changed, live canonical https://ekguru.shop URLs, one per line (1–100)'
+        required: true
+        type: string
+      confirm:
+        description: 'Type SEND to authorize one notification (no automatic retries)'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  preflight:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline submission safety tests
+        run: python3 tests/regression/test-indexnow-submit.py
+  notify:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm main and explicit approval
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          SELECTED_REF: ${{ github.ref }}
+        run: |
+          test "$SELECTED_REF" = 'refs/heads/main'
+          test "$CONFIRM" = 'SEND'
+      - name: Validate live pages and send one IndexNow batch
+        env:
+          REQUEST_URLS: ${{ inputs.urls }}
+          INDEXNOW_CONFIRM: ${{ inputs.confirm }}
+        run: |
+          printf '%s\n' "$REQUEST_URLS" > "$RUNNER_TEMP/indexnow-urls.txt"
+          python3 tools/indexnow-submit.py --input "$RUNNER_TEMP/indexnow-urls.txt" --send
