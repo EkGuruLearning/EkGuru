@@ -483,12 +483,7 @@
 </div>
 </section>
 <!-- ================= GROWTH ================= -->
-<!-- v52. WHY THIS EXISTS:
-     "Is it working yet" was previously unanswerable without opening
-     four different websites. This tab puts the indexing pipeline in
-     one place, with the honest state of each stage, and gives you
-     the one button that actually does something: resubmitting the
-     URL list to IndexNow. -->
+<!-- Search discovery tools: never report an opaque browser request as an accepted submission. -->
 <section hidden="" id="tab-growth">
 <div class="card">
 <h2>Where you are in the pipeline</h2>
@@ -497,17 +492,15 @@
 <div id="pipeline"></div>
 </div>
 <div class="card">
-<h2>Tell the search engines again</h2>
-<p class="muted">Pushes every URL to Bing, Yandex, DuckDuckGo, Seznam
-    and Naver. Google does not take part in IndexNow — it decides its own
-    schedule.</p>
-<div class="note warn" style="margin-top:0">
-<b>Only after a real change.</b> Resubmitting unchanged pages is
-      treated as spam and the endpoint starts ignoring you. Once per
-      content update, not on a timer.
-    </div>
-<p><button class="btn btn-primary" id="inowBtn">Submit all URLs to IndexNow</button></p>
-<div id="inowOut"></div>
+<h2>Notify participating search engines</h2>
+<p class="muted">After a real content change is deployed, use the manual
+GitHub Actions workflow <b>Notify IndexNow of changed pages</b> on main.
+Submit only changed, live canonical pages. A received notification does not
+confirm crawling or indexing. Google is not an IndexNow participant, and this
+does not notify every AI provider.</p>
+<p><a class="btn btn-primary" href="https://github.com/EkGuruLearning/EkGuru/actions/workflows/indexnow.yml" target="_blank" rel="noopener noreferrer">Open IndexNow workflow</a></p>
+<p class="muted">The workflow is available after it is merged into main; it
+requires explicit confirmation and checks the live pages and key before sending.</p>
 </div>
 <!-- v200.2 — OWNERSHIP. The site's text is EkGuru's, and "prove it" has to
        be a button and not a feeling. data/copy-index.json carries a dated
@@ -2679,14 +2672,14 @@ someone@example.com" rows="6" style="width:100%;font:inherit;padding:11px 13px;b
         pushed ? "the current build is live" : "the latest pages are not on the live site"]);
       stages.push(["2. Visitor counting", counting ? "ok" : "bad",
         counting ? "GoatCounter is running on every page" : "analytics is off on the live site"]);
-      stages.push(["3. Crawlers told", indexnow ? "ok" : "bad",
-        indexnow ? "IndexNow key is live; every push submits automatically" : "key file missing"]);
-      stages.push(["4. Bing / DuckDuckGo indexed", "warn",
-        "check it below — usually 1 to 3 days after the first submission"]);
+      stages.push(["3. IndexNow", indexnow ? "warn" : "bad",
+        indexnow ? "Key file is reachable; this does not prove a submission was sent or accepted." : "key file missing"]);
+      stages.push(["4. Bing / other search engines", "warn",
+        "Indexing and crawling are unverified; check Bing Webmaster Tools."]);
       stages.push(["5. Google indexed", "warn",
-        "2 to 6 weeks for a new domain. Nothing speeds this up except links."]);
+        "Indexing is unverified; check Search Console. IndexNow does not notify Google."]);
       stages.push(["6. Backlinks", "warn",
-        "the Preply link is still the highest-value action available, and it is not there yet"]);
+        "External backlinks require independent verification; no backlink status is inferred here."]);
 
       box.innerHTML = stages.map(function (r) { return seoRow(r[1], r[0], r[2]); }).join("");
     }).catch(function (e) { fallback(e.message); });
@@ -3443,46 +3436,8 @@ someone@example.com" rows="6" style="width:100%;font:inherit;padding:11px 13px;b
       '<a class="btn" target="_blank" rel="noopener" href="https://www.bing.com/webmasters">Bing Webmaster</a></p>';
   }
 
-  /* IndexNow from the browser. The endpoint accepts a GET with the
-     URL list as a query string, which is the only form that works
-     without a server — the JSON POST is blocked by CORS. */
-  var inowBtn = document.getElementById("inowBtn");
-  if (inowBtn) inowBtn.addEventListener("click", function () {
-    var out = document.getElementById("inowOut");
-    inowBtn.disabled = true;
-    out.innerHTML = '<p class="muted">reading the sitemap…</p>';
-
-    get(LIVE + "sitemap.xml").then(function (r) {
-      var urls = (r.text.match(/<loc>([^<]+)<\/loc>/g) || [])
-        .map(function (x) { return x.replace(/<\/?loc>/g, ""); });
-      if (!urls.length) throw new Error("the live sitemap has no URLs");
-
-      var host = LIVE.replace(/^https?:\/\//, "").replace(/\/$/, "").split("/")[0];
-      var key = "f28bc2b1708bb36cf11365b735f24f14";
-      var body = JSON.stringify({
-        host: host, key: key, keyLocation: LIVE + key + ".txt", urlList: urls
-      });
-
-      /* no-cors means we cannot read the response status. That is a
-         real limitation and the message says so rather than claiming
-         a success we cannot see. */
-      return fetch("https://api.indexnow.org/indexnow", {
-        method: "POST", mode: "no-cors",
-        headers: { "Content-Type": "application/json; charset=utf-8" },
-        body: body
-      }).then(function () { return urls.length; });
-    }).then(function (n) {
-      out.innerHTML = seoRow("ok", n + " URLs submitted to IndexNow",
-        "Bing, Yandex, DuckDuckGo, Seznam and Naver have the list. The browser " +
-        "cannot read the reply, so check Bing in a day or two to confirm. " +
-        "Every push already does this automatically.");
-      inowBtn.disabled = false;
-      try { S.track("admin_indexnow", { urls: n }); } catch (e) {}
-    }).catch(function (e) {
-      out.innerHTML = seoRow("bad", "Could not submit", e.message);
-      inowBtn.disabled = false;
-    });
-  });
+  /* IndexNow is sent only by the explicitly confirmed server-side workflow.
+     An opaque browser response cannot prove receipt. */
 
   /* =========================================================
      v80 — "ADMIN MEIN ABHI BHI 126 URL DIKHA RAHA HAI"
