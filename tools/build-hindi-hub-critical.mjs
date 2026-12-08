@@ -83,10 +83,14 @@ const pages = {
     marker: 'malayalam-worksheets-critical', link: '<link rel="stylesheet" href="../../../../css/style.min.css">'},
   'ml-worksheets-storybook': {path: 'learn/malayalam/practice/worksheets/index.html', route: '/learn/malayalam/practice/worksheets/', output: 'css/malayalam-worksheets-storybook-critical.css',
     marker: 'malayalam-worksheets-storybook-critical', link: '<link rel="stylesheet" href="../../../../css/storybook.css">', source: 'css/storybook.css'},
+  'mr-worksheets': {path: 'learn/marathi/practice/worksheets/index.html', route: '/learn/marathi/practice/worksheets/', output: 'css/marathi-worksheets-critical.css',
+    marker: 'marathi-worksheets-critical', link: '<link rel="stylesheet" href="../../../../css/style.min.css">'},
+  'mr-worksheets-storybook': {path: 'learn/marathi/practice/worksheets/index.html', route: '/learn/marathi/practice/worksheets/', output: 'css/marathi-worksheets-storybook-critical.css',
+    marker: 'marathi-worksheets-storybook-critical', link: '<link rel="stylesheet" href="../../../../css/storybook.css">', source: 'css/storybook.css'},
 };
 const args = process.argv.slice(2);
 if (args.length && (args.length !== 2 || args[0] !== '--page' || !pages[args[1]])) {
-  throw new Error('Usage: node tools/build-hindi-hub-critical.mjs [--page hindi|materials|contact|tutor|learn|swar|swar-storybook|kids|preply|worksheets|worksheets-storybook|beginner|beginner-storybook|alphabet|alphabet-storybook|vowels|vowels-storybook|consonants|consonants-storybook|barakhadi|barakhadi-storybook|name|name-storybook|bn-worksheets|bn-worksheets-storybook|gu-worksheets|gu-worksheets-storybook|kn-worksheets|kn-worksheets-storybook|ml-worksheets|ml-worksheets-storybook]');
+  throw new Error('Usage: node tools/build-hindi-hub-critical.mjs [--page hindi|materials|contact|tutor|learn|swar|swar-storybook|kids|preply|worksheets|worksheets-storybook|beginner|beginner-storybook|alphabet|alphabet-storybook|vowels|vowels-storybook|consonants|consonants-storybook|barakhadi|barakhadi-storybook|name|name-storybook|bn-worksheets|bn-worksheets-storybook|gu-worksheets|gu-worksheets-storybook|kn-worksheets|kn-worksheets-storybook|ml-worksheets|ml-worksheets-storybook|mr-worksheets|mr-worksheets-storybook]');
 }
 const selected = pages[args[1] || 'hindi'];
 const sourcePath = selected.source || 'css/style.min.css';
