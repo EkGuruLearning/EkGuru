@@ -9,6 +9,7 @@ sys.path.insert(0,str(ROOT/'tools'))
 mod=runpy.run_path(str(ROOT/'tools/build-country-language-pages.py'))
 printer=runpy.run_path(str(ROOT/'tools/build-print-sheets.py'))
 note=mod['INVENTORY_CAVEAT']
+assert '("Official or national (preliminary)", off_names)' in (ROOT/'tools/build-country-language-pages.py').read_text()
 class Page(HTMLParser):
     def __init__(self):super().__init__();self.ids=collections.Counter();self.links=[];self.canonical=[]
     def handle_starttag(self,tag,attrs):
@@ -36,6 +37,8 @@ for p in world+[ROOT/'world-languages/index.html']:
         heading=re.search(r'<h1>Languages of (.*?)</h1>',s).group(1)
         expected=html.escape(mod['inventory_lede'](html.unescape(heading)),quote=True)
         assert f'<p class="lede">{expected}</p>' in s,p
+        assert s.count("<span>Official or national (preliminary)</span>")==1,p
+        assert "<span>Official</span>" not in s,p
     assert s.index(note)>s.index('<h1>') and s.index(note)<s.index('<h2>'),p
     assert 'language codes are verified against SIL' not in s,p
     t=Page();t.feed(s);assert t.canonical==['https://ekguru.shop/'+p.parent.relative_to(ROOT).as_posix()+'/'],p

@@ -452,7 +452,7 @@ def country_page(cc, cname, subregion, living, longtail, rels, sibs, say_lang):
     lede = inventory_lede(cname)
 
     facts = [
-        ("Official", off_names),
+        ("Official or national (preliminary)", off_names),
         ("Largest L1", top[0]["language_name"] + (" ≈" + fmt_num((top[0].get("speaker_estimate") or {}).get("l1")) if top else "")) if top else None,
         ("Living (est.)", "≈%s" % living["count"] if living and living.get("count") else None),
         ("Listed here", "%d" % len({r["language_id"] for r in rels})),
