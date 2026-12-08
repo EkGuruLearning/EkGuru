@@ -101,6 +101,7 @@ ULTRA_TESTS = [
     ("Bengali worksheets: stable first paint and navigation", ["python3", "tests/regression/test-bengali-worksheets-performance.py"]),
     ("Gujarati worksheets: stable first paint and navigation", ["python3", "tests/regression/test-gujarati-worksheets-performance.py"]),
     ("Kannada worksheets: research status and stable first paint", ["python3", "tests/regression/test-kannada-worksheets-performance.py"]),
+    ("Malayalam worksheets: research status and stable first paint", ["python3", "tests/regression/test-malayalam-worksheets-performance.py"]),
     ("sitemap rebuilds never fabricate editorial freshness", ["python3", "tests/unit/test-sitemap-freshness.py"]),
     ("public crawl targets, assets and reciprocal hreflang", ["python3", "tools/discovery_integrity.py"]),
     ("discovery audit and relocation regression tests", ["python3", "tests/unit/test-discovery-integrity.py"]),
