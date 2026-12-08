@@ -38,6 +38,8 @@ import os
 import re
 import sys
 
+from lib.country_directory_links import country_directory_link
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 
@@ -317,6 +319,7 @@ def block(info, fig, taught_names, documented):
     else:
         said = ("No course exists for them here yet.")
     the_name = with_article(fig["slug"], info["name"])
+    directory_url, directory_label = country_directory_link(info["cc"], the_name)
     return (
         MARK_START + "\n"
         '<section class="ct-visual" data-documented="%d" data-taught="%d" '
@@ -330,7 +333,7 @@ def block(info, fig, taught_names, documented):
         '<figure class="ct-fig"><img src="/%s" width="320" height="200" '
         'loading="lazy" decoding="async" alt="%s"><figcaption><b>%s</b> · %s — '
         "%d language%s documented, %s "
-        '<a href="/courses/by-country/#country-%s">Courses for %s →</a></figcaption></figure>\n'
+        '<a href="%s">%s</a></figcaption></figure>\n'
         "</section>\n" % (
             documented, fig["taught"],
             esc(the_name[0].upper() + the_name[1:]), esc(the_name),
@@ -338,7 +341,7 @@ def block(info, fig, taught_names, documented):
             esc(info["name"]),
             esc(info["subregion"] or info["region"] or "world"),
             documented, "" if documented == 1 else "s",
-            said, info["cc"].upper(), esc(the_name))  # card ids are #country-XX (upper)
+            said, esc(directory_url), esc(directory_label))
         + MARK_END + "\n")
 
 
