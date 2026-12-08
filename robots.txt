@@ -10,6 +10,12 @@
 # =========================================================
 
 User-agent: *
+# Keep private admin and build paths out of compliant crawlers. robots.txt is
+# not access control; private information must not be published.
+Disallow: /admin.html
+Disallow: /tools/
+# Search-result URLs are internal UI, not landing pages.
+Disallow: /search/
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
@@ -17,11 +23,6 @@ Allow: /.well-known/llms.txt
 Allow: /opensearch.xml
 Allow: /manifest.webmanifest
 Allow: /feed.xml
-# Keep the private admin page and build scripts out of search results
-Disallow: /admin.html
-Disallow: /tools/
-# Search-results URLs with query strings are internal UI, not landing pages
-Disallow: /search/
 
 # ── Major Web, Mobile, Regional & Privacy Search Engines ────────────
 # Google, Bing, Brave, DuckDuckGo, Apple/Siri, Yahoo, Yandex, Naver,
@@ -41,10 +42,10 @@ User-agent: Yeti
 User-agent: SeznamBot
 User-agent: Qwantify
 User-agent: MojeekBot
-Allow: /
 Disallow: /admin.html
 Disallow: /tools/
 Disallow: /search/
+Allow: /
 
 # ── AI Search, Answer Engines & LLM Grounding Crawlers ──────────────
 # EkGuru welcomes citation and grounding by AI assistants and answer
@@ -54,6 +55,8 @@ User-agent: GPTBot
 User-agent: OAI-SearchBot
 User-agent: ChatGPT-User
 User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
 User-agent: Claude-Web
 User-agent: anthropic-ai
 User-agent: PerplexityBot
@@ -74,10 +77,10 @@ User-agent: Andibot
 User-agent: AI2Bot
 User-agent: CCBot
 User-agent: Bytespider
-Allow: /
 Disallow: /admin.html
 Disallow: /tools/
 Disallow: /search/
+Allow: /
 
 # ── Advertising & Quality Verification Crawlers ─────────────────────
 User-agent: Mediapartners-Google

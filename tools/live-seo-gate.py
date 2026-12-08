@@ -171,7 +171,7 @@ def run(base, sample_size=24, discovery=False, check_origins=False, check_consol
         results = list(pool.map(lambda path: fetch(base + path), paths))
     for path, result in zip(paths, results):
         errors = page_errors(result, SITE + path)
-        for bot in ("Googlebot", "Bingbot", "OAI-SearchBot", "PerplexityBot"):
+        for bot in ("Googlebot", "Bingbot", "OAI-SearchBot", "Claude-SearchBot", "Claude-User", "PerplexityBot"):
             if not parser.can_fetch(bot, SITE + path):
                 errors.append(f"robots.txt blocks {bot}")
         if result["url"] != base + path:
@@ -179,7 +179,7 @@ def run(base, sample_size=24, discovery=False, check_origins=False, check_consol
         record(path, result, errors)
 
     # UA probes are diagnostic, not proof that a verified search-engine IP is allowed.
-    for bot in ("Googlebot", "Bingbot", "OAI-SearchBot"):
+    for bot in ("Googlebot", "Bingbot", "OAI-SearchBot", "Claude-SearchBot", "Claude-User"):
         result = fetch(base + "/", bot)
         record("/", result, page_errors(result, SITE + "/"), user_agent=bot)
     missing = fetch(base + "/__ekguru_missing_seo_probe_47a1/")

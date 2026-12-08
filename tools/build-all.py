@@ -161,6 +161,7 @@ ULTRA_TESTS = [
     ("legacy migration, corrupt/future storage, quota and calendar regressions", ["node", "tests/regression/test-learning-storage.mjs"]),
     ("offline worker: private routes, aggregate quota, rollback, concurrency", ["node", "tests/regression/test-learning-worker.mjs"]),
     ("SEO, AEO & GEO discovery surfaces (OpenSearch, robots, llms-full, JSON-LD, Speculation Rules)", ["python3", "tools/build-seo-aeo-geo.py", "--check"]),
+    ("AI learning discovery: access and truthful review status", ["python3", "tests/regression/test-ai-learning-discovery.py"]),
 ]
 
 
