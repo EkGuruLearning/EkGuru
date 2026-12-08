@@ -15,7 +15,10 @@
 .bk-toggle[aria-pressed="true"]{background:#1b1a2e;color:#fff;border-color:#1b1a2e}
 .bk-bar{height:6px;border-radius:999px;background:#ece9ff;margin:8px 0 6px;overflow:hidden}
 .bk-bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#6d4aff,#b45309);transition:width .45s cubic-bezier(.2,.8,.2,1)}
-.bk-dots{list-style:none;display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:2px 0}
+/* A single scrollable row at every width prevents long level outlines from
+   filling the screen. Every dot stays keyboard reachable and full-size. */
+.bk-dots{list-style:none;display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch;gap:5px;margin:0;padding:3px 2px}
+.bk-dots>li{flex:none}
 /* The small visual dot sits inside a full 44px touch and keyboard target. */
 .bk-dot{width:44px;min-width:44px;height:44px;min-height:44px;display:grid;place-items:center;border:0;background:transparent;padding:0;cursor:pointer}
 .bk-dot::before{content:"";display:block;box-sizing:border-box;width:14px;height:14px;border-radius:50%;border:2px solid #cfc9ff;background:#fff;transition:transform .2s}
@@ -117,11 +120,6 @@ body.bk-stepping .sb-speed{bottom:calc(84px + env(safe-area-inset-bottom,0px))!i
 
 @media (max-width:600px){
   .bk-rail{padding:8px 10px 6px}
-  /* a level page has 60+ steps: one scrollable row of dots instead of a
-     sticky block that ate a third of the phone screen */
-  .bk-dots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:3px 2px}
-  .bk-dots::-webkit-scrollbar{display:none}
-  .bk-dot{flex:none}
   .bk-label{font-size:.86rem}
   .bk-nav .btn{min-width:0;flex:1}
   .bk-bigword{font-size:2.1rem}
