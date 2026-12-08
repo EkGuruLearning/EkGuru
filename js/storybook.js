@@ -302,7 +302,7 @@
           var icon = ttsRate <= 0.6 ? "🐢" : (ttsRate >= 1 ? "🐇" : "🎙");
           pill.innerHTML = icon + " <b>" + shown + "×</b> <span>speed</span>";
           var rateName = function (rate) { return rate === 1 ? "normal speed (1×)" : String(rate) + "× normal speed"; };
-          pill.setAttribute("aria-label", "Speech speed is " + rateName(ttsRate) + ". Activate to change to " + rateName(next) + ".");
+          pill.setAttribute("aria-label", shown + "× speed. Speech speed is " + rateName(ttsRate) + ". Activate to change to " + rateName(next) + ".");
           pill.title = "Speech speed " + rateName(ttsRate) + ". Activate for " + rateName(next) + ".";
           if (window.EkGuruVoice) window.EkGuruVoice.setRate(ttsRate);
           if (announce) rateStatus.textContent = "Speech speed set to " + rateName(ttsRate) + ".";

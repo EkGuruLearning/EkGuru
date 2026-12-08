@@ -170,7 +170,7 @@ def transform(html, path, countries, by_country, report=None):
         # Generated first-paint subsets mirror the shared bundle. They must
         # not be stripped as page-owned CSS or reformatted; their builders
         # manage them and verify the source hash.
-        if re.match(r'<style\s+id="(?:(?:hindi|materials)-hub|contact|sushila-profile|swar(?:-storybook)?|worksheets(?:-storybook)?|beginner(?:-storybook)?|alphabet(?:-storybook)?|vowels(?:-storybook)?|consonants(?:-storybook)?|barakhadi(?:-storybook)?|name-guide(?:-storybook)?|bengali-worksheets(?:-storybook)?|gujarati-worksheets(?:-storybook)?|learn-index|kids-question|preply-question)-critical"\s*>', m.group(0)):
+        if re.match(r'<style\s+id="(?:(?:hindi|materials)-hub|contact|sushila-profile|swar(?:-storybook)?|worksheets(?:-storybook)?|beginner(?:-storybook)?|alphabet(?:-storybook)?|vowels(?:-storybook)?|consonants(?:-storybook)?|barakhadi(?:-storybook)?|name-guide(?:-storybook)?|bengali-worksheets(?:-storybook)?|gujarati-worksheets(?:-storybook)?|kannada-worksheets(?:-storybook)?|learn-index|kids-question|preply-question)-critical"\s*>', m.group(0)):
             return m.group(0)
         # Course-rail rules are shared in css/experience.css; drop any copy left
         # in a page so it does not count as page-only CSS.

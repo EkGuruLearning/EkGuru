@@ -23,6 +23,20 @@ try {
   p=await pageFor(path);await p.waitForSelector('#w-make',{timeout:10000});
   assert.equal(await p.$$eval('#w-sheet',x=>x.length),1);await p.click('#w-make');
   assert.match(await p.$eval('#w-sheet',x=>x.textContent),/Answers/);
+  if(slug==='kannada') {
+   const voice=await p.$('.sb-speed');
+   if(voice) {
+    const before=await voice.evaluate(el=>({text:el.textContent.replace(/\s+/g,' ').trim().replace(/^\S+\s*/,''),label:el.getAttribute('aria-label')}));
+    assert.ok(before.label.includes(before.text),'speed control name contains visible text');
+    await voice.focus();await p.keyboard.press('Enter');
+    const after=await voice.evaluate(el=>({text:el.textContent.replace(/\s+/g,' ').trim().replace(/^\S+\s*/,''),label:el.getAttribute('aria-label')}));
+    assert.notEqual(after.text,before.text);assert.ok(after.label.includes(after.text));
+    const dock=await p.$('.sb-dock-btn');if(dock) {
+     const r=await dock.evaluate(el=>{const x=el.getBoundingClientRect();return {width:x.width,height:x.height}});
+     assert.ok(r.width>=24&&r.height>=24,'storybook dock has a usable target');
+    }
+   }
+  }
   const print=await p.evaluate(()=>{window.EKGURU_PRINT_SHEET.build();return document.querySelectorAll('#ekguru-print-root .ws-page').length});
   assert.equal(print,1);await p.close();console.log(`PASS ${slug}: no-JS print and interactive builder`);
  }

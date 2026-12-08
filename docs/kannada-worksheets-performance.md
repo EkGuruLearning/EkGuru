@@ -1,0 +1,9 @@
+# Kannada worksheet research page
+
+The Kannada worksheet remains a research archive, `noindex, follow`, ad-ineligible, and not approved for publication or native-speaker review. The worksheet and its answer bank are unchanged. This change restores its missing Storybook stylesheet (its controls already ran), adds an initially closed static contents list with stable `#sb-s1`–`#sb-s3` fragments, and moves generated vocabulary/progress below the worksheet. The optional voice status reserves space. Source-hash-checked first-paint subsets retain full CSS fallbacks without JavaScript.
+
+The shared Storybook speed control's accessible name now includes its visible text as well as the current and next speech rate. Mocked-device and browser checks cover the speed cycle; the change does not claim that real device voices or assistive technology were tested.
+
+Local mobile Lighthouse before: **91/97/100/69** (performance/accessibility/best practices/SEO), FCP/LCP 2.9 s, CLS 0, TBT 20 ms. Two after samples: **99/100/100/69**, FCP/LCP 1.7 s, CLS 0, TBT 0/10 ms. SEO 69 reflects the intentional `noindex` and is not a reason to bypass the publication gate. Measurements are sandbox lab readings, not live Google PageSpeed Insights, field data, proof of traffic growth, or all-100 scores.
+
+Generate subsets with `CHROME_PATH=/path/to/chromium node tools/build-hindi-hub-critical.mjs --page kn-worksheets` and `--page kn-worksheets-storybook`, then apply `lib.kannada_worksheets_critical.apply`. Regression gates include the page integrity test, `test-voice-ux.mjs`, no-JS and print tests, first-paint browser test, and `tools/quarantine-language-surfaces.py --check`. The shared Storybook JS change is not a native-language editorial review. The owner indexing-freeze CI issue is separate and remains unresolved.
