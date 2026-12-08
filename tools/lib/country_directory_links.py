@@ -10,11 +10,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 @lru_cache(maxsize=1)
-def published_country_codes():
+def published_country_directory():
     builder = runpy.run_path(str(ROOT / 'tools/build-course-countries.py'))
     courses, relations, _ = builder['load']()
     by_country, _ = builder['index'](relations, courses)
-    return frozenset(by_country)
+    return by_country
+
+
+def published_country_codes():
+    return frozenset(published_country_directory())
 
 
 def country_directory_link(code, name):

@@ -3,7 +3,7 @@
 from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
-import collections, re, runpy, sys
+import collections, html, re, runpy, sys
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools'))
 mod=runpy.run_path(str(ROOT/'tools/build-country-language-pages.py'))
@@ -32,6 +32,10 @@ for p in country:
     t=Page();t.feed(s);assert t.canonical==['https://ekguru.shop/'+p.parent.relative_to(ROOT).as_posix()+'/'],p
 for p in world+[ROOT/'world-languages/index.html']:
     s=p.read_text();assert s.count(note)==1,p
+    if p != ROOT/'world-languages/index.html':
+        heading=re.search(r'<h1>Languages of (.*?)</h1>',s).group(1)
+        expected=html.escape(mod['inventory_lede'](html.unescape(heading)),quote=True)
+        assert f'<p class="lede">{expected}</p>' in s,p
     assert s.index(note)>s.index('<h1>') and s.index(note)<s.index('<h2>'),p
     assert 'language codes are verified against SIL' not in s,p
     t=Page();t.feed(s);assert t.canonical==['https://ekguru.shop/'+p.parent.relative_to(ROOT).as_posix()+'/'],p
