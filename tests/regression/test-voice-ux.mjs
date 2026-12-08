@@ -120,6 +120,7 @@ const hindiVoice = { name: 'Hindi fixture', lang: 'hi-IN', voiceURI: 'hi-fixture
     assert.equal(pill.tagName, 'BUTTON');
     assert.equal(pill.type, 'button');
     assert.match(pill.getAttribute('aria-label'), /0\.8× normal speed.*normal speed \(1×\)/i);
+    assert.ok(pill.getAttribute('aria-label').includes('0.8× speed'), 'accessible name includes visible label');
     assert.equal(pill.getAttribute('aria-describedby'), 'sb-speed-status');
     assert.equal(status.getAttribute('role'), 'status');
     assert.equal(status.getAttribute('aria-live'), 'polite');
@@ -128,6 +129,7 @@ const hindiVoice = { name: 'Hindi fixture', lang: 'hi-IN', voiceURI: 'hi-fixture
   ok('speed cycles 0.8× → 1× → 0.6× and announces the selected rate', () => {
     pill.click();
     assert.equal(t.w.EkGuruVoice.rate(), 1);
+    assert.ok(pill.getAttribute('aria-label').includes('1× speed'));
     assert.match(pill.getAttribute('aria-label'), /normal speed \(1×\).*0\.6× normal speed/i);
     assert.equal(status.textContent, 'Speech speed set to normal speed (1×).');
     pill.click();
