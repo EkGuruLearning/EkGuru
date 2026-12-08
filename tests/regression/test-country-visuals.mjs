@@ -6,18 +6,10 @@
    language-country relations file and the course catalogue, and drops a block
    on every world-languages/<country>/ and learn-hindi-from-<country>/ page.
 
-   The failure this test exists for is the quiet one: a figure that keeps saying
-   "12 taught here" after a course is added, or a caption that promises a course
-   where none exists. So it checks the numbers against the data, not just that a
-   file is present:
-
-     · every country with a page has a figure, and every figure is valid XML
-     · the figure's text carries the country's own name in its own language
-     · the caption's numbers equal the manifest's, and the manifest's equal the
-       relations data (documented) and the catalogue (taught)
-     · a country with nothing to teach says so
-     · the block sits in the reading column, before the bands, with an <h2>
-     · the alt text is a sentence, not a filename
+   The figures show preliminary inventory counts and sourced course-directory
+   link counts. The latter must use the directory's published, reviewed
+   relationship gate, not merely an unreviewed match to the course catalogue.
+   Zero means no qualifying directory link, not that no course exists.
 
    Run:  node tests/regression/test-country-visuals.mjs
    ========================================================================== */
@@ -42,6 +34,14 @@ const rows = JSON.parse(read("data/global/language-country-relations.json")).rel
 const courses = JSON.parse(read("data/courses/index.json")).courses.filter((c) => Object.keys(c.levels || {}).length).map((c) => c.code);
 const taught = new Set(courses);
 const ALIAS = { arb: "ar", cmn: "zh", fil: "fil", npi: "npi", uzn: "uzn", zsm: "zsm" };
+const directory = new Map();
+for (const r of rows) {
+  const code = r.iso_639_1 || ALIAS[r.iso_639_3] || r.iso_639_3;
+  const sourced = (r.sources || []).some(x => x && typeof x === 'object' && x.source_url && x.evidence_type !== 'agent-compiled' && String(x.priority || '').split('-')[0] in {A:1,B:1});
+  if (!code || !r.country_id || !taught.has(code) || r.confidence !== 'high' || r.needs_human_review || !sourced) continue;
+  if (!directory.has(r.country_id)) directory.set(r.country_id, new Set());
+  directory.get(r.country_id).add(code);
+}
 
 console.log(`\n1. one figure per country (${Object.keys(figures).length})\n`);
 
@@ -82,17 +82,11 @@ for (const [cc, f] of Object.entries(figures)) {
     if (key && !seen.has(key)) { seen.add(key); documented++; }
   }
   if (documented !== f.documented) wrongDoc.push(`${cc}:${f.documented}≠${documented}`);
-  const isTaught = (r) => {
-    const cat = (r.category || "").toUpperCase();
-    if (!["OFFICIAL", "NATIONAL", "WIDELY_SPOKEN", "REGIONAL"].includes(cat)) return false;
-    const code = r.iso_639_1 || ALIAS[r.iso_639_3] || "";
-    return taught.has(code);
-  };
-  const n = new Set(mine.filter(isTaught).map((r) => r.iso_639_1 || ALIAS[r.iso_639_3])).size;
+  const n = (directory.get(cc) || new Set()).size;
   if (n !== f.taught) wrongTaught.push(`${cc}:${f.taught}≠${n}`);
 }
 ok("the documented count is the relations data", wrongDoc.length === 0, wrongDoc.slice(0, 4).join(", "));
-ok("the taught count is the course catalogue", wrongTaught.length === 0, wrongTaught.slice(0, 4).join(", "));
+ok("the count matches sourced published directory relationships", wrongTaught.length === 0, wrongTaught.slice(0, 4).join(", "));
 
 /* The caption on the page and the alt text in the manifest are two spellings of
    the same claim; they disagreed once (a list counted duplicates where the
@@ -113,16 +107,18 @@ for (const [cc, f] of Object.entries(figures)) {
   const t = (block.match(/data-taught="(\d+)"/) || [])[1];
   if (Number(d) !== f.documented) disagree.push(`${cc}:documented ${d}≠${f.documented}`);
   if (Number(t) !== f.taught) disagree.push(`${cc}:taught ${t}≠${f.taught}`);
-  if (f.taught ? !/course[rs]? on EkGuru|course[rs]? here/.test(block)
-               : !/No course exists for them here yet/.test(block)) disagree.push(`${cc}:wording`);
+  if (f.taught ? !/directory lists sourced links to published courses/.test(block)
+               : !/no sourced course relationship for this country yet; this does not mean courses are unavailable/.test(block)) disagree.push(`${cc}:wording`);
+  if (!block.includes("The inventory has not had independent source review")) disagree.push(`${cc}:review`);
 }
 ok("the caption says the same thing as the figure", disagree.length === 0, disagree.slice(0, 4).join(", "));
 
-/* A country where nothing is taught must not read like a course page. */
-const noCourse = Object.values(figures).filter((f) => f.taught === 0);
-ok(`countries with no course say so (${noCourse.length} of ${Object.keys(figures).length})`,
-  noCourse.length > 0 && noCourse.every((f) => !/of them have a course/.test(f.alt)),
-  noCourse.slice(0, 3).map((f) => f.name).join(", "));
+/* No sourced relationship is not a claim that courses are unavailable. */
+const noLinks = Object.values(figures).filter((f) => f.taught === 0);
+ok(`countries without sourced links say so (${noLinks.length} of ${Object.keys(figures).length})`,
+  noLinks.length > 0 && noLinks.every((f) => /0 sourced course links/.test(f.alt) && !/no course here/.test(f.alt)));
+ok("Australia has no directory link, India has eight, and the US has one",
+  figures.AU.taught === 0 && figures.IN.taught === 8 && figures.US.taught === 1);
 
 console.log("\n3. where the block sits\n");
 

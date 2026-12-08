@@ -7,10 +7,9 @@ hisab se."
 The level visuals answer "who is this level for" with a person whose age IS the
 level. A country page needs the other half: what the country actually sounds
 like. So every country gets one figure — a plate in the page's own colour,
-carrying the country's name, its name in its own language, its region, the
-official languages written in their own scripts, and two honest numbers: how
-many languages are documented for that country on this site, and how many of
-them EkGuru can actually teach today.
+carrying the country's name, its name in its own language, its region, selected
+names from the preliminary inventory, and counts of inventory entries and
+sourced course links in the published country directory.
 
   · the colour is derived from the country code (the same rule the course cards
     use for their accent). It is NOT presented as the flag: a flag is a
@@ -19,8 +18,8 @@ them EkGuru can actually teach today.
   · the languages come from data/global/language-country-relations.json — the
     same source the pages themselves are built from, so the picture and the
     text under it cannot disagree.
-  · the taught count comes from data/courses/index.json. A country where we
-    teach nothing says so in the picture.
+  · the link count follows the same sourced, reviewed relationship gate as
+    the country directory. Zero is not a claim that a course is unavailable.
   · every figure is a plain SVG (2-4 KB), no fonts, no requests, text stays
     text: it is readable to a screen reader, a crawler and a printer.
 
@@ -37,8 +36,9 @@ import json
 import os
 import re
 import sys
+from html import unescape
 
-from lib.country_directory_links import country_directory_link
+from lib.country_directory_links import country_directory_link, published_country_directory
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
@@ -50,13 +50,6 @@ MARK_END = "<!-- ekguru:country-visuals:end -->"
 
 COUNTRIES = "tools/_countries-cache.json"
 RELATIONS = "data/global/language-country-relations.json"
-COURSES = "data/courses/index.json"
-
-# The catalogue is keyed by ISO 639-1 and most relation rows carry it; six
-# languages only appear under their ISO 639-3 id (the same bridge
-# tools/build-course-hub.py uses).
-ISO3_ALIAS = {"arb": "ar", "cmn": "zh", "fil": "fil", "npi": "npi",
-              "uzn": "uzn", "zsm": "zsm"}
 
 RTL_SCRIPTS = {"Arab", "Hebr", "Thaa", "Nkoo", "Syrc", "Adlm"}
 
@@ -108,7 +101,7 @@ def fit_names(names, size, avail, sep=" \u00b7 "):
 
 
 def esc(t):
-    return (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+    return (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
 
 
 def theme(cc):
@@ -171,13 +164,8 @@ def relations():
     return by
 
 
-def taught_codes():
-    data = load(COURSES, {}) or {}
-    return {c["code"] for c in data.get("courses", []) if c.get("levels")}
-
-
-def figure(info, rows, taught):
-    """One country, one plate: who it is, what it sounds like, what we teach."""
+def figure(info, rows, sourced):
+    """One country, one preliminary inventory plate and directory link count."""
     a, b, tint = theme(info["cc"])
     official, spoken = [], []
     for r in rows:
@@ -199,10 +187,7 @@ def figure(info, rows, taught):
     official, spoken = uniq(official), uniq(spoken)
     headline = official or spoken[:4]
 
-    def code_of(r):
-        return r.get("iso_639_1") or ISO3_ALIAS.get(r.get("iso_639_3") or "")
-
-    taught_here = {code_of(r) for r in official + spoken if code_of(r) in taught} - {None}
+    sourced_count = len(sourced)
     documented = len({(r.get("native_name") or r.get("language_name") or "").strip()
                       for r in rows if (r.get("native_name") or r.get("language_name"))})
 
@@ -233,15 +218,10 @@ def figure(info, rows, taught):
     region = info["subregion"] or info["region"] or ""
 
     who = "%s (%s)" % (info["name"], info["cc"])
-    verb = "has" if len(taught_here) == 1 else "have"
-    alt = ("%s: %s. %d language%s documented for this country, %d of them %s a "
-           "course on EkGuru." % (who, ", ".join(n for n, _ in names) or "no official language listed",
-                                  documented, "" if documented == 1 else "s",
-                                  len(taught_here), verb))
-    if not taught_here:
-        alt = ("%s: %s. %d languages documented for this country; no course here yet — "
-               "the page is the inventory, not the promise."
-               % (who, ", ".join(n for n, _ in names) or "no official language listed", documented))
+    alt = ("%s: %s. Preliminary inventory lists %d languages. "
+           "The country directory has %d sourced course link%s for this country."
+           % (who, ", ".join(n for n, _ in names) or "no language names shown",
+              documented, sourced_count, "" if sourced_count == 1 else "s"))
 
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" '
@@ -260,10 +240,8 @@ def figure(info, rows, taught):
         '  <text x="18" y="176" font-size="12" font-weight="600" fill="%s">%s</text>\n'
         '</svg>\n')
 
-    label = "OFFICIAL LANGUAGES" if official else "MAIN LANGUAGES"
-    nums = ("%d documented · %d taught here" % (documented, len(taught_here))
-            if taught_here else
-            "%d documented · no course here yet" % documented)
+    label = "LANGUAGES LISTED"
+    nums = "%d listed · %d sourced links" % (documented, sourced_count)
     avail = 320 - 18 - 8
     list_size = 15
     kept = names
@@ -309,15 +287,14 @@ def block(info, fig, taught_names, documented):
     prose and prose can drift, so the test compares the attributes against the
     manifest and the manifest against the source data."""
     if taught_names:
-        visible = ", ".join(taught_names)
-        said = ("Published course levels are currently available for %s%s; check the course "
-                "catalogue for each exact range."
-                % (visible,
-                   (" and %d other documented language%s" %
-                    (fig["taught"] - len(taught_names), "" if fig["taught"] - len(taught_names) == 1 else "s"))
-                   if fig["taught"] > len(taught_names) else ""))
+        visible = ", ".join(esc(name) for name in taught_names)
+        remaining = fig["taught"] - len(taught_names)
+        said = ("The country directory lists sourced links to published courses in %s%s. "
+                "This does not establish local tutor availability."
+                % (visible, (" and %d more" % remaining) if remaining else ""))
     else:
-        said = ("No course exists for them here yet.")
+        said = ("The directory lists no sourced course relationship for this country yet; "
+                "this does not mean courses are unavailable.")
     the_name = with_article(fig["slug"], info["name"])
     directory_url, directory_label = country_directory_link(info["cc"], the_name)
     return (
@@ -325,9 +302,9 @@ def block(info, fig, taught_names, documented):
         '<section class="ct-visual" data-documented="%d" data-taught="%d" '
         'aria-labelledby="ct-visual-h">\n'
         '<h2 id="ct-visual-h">%s, in one picture</h2>\n'
-        "<p>The panel below is generated from the same data as the list under it: the "
-        "official languages in their own scripts, how many languages are documented for "
-        "%s, and how many of them can be learned here today. The colour is the page’s own — "
+        "<p>This panel shows language names and counts from the preliminary inventory for "
+        "%s and the number of sourced course links in the country directory. "
+        "The inventory has not had independent source review. The colour is the page’s own — "
         "this site gives every country a colour from its code, and it is not meant to be "
         "the flag.</p>\n"
         '<figure class="ct-fig"><img src="/%s" width="320" height="200" '
@@ -376,10 +353,11 @@ def main():
     check = "--check" in sys.argv
     info_map = countries()
     rel = relations()
-    taught = taught_codes()
+    sourced_directory = published_country_directory()
     os.makedirs(OUT, exist_ok=True)
 
     manifest = {"version": 1, "generated_note": "generated by tools/build-country-visuals.py",
+                "taught_field_note": "Legacy taught and taught_names fields count sourced published country-directory links, not local tutor availability.",
                 "countries": {}, "figures": {}}
     written = pages = 0
     stale = 0
@@ -398,11 +376,10 @@ def main():
                "name": info["name"], "region": info["region"],
                "subregion": info["subregion"], "slug": slug,
                "alt": "", "documented": 0, "taught": 0}
-        svg = figure(info, rows, taught)
+        sourced = sourced_directory.get(cc, {})
+        svg = figure(info, rows, sourced)
         alt = re.search(r'aria-label="([^"]*)"', svg)
-        fig["alt"] = alt.group(1) if alt else info["name"]
-        official = [r for r in rows if (r.get("category") or "").upper() in ("OFFICIAL", "NATIONAL")]
-        spoken = [r for r in rows if (r.get("category") or "").upper() in ("WIDELY_SPOKEN", "REGIONAL")]
+        fig["alt"] = unescape(alt.group(1)) if alt else info["name"]
         seen = set()
         documented = 0
         for r in rows:
@@ -410,17 +387,11 @@ def main():
             if key and key not in seen:
                 seen.add(key)
                 documented += 1
-        code_of = lambda r: r.get("iso_639_1") or ISO3_ALIAS.get(r.get("iso_639_3") or "")
+        names = sorted((entry["name"] for entry in sourced.values()), key=str.casefold)
         fig["documented"] = documented
-        taught_rows = [r for r in official + spoken if code_of(r) in taught]
-        seen_t, names = set(), []
-        for r in taught_rows:
-            code = code_of(r)
-            if code in seen_t:
-                continue
-            seen_t.add(code)
-            names.append((r.get("language_name") or code).strip())
-        fig["taught"] = len(seen_t)
+        # Historical field name retained for downstream compatibility: the
+        # count now means sourced links in the published country directory.
+        fig["taught"] = len(sourced)
         fig["taught_names"] = names[:3]
         manifest["countries"][cc] = {"name": info["name"], "slug": slug,
                                      "region": info["region"], "subregion": info["subregion"]}

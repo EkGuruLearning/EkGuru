@@ -424,6 +424,12 @@ if("serviceWorker" in navigator){window.addEventListener("load",function(){
        json.dumps(ld, ensure_ascii=False), crumb_html, body_html)
 
 
+def inventory_lede(cname):
+    return ("This preliminary guide lists language names, roles and speaker estimates "
+            "reported for %s. Entries and classifications may be incomplete or outdated; "
+            "see the research notice below." % cname)
+
+
 def country_page(cc, cname, subregion, living, longtail, rels, sibs, say_lang):
     by_group = {}
     for r in rels:
@@ -443,15 +449,7 @@ def country_page(cc, cname, subregion, living, longtail, rels, sibs, say_lang):
             break
     also_names = [r["language_name"] for r in top if r["language_name"] not in off_set][:5]
     top_names = ", ".join(also_names)
-    lede = ("The languages of %s at a glance: %s %s the official language%s. "
-            % (cname, off_names,
-               "is" if len(official) <= 2 else "are among",
-               "s" if len({r["language_name"] for r in official}) != 1 else ""))
-    if top_names:
-        lede += "The largest mother tongues here are %s. " % top_names
-    if living and living.get("count"):
-        lede += ("Linguists count roughly %s living languages in %s; "
-                 "this guide lists the major ones individually." % (living["count"], cname))
+    lede = inventory_lede(cname)
 
     facts = [
         ("Official", off_names),
