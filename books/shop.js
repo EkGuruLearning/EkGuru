@@ -11,8 +11,12 @@ const displayCurrency = byId('display-currency');
 const requestButton = byId('open-payment-request');
 const productPicker = byId('payment-link-product');
 const payBookButton = byId('pay-book-now');
+const catalogueRefreshMs = 60 * 60 * 1000;
+const catalogueRetryMs = 60 * 1000;
 const currencyPreferenceKey = 'ekguru:book-currency';
 const rates = new Map([['USD', 1]]);
+const chargeRates = new Map([['USD', 1]]);
+let rateNote = '';
 const razorpayCurrencies = new Set(['USD', 'INR', 'EUR', 'GBP', 'CAD', 'AUD', 'SGD', 'AED', 'NZD', 'JPY']);
 const descriptions = {
   '02': 'Build everyday Hindi vocabulary with photographs, Roman pronunciation and English meanings.',
@@ -60,6 +64,8 @@ let detailProduct;
 let catalogue = [];
 let methods = [];
 let submitting = false;
+let catalogueLoad;
+let nextCatalogueRefresh = 0;
 let preferredCurrency;
 try {
   const saved = localStorage.getItem(currencyPreferenceKey);
@@ -82,8 +88,8 @@ function element(tag, text, className) {
   return node;
 }
 
-function quote(cents, currency = displayCurrency.value) {
-  const rate = rates.get(currency);
+function quote(cents, currency = displayCurrency.value, source = rates) {
+  const rate = source.get(currency);
   if (rate === undefined || !Number.isSafeInteger(cents)) return;
   const format = new Intl.NumberFormat(undefined, { style: 'currency', currency });
   const digits = format.resolvedOptions().maximumFractionDigits;
@@ -112,17 +118,30 @@ function renderPrice(node, {amountMinor, baseMinor}) {
 }
 
 function supportsCurrency(gateway, currency) {
-  return gateway === 'razorpay' ? razorpayCurrencies.has(currency) : currency === 'USD';
+  return gateway === 'razorpay' ? chargeRates.has(currency) : gateway === 'cashfree' && currency === 'USD';
 }
 
 function loadCurrencies(fx) {
   rates.clear();
+  chargeRates.clear();
   rates.set('USD', 1);
+  chargeRates.set('USD', 1);
+  const validRate = rate => Number.isFinite(rate) && rate > 0;
+  for (const [currency, rate] of Object.entries(fx?.displayRates || {})) {
+    if (currency !== 'USD' && /^[A-Z]{3}$/.test(currency) && validRate(rate)) rates.set(currency, rate);
+  }
   for (const [currency, rate] of Object.entries(fx?.rates || {})) {
-    if (currency !== 'USD' && razorpayCurrencies.has(currency) && Number.isFinite(rate) && rate > 0) {
+    if (currency !== 'USD' && razorpayCurrencies.has(currency) && validRate(rate)) {
+      chargeRates.set(currency, rate);
       rates.set(currency, rate);
     }
   }
+  const asOf = typeof fx?.asOf === 'string' && Date.parse(fx.asOf);
+  rateNote = Number.isFinite(asOf) && fx.cadence === 'hourly'
+    ? 'Rate as of ' + new Date(asOf).toLocaleString() + '.'
+    : Number.isFinite(asOf) && fx.cadence === 'daily'
+      ? 'Daily reference rates: ' + new Date(asOf).toISOString().slice(0, 10) + ' (UTC).'
+      : '';
   const labels = new Intl.DisplayNames(undefined, {type: 'currency'});
   const codes = ['USD', ...[...rates.keys()].filter(code => code !== 'USD').sort()];
   displayCurrency.replaceChildren(...codes.map(code => new Option(code + ' · ' + labels.of(code), code)));
@@ -138,12 +157,14 @@ function renderCurrencyStatus() {
   const note = byId('currency-status');
   if (!rates.has(currency)) {
     note.textContent = currency + ' is temporarily unavailable. Prices are shown in USD. Choose an available currency to check out.';
-  } else if (dialog.open && !supportsCurrency(gatewayField.value, currency)) {
-    note.textContent = 'Cashfree accepts USD. Choose USD or select Razorpay if available.';
-  } else if (!methods.some(method => supportsCurrency(method, currency))) {
+  } else if (!methods.length) {
     note.textContent = 'Your payment link will confirm the amount and currency.';
+  } else if (!methods.some(method => supportsCurrency(method, currency))) {
+    note.textContent = 'Estimated price only. Choose a supported payment currency to check out.';
+  } else if (dialog.open && !supportsCurrency(gatewayField.value, currency)) {
+    note.textContent = 'Choose a payment method that supports this currency.';
   } else {
-    note.textContent = '';
+    note.textContent = currency === 'USD' ? '' : rateNote;
   }
 }
 
@@ -179,7 +200,7 @@ function openCheckout(product) {
 
 function renderCheckout() {
   const currency = displayCurrency.value;
-  const checkoutQuote = supportsCurrency(gatewayField.value, currency) && quote(selected.amountMinor);
+  const checkoutQuote = supportsCurrency(gatewayField.value, currency) && quote(selected.amountMinor, currency, chargeRates);
   byId('checkout-summary').textContent = selected.title + (checkoutQuote ? ' · ' + checkoutQuote.text : '');
   submit.disabled = submitting || !checkoutQuote;
   gatewayField.disabled = submitting;
@@ -297,17 +318,38 @@ function renderCatalogue(products) {
   }
 }
 
-async function loadCatalogue() {
+function refreshCatalogueIfDue() {
+  if (!document.hidden && !dialog.open && !detailsDialog.open && !submitting
+      && Date.now() >= nextCatalogueRefresh) void loadCatalogue(true);
+}
+
+function loadCatalogue(background = false) {
+  if (!catalogueLoad) {
+    catalogueLoad = updateCatalogue(background === true).finally(() => { catalogueLoad = undefined; });
+  }
+  return catalogueLoad;
+}
+
+async function updateCatalogue(background) {
   const message = byId('catalogue-status');
-  message.textContent = 'Loading books…';
-  byId('retry-catalogue').hidden = true;
+  if (!background) {
+    message.textContent = 'Loading books…';
+    byId('retry-catalogue').hidden = true;
+  }
   try {
-    const { products, gateways, fx } = await request('/catalog');
+    const { products, gateways, fx } = await request('/catalog', { cache: 'no-store' });
+    if (background && (dialog.open || detailsDialog.open || submitting)) {
+      nextCatalogueRefresh = Date.now() + catalogueRetryMs;
+      return;
+    }
+    nextCatalogueRefresh = Date.now() + catalogueRefreshMs;
     methods = gateways.filter(gateway => Object.hasOwn(names, gateway) && (!razorpayLink || gateway === 'razorpay'));
     loadCurrencies(fx);
     renderCatalogue(products);
     message.textContent = products.length ? '' : 'There are no books available right now.';
   } catch {
+    nextCatalogueRefresh = Date.now() + catalogueRetryMs;
+    if (background && (dialog.open || detailsDialog.open || submitting)) return;
     methods = [];
     loadCurrencies();
     renderCatalogue(printables);
@@ -394,7 +436,7 @@ form.addEventListener('submit', async event => {
   const fields = Object.fromEntries(new FormData(form));
   const product = selected;
   const currency = displayCurrency.value;
-  const chargeMinor = quote(product.amountMinor, currency).amount;
+  const chargeMinor = quote(product.amountMinor, currency, chargeRates).amount;
   const message = byId('checkout-status');
   submitting = true;
   renderCheckout();
@@ -468,7 +510,10 @@ payBookButton.addEventListener('click', () => {
   detailsDialog.close();
   openCheckout(detailProduct);
 });
-byId('retry-catalogue').addEventListener('click', loadCatalogue);
+byId('retry-catalogue').addEventListener('click', () => void loadCatalogue());
+document.addEventListener('visibilitychange', refreshCatalogueIfDue);
+window.addEventListener('focus', refreshCatalogueIfDue);
+setInterval(refreshCatalogueIfDue, catalogueRetryMs);
 byId('check-payment').addEventListener('click', () => void showReceipt(3));
 void loadCatalogue();
 if (/^[a-f0-9-]{36}$/.test(activeOrder || '')) void showReceipt(5);
