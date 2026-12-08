@@ -600,7 +600,9 @@ def transform(html, path, countries, by_country, report=None):
             return ""
         return m.group(1) + "\n" + kept.strip() + "\n</style>"
     new = re.sub(r"(<style[^>]*>)([\s\S]*?)</style>", style, html)
-    html = re.sub(r"\n{3,}", "\n\n", new)
+    # Preserve unrelated authored whitespace; stripping the ultra layer can
+    # leave blank lines which do not make the reading layer stale.
+    html = new
 
     # 3. column names for every cell
     html, tables = label_rows(html)
