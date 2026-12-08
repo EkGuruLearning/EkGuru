@@ -212,6 +212,16 @@ def build() -> str:
         lambda m: m.group(1) + _prefix_block(m.group(2), prefix) + m.group(3),
         text, count=1, flags=re.S)
 
+    # The modern-script injection layer retains the player on these pages.
+    # The root shell intentionally omits it, so preserve the generated pages'
+    # existing script contract instead of treating that layer as stale.
+    player = '<script src="js/course-player.js" defer></script>'
+    refresh = '<script src="js/refresh-guard.js" defer></script>'
+    if player not in text:
+        if refresh not in text:
+            raise ValueError("Root shell is missing the refresh guard insertion point")
+        text = text.replace(refresh, refresh + "\n" + player, 1)
+
     # The rest of this root-level shell (assets, body CTAs and scripts)
     # also needs relocation, not just the header/footer.
     return prefix_relative_references(text)
