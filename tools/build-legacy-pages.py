@@ -66,6 +66,7 @@ import os
 import re
 import sys
 import unicodedata
+from lib.country_directory_links import country_directory_link
 from html import unescape
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -501,25 +502,14 @@ def next_band(path, countries, by_country):
         if hit:
             code, name = hit
             name = _country_article(segs[1], name)
-            names = [n for _, n in by_country.get(code, [])]
-            if len(names) == 1:
-                taught = "EkGuru teaches <b>%s</b> over video, one to one, with a tutor who speaks it." % names[0]
-            elif 2 <= len(names) <= 4:
-                taught = ("EkGuru teaches <b>%s</b> over video, one to one, with tutors who speak them."
-                          % " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 2 else names))
-            elif names:
-                taught = ("EkGuru teaches <b>%d of these languages</b> over video, one to one — %s, %s, %s and %d more."
-                          % (len(names), names[0], names[1], names[2], len(names) - 3))
-            else:
-                taught = ("No course exists for the languages listed here yet — this page is the "
-                          "inventory, not the promise.")
+            directory_url, directory_label = country_directory_link(code, name)
             return (
                 '<nav class="pw-next" aria-label="Next step">\n'
-                '  <b>Learn a language of %s with a tutor</b>\n'
-                '  <p>%s The first lesson costs nothing.</p>\n'
-                '  <p><a class="btn btn-primary" href="/courses/?country=%s">Courses for %s</a>\n'
-                '  <a class="btn btn-ghost" href="/courses/by-country/#country-%s">Every language of %s</a></p>\n'
-                '</nav>\n' % (name, taught, code, name, code, name)
+                '  <b>Explore published courses</b>\n'
+                '  <p>This preliminary inventory does not establish tutor or course availability for every language listed.</p>\n'
+                '  <p><a class="btn btn-primary" href="/courses/">Explore the course hub</a>\n'
+                '  <a class="btn btn-ghost" href="%s">%s</a></p>\n'
+                '</nav>\n' % (directory_url, directory_label)
             )
     if len(segs) >= 2 and segs[0] not in ("", "courses", "learn", "languages", "world-languages"):
         course = language_of_folder(segs[0])

@@ -105,6 +105,7 @@ ULTRA_TESTS = [
     ("Marathi worksheets: stable first paint and navigation", ["python3", "tests/regression/test-marathi-worksheets-performance.py"]),
     ("sitemap rebuilds never fabricate editorial freshness", ["python3", "tests/unit/test-sitemap-freshness.py"]),
     ("public crawl targets, assets and reciprocal hreflang", ["python3", "tools/discovery_integrity.py"]),
+    ("country directory fragment links and honest fallbacks", ["python3", "tests/regression/test-country-directory-links.py"]),
     ("discovery audit and relocation regression tests", ["python3", "tests/unit/test-discovery-integrity.py"]),
     ("static landing metadata survives legacy SEO runtime", ["node", "tests/regression/test-seo-runtime.mjs"]),
     ("Hindi sentence pilot: accessible practice and preserved learning contracts", ["node", "tests/regression/test-hindi-sentence-lesson.mjs"]),
