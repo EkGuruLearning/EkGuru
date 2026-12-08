@@ -28,6 +28,8 @@ async function page({catalogueAvailable = true, catalogFx = fx, catalogue = prod
   const requests = [];
   const orders = [];
   const checkouts = [];
+  const scrolledSections = [];
+  window.Element.prototype.scrollIntoView = function () { scrolledSections.push(this.id); };
   if (rememberedCurrency) window.localStorage.setItem('ekguru:book-currency', rememberedCurrency);
   window.addEventListener('error', event => assert.fail(event.error || event.message));
   // jsdom has no modal top layer, so model its open/close state here.
@@ -69,7 +71,7 @@ async function page({catalogueAvailable = true, catalogFx = fx, catalogue = prod
   window.eval(load('shop.js'));
   window.eval(load('requests.js'));
   await turn();
-  return {document: window.document, requests, orders, checkouts, close: () => window.close()};
+  return {document: window.document, requests, orders, checkouts, scrolledSections, close: () => window.close()};
 }
 
 test('book detail submits the selected title and contact details with the USD price kept separate', async () => {
@@ -153,6 +155,16 @@ test('both age collections stay requestable if live prices and rates are unavail
     assert.ok(!document.getElementById('payment-link-request').querySelector('[type="submit"]').disabled);
     assert.ok(document.getElementById('pay-book-now').hidden);
     assert.match(document.getElementById('currency-status').textContent, /INR is temporarily unavailable/);
+  } finally {
+    close();
+  }
+});
+
+test('the ages 3–6 collection link scrolls to the books after the catalogue loads', async () => {
+  const {document, scrolledSections, close} = await page({catalogue: collections, query: '#ages-3-6'});
+  try {
+    assert.ok(!document.getElementById('browse-ages-3-6').hidden);
+    assert.deepEqual(scrolledSections, ['ages-3-6']);
   } finally {
     close();
   }

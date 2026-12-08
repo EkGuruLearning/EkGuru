@@ -72,6 +72,7 @@ const linkedBook = pageParams.get('book');
 const razorpayLink = Boolean(linkedBook) && pageParams.get('gateway') === 'razorpay';
 let openBookOnLoad = Boolean(linkedBook);
 let openRequestOnLoad = pageParams.get('request') === 'payment';
+let scrollToOlderBooks = location.hash === '#ages-3-6' && !openBookOnLoad && !openRequestOnLoad;
 let activeOrder = pageParams.get('order');
 
 function element(tag, text, className) {
@@ -283,6 +284,11 @@ function renderCatalogue(products) {
   byId('ages-0-3').hidden = !bundle && !books.length;
   byId('books-ages-3-6').replaceChildren(...olderBooks.map(productCard));
   byId('ages-3-6').hidden = !olderBooks.length;
+  byId('browse-ages-3-6').hidden = !olderBooks.length;
+  if (scrollToOlderBooks && olderBooks.length) {
+    scrollToOlderBooks = false;
+    byId('ages-3-6').scrollIntoView();
+  }
   if (requestable.length && (openBookOnLoad || openRequestOnLoad)) {
     const linkedProduct = openBookOnLoad && requestable.find(product => product.id === linkedBook);
     if (linkedProduct || openRequestOnLoad) openBookDetails(linkedProduct || undefined);
