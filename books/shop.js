@@ -4,8 +4,6 @@ const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
 const api = local ? 'http://127.0.0.1:8787' : 'https://checkout.ekguru.shop';
 const names = { razorpay: 'Razorpay', cashfree: 'Cashfree' };
 const sdk = { razorpay: 'https://checkout.razorpay.com/v1/checkout.js', cashfree: 'https://sdk.cashfree.com/js/v3/cashfree.js' };
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const priceText = cents => money.format(cents / 100);
 const byId = id => document.getElementById(id);
 const dialog = byId('checkout');
 const detailsDialog = byId('book-details');
@@ -13,7 +11,9 @@ const displayCurrency = byId('display-currency');
 const requestButton = byId('open-payment-request');
 const productPicker = byId('payment-link-product');
 const payBookButton = byId('pay-book-now');
+const currencyPreferenceKey = 'ekguru:book-currency';
 const rates = new Map([['USD', 1]]);
+const razorpayCurrencies = new Set(['USD', 'INR', 'EUR', 'GBP', 'CAD', 'AUD', 'SGD', 'AED', 'NZD', 'JPY']);
 const descriptions = {
   '02': 'Build everyday Hindi vocabulary with photographs, Roman pronunciation and English meanings.',
   '03': 'Practise simple greetings, questions and everyday phrases in Hindi.',
@@ -24,6 +24,12 @@ const descriptions = {
   '08': 'Explore Hindi consonants and practise putting sounds together to read simple words.',
   '09': 'Practise vowel signs and the barakhadi combinations used in Hindi reading.',
   '10': 'Practise reading with half letters, joined consonants and short passages.',
+  '306-01': 'Meet Hindi vowels through pictures and read-aloud practice.',
+  '306-02': 'Recognize, trace and practise writing Hindi vowels.',
+  '306-03': 'Get to know Hindi consonants through pictures and first words.',
+  '306-04': 'Build and read Hindi words as you practise vowel marks (matras).',
+  '306-05': 'Read barakhadi and practise the sounds made by consonants and vowel signs.',
+  '306-06': 'Recognize half letters and joined consonants in everyday Hindi words.',
   bundle: 'Get the complete collection of 10 printable Hindi PDFs, including the free photo book.',
 };
 // Keep requestable details available if the live pricing sheet is temporarily unreachable.
@@ -38,7 +44,13 @@ const printables = [
   ['08', 'Hindi Vyanjan and First Decoding', 'First reading skills', 1],
   ['09', 'Hindi Matras and Barakhadi', 'Vowel signs and combinations', 1],
   ['10', 'Hindi Advanced Reading', 'Early reading practice', 1],
-].map(([id, title, age, bookCount]) => ({id, title, age, bookCount}));
+  ['306-01', 'Meri Pehli Hindi Swar Kitaab', '3–6 years', 1, 'ages-3-6'],
+  ['306-02', 'Hindi Swar Practice', '3–6 years', 1, 'ages-3-6'],
+  ['306-03', 'Meri Pehli Hindi Vyanjan Kitaab', '3–6 years', 1, 'ages-3-6'],
+  ['306-04', 'Meri Pehli Hindi Shabd Aur Matra Kitaab', '3–6 years', 1, 'ages-3-6'],
+  ['306-05', 'Meri Pehli Hindi Barakhadi Kitaab', '3–6 years', 1, 'ages-3-6'],
+  ['306-06', 'Meri Pehli Hindi Aadhe Akshar Kitaab', '3–6 years', 1, 'ages-3-6'],
+].map(([id, title, age, bookCount, collection]) => ({id, title, age, bookCount, collection}));
 const form = byId('payment-form');
 const submit = form.querySelector('[type="submit"]');
 const gatewayField = form.elements.namedItem('gateway');
@@ -47,6 +59,14 @@ let selected;
 let detailProduct;
 let catalogue = [];
 let methods = [];
+let submitting = false;
+let preferredCurrency;
+try {
+  const saved = localStorage.getItem(currencyPreferenceKey);
+  if (/^[A-Z]{3}$/.test(saved)) preferredCurrency = saved;
+} catch {
+  // Currency selection still works for the current page when storage is blocked.
+}
 const pageParams = new URLSearchParams(location.search);
 const linkedBook = pageParams.get('book');
 const razorpayLink = Boolean(linkedBook) && pageParams.get('gateway') === 'razorpay';
@@ -61,11 +81,19 @@ function element(tag, text, className) {
   return node;
 }
 
+function quote(cents, currency = displayCurrency.value) {
+  const rate = rates.get(currency);
+  if (rate === undefined || !Number.isSafeInteger(cents)) return;
+  const format = new Intl.NumberFormat(undefined, { style: 'currency', currency });
+  const digits = format.resolvedOptions().maximumFractionDigits;
+  const amount = Math.round(cents * rate / 10 ** (2 - digits));
+  if (Number.isSafeInteger(amount) && amount > 0) {
+    return { amount, text: format.format(amount / 10 ** digits) + ' ' + currency };
+  }
+}
+
 function displayPrice(cents) {
-  const code = displayCurrency.value || 'USD';
-  if (code === 'USD' || !rates.has(code)) return priceText(cents) + ' USD';
-  const amount = new Intl.NumberFormat(undefined, { style: 'currency', currency: code, currencyDisplay: 'code' });
-  return '≈ ' + amount.format(cents / 100 * rates.get(code));
+  return (quote(cents) || quote(cents, 'USD'))?.text || '';
 }
 
 function renderPrice(node, {amountMinor, baseMinor}) {
@@ -82,33 +110,52 @@ function renderPrice(node, {amountMinor, baseMinor}) {
   node.append(document.createTextNode(displayPrice(amountMinor)));
 }
 
-async function loadCurrencies() {
+function supportsCurrency(gateway, currency) {
+  return gateway === 'razorpay' ? razorpayCurrencies.has(currency) : currency === 'USD';
+}
+
+function loadCurrencies(fx) {
+  rates.clear();
+  rates.set('USD', 1);
+  for (const [currency, rate] of Object.entries(fx?.rates || {})) {
+    if (currency !== 'USD' && razorpayCurrencies.has(currency) && Number.isFinite(rate) && rate > 0) {
+      rates.set(currency, rate);
+    }
+  }
+  const labels = new Intl.DisplayNames(undefined, {type: 'currency'});
+  const codes = ['USD', ...[...rates.keys()].filter(code => code !== 'USD').sort()];
+  displayCurrency.replaceChildren(...codes.map(code => new Option(code + ' · ' + labels.of(code), code)));
+  if (preferredCurrency && !rates.has(preferredCurrency)) {
+    displayCurrency.add(new Option(preferredCurrency + ' · temporarily unavailable', preferredCurrency));
+  }
+  displayCurrency.value = preferredCurrency || (rates.has(fx?.defaultCurrency) ? fx.defaultCurrency : 'USD');
+  renderCurrencyStatus();
+}
+
+function renderCurrencyStatus() {
+  const currency = displayCurrency.value;
   const note = byId('currency-status');
-  try {
-    const response = await fetch('https://api.frankfurter.dev/v2/rates?base=USD', {
-      signal: AbortSignal.timeout(5500), credentials: 'omit', referrerPolicy: 'no-referrer',
-    });
-    if (!response.ok) throw new Error('rates_unavailable');
-    const quotes = await response.json();
-    const supported = new Set(Intl.supportedValuesOf?.('currency') || []);
-    for (const {base, quote, rate} of quotes) {
-      if (base === 'USD' && /^[A-Z]{3}$/.test(quote) && quote !== 'USD'
-          && (!supported.size || supported.has(quote)) && Number.isFinite(rate) && rate > 0) rates.set(quote, rate);
-    }
-    if (rates.size < 2) throw new Error('rates_unavailable');
-    const labels = new Intl.DisplayNames(undefined, {type: 'currency'});
-    for (const currency of [...rates.keys()].filter(code => code !== 'USD').sort()) {
-      displayCurrency.add(new Option(currency + ' · ' + labels.of(currency), currency));
-    }
-  } catch {
-    note.textContent = 'Currency conversion is temporarily unavailable. Showing USD base prices. Your payment link confirms the final amount and currency.';
+  if (!rates.has(currency)) {
+    note.textContent = currency + ' is temporarily unavailable. Prices are shown in USD. Choose an available currency to check out.';
+  } else if (dialog.open && !supportsCurrency(gatewayField.value, currency)) {
+    note.textContent = 'Cashfree accepts USD. Choose USD or select Razorpay if available.';
+  } else if (!methods.some(method => supportsCurrency(method, currency))) {
+    note.textContent = 'Your payment link will confirm the amount and currency.';
+  } else {
+    note.textContent = '';
   }
 }
 
 displayCurrency.addEventListener('change', () => {
+  preferredCurrency = displayCurrency.value;
+  try { localStorage.setItem(currencyPreferenceKey, preferredCurrency); } catch {
+    // Currency selection still works for the current page when storage is blocked.
+  }
   for (const node of document.querySelectorAll('#catalogue .price[data-amount-minor], #book-details-price[data-amount-minor]')) {
     renderPrice(node, { amountMinor: Number(node.dataset.amountMinor), baseMinor: Number(node.dataset.baseMinor) });
   }
+  if (dialog.open) renderCheckout();
+  else renderCurrencyStatus();
 });
 
 async function request(path, options) {
@@ -120,11 +167,24 @@ async function request(path, options) {
 
 function openCheckout(product) {
   selected = product;
-  byId('checkout-summary').textContent = product.title + ' · ' + priceText(product.amountMinor) + ' USD';
   byId('checkout-status').textContent = '';
   gatewayField.replaceChildren(...methods.map(method => new Option(names[method], method)));
-  showPhone();
+  const compatible = methods.find(method => supportsCurrency(method, displayCurrency.value));
+  if (compatible) gatewayField.value = compatible;
+  byId('checkout-currency').append(byId('currency-options'));
   dialog.showModal();
+  renderCheckout();
+}
+
+function renderCheckout() {
+  const currency = displayCurrency.value;
+  const checkoutQuote = supportsCurrency(gatewayField.value, currency) && quote(selected.amountMinor);
+  byId('checkout-summary').textContent = selected.title + (checkoutQuote ? ' · ' + checkoutQuote.text : '');
+  submit.disabled = submitting || !checkoutQuote;
+  gatewayField.disabled = submitting;
+  displayCurrency.disabled = submitting;
+  showPhone();
+  renderCurrencyStatus();
 }
 
 function renderBookDetails(product, resetForm = false) {
@@ -147,7 +207,7 @@ function renderBookDetails(product, resetForm = false) {
   if (!bundle) preview.href = './previews/' + product.id + '.jpg';
   else preview.removeAttribute('href');
   const included = byId('book-details-included');
-  const listedBooks = catalogue.filter(item => item.id !== 'bundle' && item.id !== '01');
+  const listedBooks = catalogue.filter(item => /^0[2-9]$|^10$/.test(item.id));
   included.hidden = !bundle || listedBooks.length + 1 !== product.bookCount;
   included.replaceChildren(...(!included.hidden
     ? [element('li', 'My First Hindi Photo Book (also free)'), ...listedBooks
@@ -158,7 +218,7 @@ function renderBookDetails(product, resetForm = false) {
 function openBookDetails(product) {
   const chooseProduct = !product;
   byId('payment-link-book-picker').hidden = !chooseProduct;
-  byId(chooseProduct || razorpayLink ? 'book-details-currency' : 'catalogue-currency').append(byId('currency-options'));
+  byId('book-details-currency').append(byId('currency-options'));
   if (chooseProduct) productPicker.value = '';
   renderBookDetails(product, true);
   detailsDialog.showModal();
@@ -177,7 +237,7 @@ function productCard(product) {
   action.addEventListener('click', () => openBookDetails(product));
   const purchase = element('div', null, 'purchase');
   purchase.append(price, action);
-  const heading = element('h3');
+  const heading = element('h4');
   const title = element('button', product.title, 'book-title-button');
   title.type = 'button';
   title.addEventListener('click', () => openBookDetails(product));
@@ -213,12 +273,16 @@ function renderCatalogue(products) {
   document.dispatchEvent(new CustomEvent('ekguru:book-catalogue', { detail: products }));
   const bundle = products.find(product => product.id === 'bundle');
   const books = products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01');
-  const requestable = bundle ? [...books, bundle] : books;
+  const olderBooks = products.filter(product => product.collection === 'ages-3-6');
+  const requestable = [...books, ...(bundle ? [bundle] : []), ...olderBooks];
   productPicker.replaceChildren(new Option('Choose a book or bundle', ''),
     ...requestable.map(product => new Option(product.title, product.id)));
   requestButton.hidden = !requestable.length;
   byId('bundle').replaceChildren(...(bundle ? [productCard(bundle)] : []));
   byId('books').replaceChildren(...books.map(productCard));
+  byId('ages-0-3').hidden = !bundle && !books.length;
+  byId('books-ages-3-6').replaceChildren(...olderBooks.map(productCard));
+  byId('ages-3-6').hidden = !olderBooks.length;
   if (requestable.length && (openBookOnLoad || openRequestOnLoad)) {
     const linkedProduct = openBookOnLoad && requestable.find(product => product.id === linkedBook);
     if (linkedProduct || openRequestOnLoad) openBookDetails(linkedProduct || undefined);
@@ -232,12 +296,14 @@ async function loadCatalogue() {
   message.textContent = 'Loading books…';
   byId('retry-catalogue').hidden = true;
   try {
-    const { products, gateways } = await request('/catalog');
+    const { products, gateways, fx } = await request('/catalog');
     methods = gateways.filter(gateway => Object.hasOwn(names, gateway) && (!razorpayLink || gateway === 'razorpay'));
+    loadCurrencies(fx);
     renderCatalogue(products);
     message.textContent = products.length ? '' : 'There are no books available right now.';
   } catch {
     methods = [];
+    loadCurrencies();
     renderCatalogue(printables);
     message.textContent = 'Live prices are temporarily unavailable. You can still request a book and confirm the price by email.';
     byId('retry-catalogue').hidden = false;
@@ -318,18 +384,25 @@ function recordOrder(id) {
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
+  if (submit.disabled) return;
   const fields = Object.fromEntries(new FormData(form));
   const product = selected;
+  const currency = displayCurrency.value;
+  const chargeMinor = quote(product.amountMinor, currency).amount;
   const message = byId('checkout-status');
-  submit.disabled = true;
+  submitting = true;
+  renderCheckout();
   message.textContent = 'Opening secure payment…';
   try {
     await loadGateway(fields.gateway);
     const order = await request('/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...fields, productId: product.id, amountMinor: product.amountMinor }),
+      body: JSON.stringify({ ...fields, productId: product.id, amountMinor: product.amountMinor, currency, chargeMinor }),
     });
+    const orderCurrency = order.currency || (currency === 'USD' ? 'USD' : undefined);
+    const orderAmount = order.amountMinor ?? (currency === 'USD' ? product.amountMinor : undefined);
+    if (orderCurrency !== currency || orderAmount !== chargeMinor) throw new Error('price_changed');
     sessionStorage.setItem('ekguru-pdf-' + order.id, order.access);
     if (order.gateway === 'cashfree') {
       const result = await window.Cashfree({ mode: order.mode }).checkout({ paymentSessionId: order.sessionId, redirectTarget: '_self' });
@@ -337,7 +410,7 @@ form.addEventListener('submit', async event => {
     } else {
       dialog.close();
       const checkout = new window.Razorpay({
-        key: order.keyId, order_id: order.providerId, amount: product.amountMinor, currency: product.currency,
+        key: order.keyId, order_id: order.providerId, amount: orderAmount, currency: orderCurrency,
         name: 'EkGuru', description: product.title,
         prefill: { name: fields.name, email: fields.email },
         handler() { recordOrder(order.id); void showReceipt(5); },
@@ -347,10 +420,10 @@ form.addEventListener('submit', async event => {
     }
   } catch (error) {
     if (!dialog.open) dialog.showModal();
-    if (error.message === 'price_changed') {
+    if (['price_changed', 'quote_changed', 'currency_unavailable', 'unsupported_currency'].includes(error.message)) {
       dialog.close();
       await loadCatalogue();
-      byId('catalogue-status').textContent = 'The price changed. Choose your book again to see the current total.';
+      byId('catalogue-status').textContent = 'The price or currency availability changed. Choose your book again to see the current total.';
       byId('catalogue-heading').scrollIntoView();
     } else if (error.message === 'invalid_customer') {
       message.textContent = 'Check your name, email and phone number, then try again.';
@@ -358,13 +431,14 @@ form.addEventListener('submit', async event => {
       message.textContent = 'Checkout is temporarily unavailable. Please try again.';
     }
   } finally {
-    submit.disabled = false;
+    submitting = false;
+    renderCheckout();
   }
 });
 
-gatewayField.addEventListener('change', showPhone);
-byId('close-checkout').addEventListener('click', () => { if (!submit.disabled) dialog.close(); });
-dialog.addEventListener('cancel', event => { if (submit.disabled) event.preventDefault(); });
+gatewayField.addEventListener('change', renderCheckout);
+byId('close-checkout').addEventListener('click', () => { if (!submitting) dialog.close(); });
+dialog.addEventListener('cancel', event => { if (submitting) event.preventDefault(); });
 requestButton.addEventListener('click', () => openBookDetails());
 productPicker.addEventListener('change', () => {
   renderBookDetails(catalogue.find(product => product.id === productPicker.value));
@@ -375,9 +449,14 @@ byId('close-book-details').addEventListener('click', () => {
 detailsDialog.addEventListener('cancel', event => {
   if (byId('payment-link-request').hasAttribute('aria-busy')) event.preventDefault();
 });
-detailsDialog.addEventListener('close', () => {
-  if (!detailsDialog.open) byId('catalogue-currency').append(byId('currency-options'));
-});
+function restoreCatalogueCurrency() {
+  if (!detailsDialog.open && !dialog.open) {
+    byId('catalogue-currency').append(byId('currency-options'));
+    renderCurrencyStatus();
+  }
+}
+detailsDialog.addEventListener('close', restoreCatalogueCurrency);
+dialog.addEventListener('close', restoreCatalogueCurrency);
 payBookButton.addEventListener('click', () => {
   if (!detailProduct || !methods.length || byId('payment-link-request').hasAttribute('aria-busy')) return;
   detailsDialog.close();
@@ -386,5 +465,4 @@ payBookButton.addEventListener('click', () => {
 byId('retry-catalogue').addEventListener('click', loadCatalogue);
 byId('check-payment').addEventListener('click', () => void showReceipt(3));
 void loadCatalogue();
-void loadCurrencies();
 if (/^[a-f0-9-]{36}$/.test(activeOrder || '')) void showReceipt(5);

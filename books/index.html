@@ -8,7 +8,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Download a free printable Hindi picture book PDF for babies. Explore Hindi books and teaching materials for children, with first words, rhymes, swar and matras.">
+  <meta name="description" content="Download a free printable Hindi picture book PDF for babies. Explore ages 0–3 and 3–6 Hindi books with first words, rhymes, swar, vyanjan and matras.">
   <title>Free Hindi Picture Book PDF &amp; Hindi Books for Kids | EkGuru</title>
   <link rel="canonical" href="https://ekguru.shop/books/">
   <meta property="og:title" content="Free Hindi Picture Book PDF for Babies | EkGuru">
@@ -18,11 +18,11 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/style.min.css">
-  <link rel="stylesheet" href="./shop.css?v=book-details-2">
+  <link rel="stylesheet" href="./shop.css?v=book-collections-1">
   <script defer src="../js/site-config.js"></script>
   <script defer src="../js/intake.js"></script>
-  <script defer src="./shop.js?v=book-details-3"></script>
-  <script defer src="./requests.js?v=book-details-2"></script>
+  <script defer src="./shop.js?v=book-collections-1"></script>
+  <script defer src="./requests.js?v=book-collections-1"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
@@ -90,22 +90,35 @@
     <section id="catalogue" aria-labelledby="catalogue-heading">
       <div class="section-header">
         <h2 id="catalogue-heading">Shop Hindi PDFs</h2>
-        <p>The 10-book bundle includes the free photo book above. Choose a book to see what’s inside and request a payment link.</p>
+        <p>Choose a book to see its contents and payment options.</p>
         <button class="button" id="open-payment-request" type="button" hidden>Request a payment link</button>
       </div>
       <div id="catalogue-currency">
         <div class="currency-bar" id="currency-options">
-          <label for="display-currency">Display currency</label>
+          <label for="display-currency">Currency</label>
           <select id="display-currency" aria-describedby="currency-status">
             <option value="USD">USD · US Dollar</option>
           </select>
-          <p id="currency-status" role="status">Base prices are in USD. Other currencies are estimates. Your payment link shows the amount and currency to pay.</p>
+          <p id="currency-status" role="status"></p>
         </div>
       </div>
       <p id="catalogue-status" role="status">Loading books…</p>
       <button class="button" type="button" id="retry-catalogue" hidden>Reload books</button>
-      <div id="bundle"></div>
-      <div id="books" class="book-grid"></div>
+      <section id="ages-0-3" class="book-collection" aria-labelledby="ages-0-3-heading" hidden>
+        <div class="section-header">
+          <h3 id="ages-0-3-heading">Ages 0–3</h3>
+          <p>The 10-book bundle includes the free photo book above.</p>
+        </div>
+        <div id="bundle"></div>
+        <div id="books" class="book-grid"></div>
+      </section>
+      <section id="ages-3-6" class="book-collection" aria-labelledby="ages-3-6-heading" hidden>
+        <div class="section-header">
+          <h3 id="ages-3-6-heading">Ages 3–6</h3>
+          <p>Practise Hindi vowels, consonants and reading with six individual PDFs.</p>
+        </div>
+        <div id="books-ages-3-6" class="book-grid"></div>
+      </section>
       <noscript><p>Enable JavaScript to see book details and request a payment link.</p></noscript>
     </section>
     <section id="book-requests" class="book-requests" aria-labelledby="book-request-heading">
@@ -197,6 +210,7 @@
       <button id="close-checkout" class="close" type="button" aria-label="Close checkout">×</button>
       <h2 id="checkout-heading">Checkout</h2>
       <p id="checkout-summary"></p>
+      <div id="checkout-currency"></div>
       <form id="payment-form">
         <label>Full name<input name="name" autocomplete="name" maxlength="80" required></label>
         <label>Email for your download<input name="email" type="email" autocomplete="email" maxlength="254" required></label>

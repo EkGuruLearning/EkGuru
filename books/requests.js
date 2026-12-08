@@ -119,7 +119,7 @@
       Number.isSafeInteger(selection.amountMinor)
         ? 'Catalogue price: USD ' + (selection.amountMinor / 100).toFixed(2)
         : 'Catalogue price: unavailable at time of request',
-      'Display currency selected: ' + document.getElementById('display-currency').value,
+      'Preferred payment currency: ' + document.getElementById('display-currency').value,
     ].join('\n');
 
     submit.disabled = true;

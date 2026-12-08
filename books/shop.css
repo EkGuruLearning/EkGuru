@@ -19,10 +19,10 @@ button, input, select { font: inherit; }
 .shop-wrap { width: min(1110px, calc(100% - 42px)); margin-inline: auto; }
 .shop-hero { min-height: 465px; display: grid; grid-template-columns: 1fr .95fr; gap: 32px; align-items: center; padding-block: 60px 56px; border-bottom: 1px solid var(--line); }
 .eyebrow { color: var(--green); text-transform: uppercase; font-size: .75rem; letter-spacing: .115em; font-weight: 750; }
-h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; }
+h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; margin: 0; }
 h1 { font-size: clamp(2.9rem, 6.6vw, 5.5rem); line-height: .99; letter-spacing: -.055em; }
 h2 { font-size: clamp(1.85rem, 4.2vw, 2.75rem); line-height: 1.07; letter-spacing: -.028em; }
-h3 { font-size: clamp(1.25rem, 2.15vw, 1.52rem); line-height: 1.11; }
+h3, h4 { font-size: clamp(1.25rem, 2.15vw, 1.52rem); line-height: 1.11; }
 .lede { color: var(--muted); max-width: 47ch; line-height: 1.65; margin-block: 20px 25px; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 .hero-actions > a:not(.button) { display: inline-flex; align-items: center; min-height: 44px; }
@@ -40,13 +40,16 @@ h3 { font-size: clamp(1.25rem, 2.15vw, 1.52rem); line-height: 1.11; }
 .currency-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 18px; }
 .currency-bar select { width: auto; max-width: 100%; margin: 0; }
 .currency-bar p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .85rem; }
+.currency-bar p:empty { display: none; }
+.book-collection + .book-collection { margin-top: 38px; }
+.book-collection .section-header h3 { font-size: clamp(1.55rem, 3vw, 2.1rem); }
 .free-book { margin-top: 36px; scroll-margin-top: 22px; }
 .free-book .button { flex-shrink: 0; }
 .free-book .bundle-meta { max-width: 68ch; }
 .section-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; margin-bottom: 20px; }
 .section-header p, .detail, #checkout-summary { color: var(--muted); margin: 0; }
 .bundle { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: clamp(18px, 4vw, 32px); background: #e7ede0; border: 1px solid #cdd7c7; border-radius: 13px; margin-bottom: 22px; }
-.bundle h3 { font-size: clamp(1.5rem, 3vw, 2.05rem); }
+.bundle h4 { font-size: clamp(1.5rem, 3vw, 2.05rem); }
 .bundle .detail { margin-top: 8px; }
 .purchase { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .price { font-weight: 760; white-space: nowrap; }
@@ -78,6 +81,7 @@ input, select { display: block; margin-top: 5px; padding: 10px; width: 100%; min
 #checkout-status:empty { display: none; }
 #book-details { width: min(550px, calc(100% - 30px)); }
 #book-details-title { padding-right: 35px; }
+#book-details-currency { margin-top: 12px; }
 #payment-link-book-picker { display: block; margin-block: 16px; }
 #book-details-age { margin-top: 8px; }
 #book-details-description { line-height: 1.55; }
