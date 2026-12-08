@@ -53,6 +53,9 @@ const pages = {
   name: {url:'/learn/write-your-name-in-hindi/', path:'learn/write-your-name-in-hindi/index.html', marker:'name-guide-critical', prefix:'../../',
     selectors:['.hdr','.hdr-in','.logo','.art','.crumb','.sb-chapter','h1','.eg-byline','.sb-toc','.pg-note'],
     link:'[data-eg-static-toc] a', expected:'#sb-s1'},
+  'bn-worksheets': {url:'/learn/bengali/practice/worksheets/', path:'learn/bengali/practice/worksheets/index.html', marker:'bengali-worksheets-critical', prefix:'../../../../',
+    selectors:['.hdr','.hdr-in','.logo','.art','.crumb','.sb-chapter','h1','.eg-byline','.eg-review-notice','.sb-toc','.lede'],
+    link:'[data-eg-static-toc] a', expected:'#sb-s1'},
 
 
 };
@@ -64,7 +67,7 @@ const page = fs.readFileSync(config.path, 'utf8');
 const marker = new RegExp(`<!-- ekguru:${config.marker}:start -->[\\s\\S]*?<!-- ekguru:${config.marker}:end -->`);
 assert.match(page, marker);
 let original = page.replace(marker, `<link href="${config.prefix}css/style.min.css" rel="stylesheet"/>`);
-if (['swar-critical','worksheets-critical','beginner-critical','alphabet-critical','vowels-critical','consonants-critical','barakhadi-critical','name-guide-critical'].includes(config.marker)) {
+if (['swar-critical','worksheets-critical','beginner-critical','alphabet-critical','vowels-critical','consonants-critical','barakhadi-critical','name-guide-critical','bengali-worksheets-critical'].includes(config.marker)) {
   const name = config.marker.replace('-critical', '');
   const storybookMarker = new RegExp(`<!-- ekguru:${name}-storybook-critical:start -->[\\s\\S]*?<!-- ekguru:${name}-storybook-critical:end -->`);
   assert.match(original, storybookMarker);
@@ -86,7 +89,7 @@ async function visit(width, theme, mode) {
     if (req.isNavigationRequest() && mode === 'baseline')
       req.respond({status:200, contentType:'text/html; charset=utf-8', body:original});
     else if (blockFullCSS && (new URL(req.url()).pathname === '/css/style.min.css' ||
-      (['swar-critical','worksheets-critical','beginner-critical','alphabet-critical','vowels-critical','consonants-critical','barakhadi-critical','name-guide-critical'].includes(config.marker) && new URL(req.url()).pathname === '/css/storybook.css'))) req.abort();
+      (['swar-critical','worksheets-critical','beginner-critical','alphabet-critical','vowels-critical','consonants-critical','barakhadi-critical','name-guide-critical','bengali-worksheets-critical'].includes(config.marker) && new URL(req.url()).pathname === '/css/storybook.css'))) req.abort();
     else if (new URL(req.url()).origin === url.origin) req.continue();
     else req.abort();
   });
@@ -397,7 +400,7 @@ try {
   }
   const nojs = await visit(390, 'light', 'nojs');
   assert.ok(nojs.stylesheet, 'no-JS visitors receive the full stylesheet');
-  if (['swar-critical','worksheets-critical','beginner-critical','alphabet-critical','vowels-critical','consonants-critical','barakhadi-critical','name-guide-critical'].includes(config.marker)) assert.ok(nojs.storybookStylesheet, 'no-JS visitors receive the full storybook stylesheet');
+  if (['swar-critical','worksheets-critical','beginner-critical','alphabet-critical','vowels-critical','consonants-critical','barakhadi-critical','name-guide-critical','bengali-worksheets-critical'].includes(config.marker)) assert.ok(nojs.storybookStylesheet, 'no-JS visitors receive the full storybook stylesheet');
   assert.equal(nojs.firstLink, config.expected);
   console.log(`PASS ${config.url} first paint: mobile/desktop, themes, menu and no-JS fallback`);
 } finally { await browser.close(); }

@@ -41,13 +41,13 @@ for p in worksheets:
     assert not any(n>1 for n in t.ids.values()),p
     assert '<!-- ekguru:static-sheet -->\n<!-- ekguru:sample-sheet -->' in s,p
     assert 'With JavaScript enabled' in s and 'otherwise print this sample.' in s,p
-    fallback=s[s.index('<!-- ekguru:static-sheet -->'):s.index('<h2>How the ',s.index('<!-- ekguru:static-sheet -->'))]
+    fallback=s[s.index('<!-- ekguru:static-sheet -->'):re.search(r'<h2(?: id="sb-s2")?>How the ',s).start()]
     assert 'lang="' in fallback and not re.search(r'<div lang="',fallback),p
     out,kind=printer['mark']('./'+p.relative_to(ROOT).as_posix(),s)
     assert kind=='worksheet builder' and out==s,p
     # A freshly generated page with no baked sample must not acquire two.
     opening=re.search(r'<div id="ws-app"[^>]*>',s)
-    end=s.index('<h2>How the ',opening.end())
+    end=re.search(r'<h2(?: id="sb-s2")?>How the ',s[opening.end():]).start()+opening.end()
     fresh=s[:opening.end()]+'</div>\n  '+s[end:]
     created,_=printer['mark']('./'+p.relative_to(ROOT).as_posix(),fresh)
     assert created.count('id="w-sheet"')==1,p

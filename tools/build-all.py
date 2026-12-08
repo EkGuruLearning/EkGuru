@@ -98,6 +98,7 @@ ULTRA_TESTS = [
     ("country phrase consolidation stays bounded, crawlable and ad-free", ["python3", "tests/regression/test-country-phrase-consolidation.py"]),
     ("400 page batch: country routines, research caveats and worksheets", ["python3", "tests/regression/test-400-page-batch.py"]),
     ("nine worksheet fallbacks, builder and printable output", ["node", "tests/regression/test-nine-worksheet-fallbacks.mjs"]),
+    ("Bengali worksheets: stable first paint and navigation", ["python3", "tests/regression/test-bengali-worksheets-performance.py"]),
     ("sitemap rebuilds never fabricate editorial freshness", ["python3", "tests/unit/test-sitemap-freshness.py"]),
     ("public crawl targets, assets and reciprocal hreflang", ["python3", "tools/discovery_integrity.py"]),
     ("discovery audit and relocation regression tests", ["python3", "tests/unit/test-discovery-integrity.py"]),
