@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://ekguru.shop/languages/gu/level/a1/tea-counter/">
+<title>EkGuru · Gujarati A1 · At the tea counter</title>
+<style>
+:root{color-scheme:light;--bg:#fff7fa;--card:#fff;--fg:#1b0b14;--quiet:#6b4a5c;--pink:#d81b72;--focus:#6b4bff;--line:rgba(27,11,20,.14);--good:#0b7a55;--bad:#c8102e;--mint:#a8f5d8}
+:root[data-dark]{color-scheme:dark;--bg:#12061c;--card:#1e0f2d;--fg:#fff1f8;--quiet:#d0b4c8;--pink:#ff5ca8;--focus:#ae9bff;--line:rgba(255,255,255,.18);--good:#a8f5d8;--bad:#ff9caa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.62 Inter,system-ui,sans-serif}header,main,footer{width:min(68rem,100% - 2rem);margin:auto}header,footer{padding:1rem 0}header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.65rem}h1,h2,.brand{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.15}h1{font-size:clamp(2.6rem,7vw,4.8rem);letter-spacing:-.055em;margin:.5rem 0}h2{font-size:1.4rem;margin:.3rem 0}.hero,.card{padding:clamp(1rem,3vw,2rem);background:var(--card);border:1px solid var(--line);border-radius:1.2rem}.hero{border-top:6px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,#d81b72,#6b4bff) border-box}.grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}.badge{border-radius:1rem;padding:.15rem .65rem;background:var(--mint);color:#1b0b14;font-weight:700}.step{color:var(--pink);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800}.muted,.latin{color:var(--quiet)}[lang=gu]{font-family:"Noto Sans Gujarati",Shruti,system-ui,sans-serif}.phrase{display:block;font-size:clamp(1.2rem,3vw,1.6rem);font-weight:700}.dialogue>div,.gloss{border-bottom:1px solid var(--line);padding:.55rem 0}.dialogue>div:last-child{border:0}.group{display:flex;flex-wrap:wrap;gap:.5rem;margin:.4rem 0}fieldset{border:1px solid var(--line);border-radius:.75rem;margin:.8rem 0;padding:.6rem}legend{font-weight:750}button{border:1px solid var(--line);border-radius:.6rem;min-height:44px;padding:.4rem .75rem;color:var(--fg);background:var(--bg);font:inherit;font-weight:650;cursor:pointer}button[aria-pressed=true],button:hover{border-color:var(--pink)}:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.correct{color:var(--good)}.incorrect{color:var(--bad)}progress{display:block;width:min(16rem,100%);accent-color:var(--pink)}a{color:var(--focus)}[hidden]{display:none!important}@media(max-width:650px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<header><strong class="brand">EkGuru / Course Studio</strong><nav class="group" aria-label="Lesson settings"><button id="roman" type="button" aria-pressed="true">Hide romanization</button><button id="theme" type="button" aria-pressed="false">Dark theme</button></nav></header>
+<main>
+<section class="hero"><span class="badge">Gujarati A1 · 8 minutes</span> <small class="muted">Practice preview · Native-speaker review pending</small><h1>At the tea counter</h1><p>You're ordering refreshments with a friend. Read a simple order, change the quantity, and ask for water or tea.</p><label id="progress-label" for="progress">Practice: 0 of 2 steps</label><progress id="progress" value="0" max="2"></progress></section>
+<div class="grid">
+<section class="card"><div class="step">01 · Read</div><h2>One order, two items</h2><div class="dialogue">
+<div><b>Customer</b><span lang="gu" class="phrase">એક ચા આપો.</span><span class="latin">Ek chā āpo. · </span>One tea, please.</div>
+<div><b>Server</b><span lang="gu" class="phrase">બીજું કંઈ?</span><span class="latin">Bījũ kaī̃? · </span>Anything else?</div>
+<div><b>Customer</b><span lang="gu" class="phrase">એક ગ્લાસ પાણી પણ આપો.</span><span class="latin">Ek glās pāṇī paṇ āpo. · </span>Can I have a glass of water, too?</div>
+</div><p class="muted">At a counter, <span lang="gu">આપો</span> is the polite request form of “give.” No need to address the server as “brother” or “sister.”</p></section>
+<section class="card"><div class="step">02 · Notice</div><h2>Read the menu cues</h2>
+<p class="gloss"><span class="phrase" lang="gu">એક / બે</span><span class="latin">ek / be · </span>one / two</p><p class="gloss"><span class="phrase" lang="gu">ચા / પાણી</span><span class="latin">chā / pāṇī · </span>tea / water</p><p class="gloss"><span class="phrase" lang="gu">બે ગ્લાસ પાણી</span><span class="latin">be glās pāṇī · </span>two glasses of water</p>
+<p class="muted">In these examples, the order is quantity → drink (or quantity → glass → water) → <span lang="gu">આપો</span>. Compare <span lang="gu">આપો</span> with Hindi <span lang="hi">दीजिए</span>.</p></section>
+<section class="card"><div class="step">03 · Build an order</div><h2>Order two glasses of water</h2><p id="build-hint" class="muted">Choose one quantity and one drink. Read the Gujarati line before checking it.</p>
+<fieldset aria-describedby="build-hint"><legend>Quantity</legend><div class="group"><button type="button" lang="gu" data-quantity="એક" aria-pressed="false">એક · 1</button><button type="button" lang="gu" data-quantity="બે" aria-pressed="false">બે · 2</button></div></fieldset>
+<fieldset><legend>Drink</legend><div class="group"><button type="button" lang="gu" data-drink="ચા" aria-pressed="false">ચા</button><button type="button" lang="gu" data-drink="ગ્લાસ પાણી" aria-pressed="false">ગ્લાસ પાણી</button></div></fieldset>
+<p class="phrase" lang="gu" id="order" aria-label="Your order">___ ___ આપો.</p><button id="check" type="button">Check order</button><p id="feedback" role="status">Choose a quantity and a drink.</p></section>
+<section class="card"><div class="step">04 · Speak</div><h2>Ask for something different</h2><p>Without looking back, order two teas. Then respond to “Anything else?” by asking for one glass of water, too. Switch roles with a partner.</p>
+<details><summary>Show the model</summary><p class="phrase" lang="gu">બે ચા આપો. એક ગ્લાસ પાણી પણ આપો.</p><p class="latin">Be chā āpo. Ek glās pāṇī paṇ āpo.</p></details>
+<p><button type="button" id="spoken" aria-pressed="false">Mark speaking practice done</button></p><p class="muted">Self-check only. No microphone or account.</p></section>
+</div></main><footer class="muted">Practice preview; native-speaker review is pending. <a href="https://ekguru.shop/languages/gu/level/a1/">Back to Gujarati A1</a> · <a href="https://ekguru.shop/learn/gujarati/practice/conversation/">More Gujarati conversation practice</a></footer>
+<script>
+'use strict';
+const by=id=>document.getElementById(id);
+const state={quantity:'',drink:'',built:false,spoken:false};
+function update(){const n=Number(state.built)+Number(state.spoken);by('progress').value=n;by('progress-label').textContent='Practice: '+n+' of 2 steps';}
+for(const key of ['quantity','drink']){
+ const controls=[...document.querySelectorAll('[data-'+key+']')];
+ for(const b of controls)b.addEventListener('click',()=>{
+   state[key]=b.dataset[key];for(const btn of controls)btn.setAttribute('aria-pressed',String(btn===b));
+   by('order').textContent=(state.quantity||'___')+' '+(state.drink||'___')+' આપો.';
+   by('feedback').textContent='Read your order, then check it.';by('feedback').className='';
+ });
+}
+by('check').addEventListener('click',()=>{
+ const f=by('feedback'),complete=Boolean(state.quantity&&state.drink),correct=state.quantity==='બે'&&state.drink==='ગ્લાસ પાણી';
+ f.textContent=correct?'Correct. You ordered two glasses of water.':!complete?'Choose both a quantity and a drink.':state.quantity!=='બે'?'Check the quantity: એક is one, બે is two.':'Check the drink: ચા is tea, પાણી is water.';
+ f.className=correct?'correct':'incorrect';if(correct)state.built=true;update();
+});
+by('spoken').addEventListener('click',()=>{state.spoken=!state.spoken;by('spoken').setAttribute('aria-pressed',String(state.spoken));by('spoken').textContent=state.spoken?'Speaking practice done ✓':'Mark speaking practice done';update();});
+by('roman').addEventListener('click',()=>{const shown=by('roman').getAttribute('aria-pressed')!=='true';by('roman').setAttribute('aria-pressed',String(shown));by('roman').textContent=(shown?'Hide':'Show')+' romanization';for(const p of document.querySelectorAll('.latin'))p.hidden=!shown;});
+by('theme').addEventListener('click',()=>{const dark=document.documentElement.toggleAttribute('data-dark');by('theme').setAttribute('aria-pressed',String(dark));});
+</script></body></html>
