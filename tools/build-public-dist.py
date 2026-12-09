@@ -136,6 +136,21 @@ COURSE_PREVIEWS = {
     "gu": ("tea-counter", "At the tea counter"),
     "mr": ("find-your-way", "Asking for directions"),
 }
+# Add only completed, checked pages. Put planned lesson titles on the
+# roadmap without linking them until a source is ready.
+COURSE_SEQUENCE_PAGES = {
+    "hi": (
+        ("guided-practice", "hi-roadmap", "Hindi A1 guided practice roadmap"),
+        ("where-are-you-from", "hi-02", "02 · Ask where someone is from"),
+    ),
+}
+
+def preview_files():
+    for code, (slug, _) in COURSE_PREVIEWS.items():
+        yield code, slug, code
+        for extra_slug, source, _ in COURSE_SEQUENCE_PAGES.get(code, ()):
+            yield code, extra_slug, source
+
 A1_PARENT = re.compile(r"^languages/([a-z]{2})/level/a1/index\.html$")
 LESSON_CONTROLS = re.compile(rb'<section class="eg-lesson-controls"(?=\s|>)')
 PUBLIC_ORIGIN = "https://ekguru.shop"
@@ -152,10 +167,12 @@ def add_course_preview_link(html, rel):
         return html
     slug, label = COURSE_PREVIEWS[page[1]]
     _, url = preview_paths(page[1], slug)
+    extras = "".join('<p><a href="%s">%s</a></p>' % (preview_paths(page[1], extra_slug)[1], extra_label)
+                     for extra_slug, _, extra_label in COURSE_SEQUENCE_PAGES.get(page[1], ()))
     link = ('<section class="eg-lesson-controls" aria-labelledby="eg-a1-practice-preview">'
             '<h2 id="eg-a1-practice-preview">Extra A1 practice</h2>'
             '<p><a href="%s">%s</a> · Practice preview; native-speaker review pending.</p>'
-            '</section>\n') % (url, label)
+            '%s</section>\n') % (url, label, extras)
     needle = ('href="%s"' % url).encode("utf-8")
     if needle in html:
         return html
@@ -166,15 +183,17 @@ def add_course_preview_link(html, rel):
 
 
 def copy_course_previews(out):
-    for code, (slug, _) in COURSE_PREVIEWS.items():
+    count = 0
+    for code, slug, stem in preview_files():
         _, url = preview_paths(code, slug)
-        source = os.path.join(ROOT, "src", "course-practice-previews", code + ".html")
+        source = os.path.join(ROOT, "src", "course-practice-previews", stem + ".html")
         target = os.path.join(out, url.lstrip("/"), "index.html")
         if os.path.exists(target):
             raise ValueError("Duplicate practice preview output: " + url)
         os.makedirs(os.path.dirname(target), exist_ok=True)
         shutil.copy2(source, target)
-    return len(COURSE_PREVIEWS)
+        count += 1
+    return count
 
 
 def build(out):
@@ -224,7 +243,7 @@ def check_ads_txt(out):
 
 def check_course_previews(out, sitemap_urls):
     failures = []
-    for code, (slug, _) in COURSE_PREVIEWS.items():
+    for code, slug, _ in preview_files():
         parent, url = preview_paths(code, slug)
         try:
             with open(os.path.join(out, parent.lstrip("/"), "index.html"), "rb") as f:
