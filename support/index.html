@@ -140,6 +140,36 @@
       <span class="support-option-arrow" aria-hidden="true">→</span></a>
   </div>
 
+  <p class="support-note">EkGuru does not list names from hosted payment links. If on-site checkout is available, you can separately choose to show a display name on this page.</p>
+
+  <details class="faq" id="support-api" hidden>
+    <summary>Razorpay API checkout · Choose your amount</summary>
+    <form id="support-api-form">
+      <p>Contribute in Indian rupees (INR). Enter payment details only in the Razorpay window.</p>
+      <p>
+        <label for="support-api-amount">Amount (₹)</label><br>
+        <input id="support-api-amount" type="number" inputmode="decimal" min="1" max="25000" step="0.01" placeholder="250" required>
+      </p>
+      <fieldset>
+        <legend>Show your name on the public supporters list?</legend>
+        <label><input type="radio" name="support-visibility" value="private" checked> No, keep me private</label><br>
+        <label><input type="radio" name="support-visibility" value="public"> Yes, show my chosen display name</label>
+      </fieldset>
+      <p id="support-api-name-field" hidden>
+        <label for="support-api-display-name">Public display name (a first name or alias)</label><br>
+        <input id="support-api-display-name" type="text" maxlength="50" autocomplete="off" disabled>
+      </p>
+      <p>Only your chosen name can be listed, and only after Razorpay confirms the payment. We never list your amount, email, phone or payment reference.</p>
+      <button class="btn btn-primary" type="submit" id="support-api-pay" disabled>Continue with Razorpay</button>
+      <button class="btn btn-ghost" type="button" id="support-api-recheck" hidden>Check payment status</button>
+      <p id="support-api-status" role="status" aria-live="polite"></p>
+    </form>
+  </details>
+  <section id="support-public-names" hidden aria-labelledby="support-public-names-title">
+    <h3 id="support-public-names-title">Thank you to our supporters</h3>
+    <ul id="support-public-names-list"></ul>
+  </section>
+
   <div class="support-options-wrap" id="support-options">
     <!-- EXTRA sheet methods only (UPI, Stripe, crypto, Revolut),
          rendered by js/support.js. Empty until one exists. -->
@@ -199,6 +229,7 @@
 <script defer="" src="../js/tutors/_overrides.js"></script>
 <script defer="" src="../js/settings.js"></script>
 <script defer="" src="../js/support.js"></script>
+<script defer src="../js/support-api.js"></script>
 <script defer="" src="../js/experience.js"></script>
 <script defer="">
 document.addEventListener("DOMContentLoaded",function(){
