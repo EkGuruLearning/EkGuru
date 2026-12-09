@@ -8,7 +8,7 @@ import { supportWorker } from "./worker.mjs";
 const origin = "https://support-test.ekguru.shop";
 async function setup() {
   const db = new DatabaseSync(":memory:");
-  for (const file of ["0001_support_orders.sql", "0002_support_recovery.sql"]) db.exec(readFileSync(new URL("./migrations/" + file, import.meta.url), "utf8"));
+  for (const file of ["0001_support_orders.sql", "0002_support_recovery.sql", "0003_support_public_note.sql"]) db.exec(readFileSync(new URL("./migrations/" + file, import.meta.url), "utf8"));
   const env = {
     SHOP_ORIGIN: origin, SANDBOX_ORIGIN: origin, PAYMENT_MODE: "test", SUPPORT_CHECKOUT_ENABLED: "true",
     RAZORPAY_KEY_ID: "rzp_test_example", RAZORPAY_KEY_SECRET: "test-key-secret", RAZORPAY_WEBHOOK_SECRET: "test-webhook-secret",
@@ -54,11 +54,12 @@ async function setup() {
     return call("/webhooks/razorpay", payload, { "X-Razorpay-Signature": signature });
   }
   const health = async () => (await call("/health")).json();
-  const names = async () => (await call("/supporters")).json();
+  const supporters = async () => (await call("/supporters")).json();
+  const names = async () => ({names:(await supporters()).names});
   const cron = () => worker.scheduled({}, env);
   await cron();
   const due = order => db.prepare("UPDATE support_orders SET next_check_at = ? WHERE order_id = ?").run(Date.now()-10000,order.orderId);
-  return { db, env, call, post, make, settle, webhook, health, names, count: () => count,
+  return { db, env, call, post, make, settle, webhook, health, names, supporters, count: () => count,
     cron, due, paths, setProbeStatus: s => {probeStatus = s;}, recovery: (...items) => { recovered = items; }, payment: () => payment
   };
 }
@@ -157,4 +158,43 @@ test("cron quietly recovers existing, exact captured orders even while new check
   assert.deepEqual(await a.names(), {names:["Asha"]});
   assert.equal((await a.post("/verify",proof)).status,"captured");
   assert.ok(a.paths.slice(start).every(([,method])=>method==="GET"));
+});
+
+
+test("public notes and amounts require version 2 opt-in; legacy and private donations stay private", async () => {
+  const a = await setup();
+  assert.equal((await a.health()).privacyVersion, 2);
+  const old = await a.make({showName:true,displayName:"Old Consent",publicNote:"This must not show"});
+  const priv = await a.make({showName:false,displayName:"Private Name",publicNote:"Private note",publicConsentVersion:2});
+  const next = await a.make({showName:true,displayName:"Asha",publicNote:"Free Hindi lessons 🙌",publicConsentVersion:2});
+  const d = a.db.prepare("SELECT public_note FROM support_orders WHERE order_id=?");
+  assert.equal(d.get(priv.orderId).public_note, null);
+  for (const o of [old,priv,next]) assert.equal((await a.post("/verify",a.settle(o))).status,"captured");
+  const data = (await a.supporters()).supporters;
+  assert.equal(data.length,2);
+  assert.deepEqual(data.find(x=>x.displayName==="Old Consent"),{displayName:"Old Consent",amountMinor:null,currency:"INR",publicNote:""});
+  assert.deepEqual(data.find(x=>x.displayName==="Asha"),{displayName:"Asha",amountMinor:2000,currency:"INR",publicNote:"Free Hindi lessons 🙌"});
+});
+
+test("long or identifying notes are rejected before making an order", async () => {
+  const a = await setup();
+  for (const publicNote of ["a".repeat(161),"hello@example.com","www.example.com","१२-३४-५६","<script>"]) {
+    assert.equal((await a.call("/orders",{amountMinor:100,showName:true,displayName:"Asha",publicConsentVersion:2,publicNote})).status,400);
+  }
+  assert.equal(a.count(),0);
+});
+
+test("private ledger records every captured opt-in or opt-out exactly once", async () => {
+  const a = await setup();
+  const priv = await a.make({showName:false,displayName:"Private Name"});
+  const pub = await a.make({showName:true,displayName:"Public Alias",publicConsentVersion:2,publicNote:"Thanks"});
+  assert.equal(a.db.prepare("SELECT COUNT(*) AS n FROM support_sheet_export").get().n, 0);
+  for (const p of [priv,pub]) {
+    const proof = a.settle(p);
+    assert.equal((await a.post("/verify",proof)).status,"captured");
+    assert.equal((await a.post("/verify",proof)).status,"captured");
+  }
+  const report = a.db.prepare("SELECT * FROM support_sheet_export ORDER BY seq").all();
+  assert.deepEqual(report.map(r=>[r.seq,r.show_name]),[[1,0],[2,1]]);
+  assert.deepEqual(Object.keys(report[0]),["seq","payment_id","captured_at","amount_minor","show_name"]);
 });
