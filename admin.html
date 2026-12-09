@@ -2480,9 +2480,10 @@ someone@example.com" rows="6" style="width:100%;font:inherit;padding:11px 13px;b
         return n > 0 ? { state: "ok", detail: n + " sitemap lines" }
                      : { state: "bad", detail: "no Sitemap: line" };
       }),
-      check("IndexNow key file is live", LIVE + "f28bc2b1708bb36cf11365b735f24f14.txt", function (r) {
-        return r.ok ? { state: "ok", detail: "search engines can verify you" }
-                    : { state: "bad", detail: "HTTP " + r.status + " — IndexNow will return 403" };
+      check("IndexNow key file is live", LIVE + "f016e731ca4c47cfa3a7684fc2224064.txt", function (r) {
+        if (!r.ok) return { state: "bad", detail: "HTTP " + r.status };
+        return r.text.trim() === "f016e731ca4c47cfa3a7684fc2224064" ? { state: "ok", detail: "published key matches" }
+                    : { state: "bad", detail: "the live key does not match the configured key" };
       }),
       check("Search Console tag present", LIVE, function (r) {
         return /google-site-verification/.test(r.text)
@@ -2664,7 +2665,7 @@ someone@example.com" rows="6" style="width:100%;font:inherit;padding:11px 13px;b
       get(LIVE + "js/site-config.js").then(function (r) {
         return /provider:\s*"goatcounter"/.test(r.text);
       }).catch(function () { return false; }),
-      get(LIVE + "f28bc2b1708bb36cf11365b735f24f14.txt").then(function (r) { return r.ok; }).catch(function () { return false; })
+      get(LIVE + "f016e731ca4c47cfa3a7684fc2224064.txt").then(function (r) { return r.ok && r.text.trim() === "f016e731ca4c47cfa3a7684fc2224064"; }).catch(function () { return false; })
     ]).then(function (a) {
       var pushed = a[0], counting = a[1], indexnow = a[2];
 
@@ -2673,7 +2674,7 @@ someone@example.com" rows="6" style="width:100%;font:inherit;padding:11px 13px;b
       stages.push(["2. Visitor counting", counting ? "ok" : "bad",
         counting ? "GoatCounter is running on every page" : "analytics is off on the live site"]);
       stages.push(["3. IndexNow", indexnow ? "warn" : "bad",
-        indexnow ? "Key file is reachable; this does not prove a submission was sent or accepted." : "key file missing"]);
+        indexnow ? "Key file is reachable; this does not prove a submission was sent or accepted." : "key file missing or mismatched"]);
       stages.push(["4. Bing / other search engines", "warn",
         "Indexing and crawling are unverified; check Bing Webmaster Tools."]);
       stages.push(["5. Google indexed", "warn",

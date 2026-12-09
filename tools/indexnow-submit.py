@@ -23,7 +23,7 @@ from urllib.robotparser import RobotFileParser
 ROOT = Path(__file__).resolve().parents[1]
 SITE = 'https://ekguru.shop'
 ENDPOINT = 'https://api.indexnow.org/indexnow'
-KEY = 'f28bc2b1708bb36cf11365b735f24f14'
+KEY = 'f016e731ca4c47cfa3a7684fc2224064'
 KEY_URL = SITE + '/' + KEY + '.txt'
 NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
 MAX_URLS = 100
