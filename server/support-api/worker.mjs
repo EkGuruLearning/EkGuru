@@ -127,21 +127,44 @@ async function reconcileDue(fetcher, env, now) {
   }
 }
 
+async function verifyGateway(fetcher, env, now) {
+  const claim = await query(env, `INSERT INTO support_gateway_probe(slot,attempted_at,result) VALUES (1,?,'checking')
+    ON CONFLICT(slot) DO UPDATE SET attempted_at=excluded.attempted_at,result='checking'
+    WHERE support_gateway_probe.attempted_at <= excluded.attempted_at - 120000 RETURNING attempted_at`, now).first();
+  if (!claim) return ready(env);
+  const finish = result => query(env,
+    "UPDATE support_gateway_probe SET result=? WHERE slot=1 AND attempted_at=?", result, now).run();
+  if (!configured(env)) {
+    await finish("credential_format");
+    return false;
+  }
+  let problem = "unavailable";
+  try {
+    // Authenticate with a read; never parse, keep or expose merchant order data.
+    const auth = "Basic " + btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET);
+    const res = await fetcher("https://api.razorpay.com/v1/orders?count=1", {
+      method:"GET", headers:{Authorization:auth}, redirect:"error", signal:AbortSignal.timeout(6000)
+    });
+    if (res.status === 401 || res.status === 403) problem = "gateway_auth";
+    if (res.body) res.body.cancel().catch(() => {});
+    if (!res.ok) throw new Error("gateway_unavailable");
+    await query(env, "INSERT INTO support_gateway_ready (slot, credential_hash, verified_at) VALUES (1, ?, ?) ON CONFLICT(slot) DO UPDATE SET credential_hash=excluded.credential_hash, verified_at=excluded.verified_at WHERE excluded.verified_at >= support_gateway_ready.verified_at",
+      await credentialHash(env), now).run();
+    await finish("ok");
+    return true;
+  } catch (_) {
+    await query(env, "DELETE FROM support_gateway_ready WHERE slot=1 AND verified_at<=?", now).run();
+    await finish(problem);
+    return false;
+  }
+}
+
 export function supportWorker(fetcher = fetch) {
   return {
     async scheduled(_event, env) {
       if (!configured(env)) return;
       const now = Date.now();
-      try {
-        // This proves the credentials authenticate, not that a payment was made.
-        // Discard the authenticated response without reading merchant order data.
-        await provider(fetcher, env, "/orders?count=1", undefined, true);
-        await query(env, "INSERT INTO support_gateway_ready (slot, credential_hash, verified_at) VALUES (1, ?, ?) ON CONFLICT(slot) DO UPDATE SET credential_hash=excluded.credential_hash, verified_at=excluded.verified_at WHERE excluded.verified_at >= support_gateway_ready.verified_at",
-          await credentialHash(env), now).run();
-      } catch (_) {
-        await query(env, "DELETE FROM support_gateway_ready WHERE slot = 1 AND verified_at <= ?", now).run();
-        return;
-      }
+      if (!await verifyGateway(fetcher, env, now)) return;
       await reconcileDue(fetcher, env, now);
     },
     async fetch(request, env) {
@@ -150,7 +173,16 @@ export function supportWorker(fetcher = fetch) {
       const method = request.method, origin = request.headers.get("Origin");
       const respond = (data, status) => output(request, env, data, status);
       if (method === "OPTIONS") return origin && origin === env.SHOP_ORIGIN ? respond(null, 204) : respond({ error: "forbidden" }, 403);
-      if (method === "GET" && path === "/health") return respond({ checkoutOpen: await ready(env), privacyVersion: 2 });
+      if (method === "GET" && path === "/health") {
+        let open = await ready(env);
+        if (!open && origin === env.SHOP_ORIGIN && env.PAYMENT_MODE === "live" &&
+            env.SUPPORT_CHECKOUT_ENABLED === "true" && env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
+          // A single globally throttled probe can recover readiness if cron is delayed.
+          await verifyGateway(fetcher, env, Date.now());
+          open = await ready(env);
+        }
+        return respond({ checkoutOpen: open, privacyVersion: 2 });
+      }
       if (method === "GET" && path === "/supporters") {
         const { results } = await query(env, "SELECT display_name, amount_minor, public_consent_version, public_note FROM support_orders WHERE show_name = 1 AND captured_at IS NOT NULL ORDER BY captured_at DESC, payment_id DESC LIMIT 15").all();
         const supporters = results.flatMap(x => {
