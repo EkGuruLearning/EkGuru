@@ -152,27 +152,31 @@
       </p>
       <fieldset id="support-api-public-option" hidden>
         <legend>Supporters list (optional)</legend>
-        <label><input type="checkbox" id="support-api-public-consent" disabled> Show my chosen name, contribution amount and any note I enter on the public supporters list.</label>
+        <label><input type="checkbox" id="support-api-public-consent" disabled> Show my chosen name, contribution amount and my note on the public supporters list.</label>
         <div id="support-api-public-fields" hidden>
           <p>
             <label for="support-api-display-name">Public display name (a first name or alias)</label><br>
             <input id="support-api-display-name" type="text" maxlength="50" autocomplete="off" disabled>
           </p>
-          <p>
-            <label for="support-api-public-note">Public note (optional, up to 160 characters)</label><br>
-            <textarea id="support-api-public-note" maxlength="320" rows="3" aria-describedby="support-api-note-hint" disabled></textarea>
-            <small id="support-api-note-hint" style="display:block">Keep it short. Don't include email addresses, phone numbers, payment references or links.</small>
-          </p>
+
         </div>
       </fieldset>
-      <p>Leave the box unchecked to stay private. Nothing is listed before Razorpay confirms the payment.</p>
+      <div id="support-api-note-field" hidden>
+        <p>
+          <label for="support-api-public-note">Your note (required, up to 160 characters)</label><br>
+          <textarea id="support-api-public-note" maxlength="320" rows="3" aria-describedby="support-api-note-hint" disabled></textarea>
+          <small id="support-api-note-hint" style="display:block">Leave out contact details, payment references and links. Your note is private unless you tick the box above.</small>
+        </p>
+      </div>
+      <p>Leave the box unchecked to keep your contribution private. Nothing is listed before Razorpay confirms the payment.</p>
       <button class="btn btn-primary" type="submit" id="support-api-pay" disabled>Continue with Razorpay</button>
       <button class="btn btn-ghost" type="button" id="support-api-recheck" hidden>Check payment status</button>
       <p id="support-api-status" role="status" aria-live="polite"></p>
     </form>
   </details>
-  <section id="support-public-names" hidden aria-labelledby="support-public-names-title">
+  <section id="support-public-names" aria-labelledby="support-public-names-title">
     <h3 id="support-public-names-title">Thank you to our supporters</h3>
+    <p id="support-public-names-message" role="status">Supporters who choose to be listed will appear here.</p>
     <ul id="support-public-names-list"></ul>
   </section>
 
@@ -235,7 +239,7 @@
 <script defer="" src="../js/tutors/_overrides.js"></script>
 <script defer="" src="../js/settings.js"></script>
 <script defer="" src="../js/support.js"></script>
-<script defer src="../js/support-api.js?v=2"></script>
+<script defer src="../js/support-api.js?v=3"></script>
 <script defer="" src="../js/experience.js"></script>
 <script defer="">
 document.addEventListener("DOMContentLoaded",function(){

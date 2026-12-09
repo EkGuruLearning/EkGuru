@@ -82,7 +82,7 @@ async function fetchWithTimeout(fetcher, url, options, ms) {
 
 async function provider(fetcher, env, path, body, discard = false) {
   const resp = await fetchWithTimeout(fetcher, "https://api.razorpay.com/v1" + path, {
-    method: body ? "POST" : "GET", redirect: "error",
+    method: body ? "POST" : "GET", redirect: "manual",
     headers: { Authorization: "Basic " + btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET), "Content-Type": "application/json" },
     ...(body ? { body: JSON.stringify(body) } : {}),
   }, 8000);
@@ -178,6 +178,13 @@ export function supportWorker(fetcher = (...args) => globalThis.fetch(...args)) 
       await reconcileDue(fetcher, env, now);
     },
     async fetch(request, env) {
+    let attemptPhase = "";
+    const recordAttempt = async (phase, result) => {
+      try {
+        await query(env, "INSERT INTO support_checkout_attempt(slot,at_ms,phase,result) VALUES (1,?,?,?) ON CONFLICT(slot) DO UPDATE SET at_ms=excluded.at_ms,phase=excluded.phase,result=excluded.result",
+          Date.now(), phase, result).run();
+      } catch (_) { /* Diagnostics must not create a checkout failure. */ }
+    };
     try {
       const path = new URL(request.url).pathname;
       const method = request.method, origin = request.headers.get("Origin");
@@ -191,7 +198,7 @@ export function supportWorker(fetcher = (...args) => globalThis.fetch(...args)) 
           await verifyGateway(fetcher, env, Date.now());
           open = await ready(env);
         }
-        return respond({ checkoutOpen: open, privacyVersion: 2 });
+        return respond({ checkoutOpen: open, privacyVersion: 3 });
       }
       if (method === "GET" && path === "/supporters") {
         const { results } = await query(env, "SELECT display_name, amount_minor, public_consent_version, public_note FROM support_orders WHERE show_name = 1 AND captured_at IS NOT NULL ORDER BY captured_at DESC, payment_id DESC LIMIT 15").all();
@@ -229,7 +236,7 @@ export function supportWorker(fetcher = (...args) => globalThis.fetch(...args)) 
       if (!/^application\/json(?:;|$)/i.test(request.headers.get("Content-Type") || "")) fail(415, "invalid_content_type");
       const data = json(raw);
       if (path === "/orders") {
-        const { amountMinor, showName, displayName, publicConsentVersion, publicNote } = data;
+        const { amountMinor, showName, displayName, publicConsentVersion, publicNote, supportNote, noteVersion } = data;
         if (!Number.isSafeInteger(amountMinor) || amountMinor < MIN || amountMinor > MAX) fail(400, "invalid_amount");
         if (showName !== undefined && typeof showName !== "boolean") fail(400, "invalid_consent");
         const optedIn = showName === true;
@@ -237,14 +244,22 @@ export function supportWorker(fetcher = (...args) => globalThis.fetch(...args)) 
         if (optedIn && !name) fail(400, "invalid_display_name");
         if (publicConsentVersion !== undefined && publicConsentVersion !== 2) fail(400, "invalid_consent");
         const full = optedIn && publicConsentVersion === 2;
-        const note = full && publicNote !== undefined ? cleanPublicNote(publicNote) : "";
+        if (noteVersion !== undefined && noteVersion !== 1) fail(400, "invalid_note");
+        const privateNote = noteVersion === 1 ? cleanPublicNote(supportNote) : "";
+        if (noteVersion === 1 && !privateNote) fail(400, "invalid_note");
+        const note = full ? (noteVersion === 1 ? privateNote : publicNote !== undefined ? cleanPublicNote(publicNote) : "") : "";
         if (note === null) fail(400, "invalid_public_note");
-        const receipt = "sup_" + crypto.randomUUID().replaceAll("-", "");
+        attemptPhase = "prepare";
+        const receipt = "sup_" + hex(crypto.getRandomValues(new Uint8Array(16)));
+        attemptPhase = "razorpay";
         const p = await provider(fetcher, env, "/orders", { amount: amountMinor, currency: "INR", receipt, notes: { scope: TAG } });
+        attemptPhase = "provider_reply";
         if (!ORDER.test(p.id) || p.amount !== amountMinor || p.currency !== "INR" || p.receipt !== receipt) fail(502, "gateway_unavailable");
+        attemptPhase = "local_insert";
         const statusToken = hex(crypto.getRandomValues(new Uint8Array(32)));
-        await query(env, "INSERT INTO support_orders (order_id, amount_minor, token_hash, show_name, display_name, created_at, next_check_at, public_consent_version, public_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-          p.id, amountMinor, await hash(statusToken), Number(optedIn), name, Date.now(), Date.now() + 5 * MINUTE, full ? 2 : 1, note || null).run();
+        await query(env, "INSERT INTO support_orders (order_id, amount_minor, token_hash, show_name, display_name, created_at, next_check_at, public_consent_version, public_note, support_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          p.id, amountMinor, await hash(statusToken), Number(optedIn), name, Date.now(), Date.now() + 5 * MINUTE, full ? 2 : 1, note || null, privateNote || null).run();
+        await recordAttempt("finished", "order_created");
         return respond({ orderId: p.id, keyId: env.RAZORPAY_KEY_ID, amountMinor, currency: "INR", statusToken }, 201);
       }
       const { orderId, paymentId, signature, statusToken } = data;
@@ -255,6 +270,14 @@ export function supportWorker(fetcher = (...args) => globalThis.fetch(...args)) 
       if (!await authentic(enc.encode(order.order_id + "|" + paymentId), signature, env.RAZORPAY_KEY_SECRET)) fail(401, "invalid_signature");
       return respond({ status: await capture(fetcher, env, order, paymentId) });
     } catch (error) {
+      if (attemptPhase) {
+        const raw = String(error?.message || "");
+        const result = Number.isInteger(error.status) ? "http_" + error.status :
+          /D1_TYPE_ERROR/i.test(raw) ? "db_bind" : /D1_ERROR/i.test(raw) ? "db_query" :
+          /aborted/i.test(raw) ? "aborted" : /illegal invocation/i.test(raw) ? "illegal_invocation" :
+          ["TypeError", "SyntaxError", "AbortError"].includes(error?.name) ? error.name : "internal";
+        await recordAttempt(attemptPhase, result);
+      }
       const status = Number.isInteger(error.status) && error.status >= 400 && error.status <= 599 ? error.status : 503;
       return output(request, env, { error: Number.isInteger(error.status) ? error.message : "temporarily_unavailable" }, status);
     }

@@ -14,12 +14,15 @@
   const consent = byId("support-api-public-consent");
   const publicFields = byId("support-api-public-fields");
   const noteInput = byId("support-api-public-note");
+  const noteField = byId("support-api-note-field");
+  const listMessage = byId("support-public-names-message");
   const payButton = byId("support-api-pay");
   const recheck = byId("support-api-recheck");
   const status = byId("support-api-status");
   const nameList = byId("support-public-names-list");
   const namePattern = /^[\p{L}\p{M}][\p{L}\p{M} .'’\-]{0,49}$/u;
   let canPublish = false;
+  let requiresNote = false;
   let pending = null;
   let busy = false;
 
@@ -34,7 +37,12 @@
       options.body = JSON.stringify(body);
     }
     const response = await fetch(api + path, options);
-    if (!response.ok) throw new Error("Support checkout unavailable");
+    if (!response.ok) {
+      const info = await response.json().catch(() => ({}));
+      const error = new Error("Support checkout unavailable");
+      error.code = typeof info.error === "string" ? info.error : "";
+      throw error;
+    }
     return response.json();
   }
 
@@ -74,7 +82,8 @@ function cleanPublicNote(value) {
       return [item];
     });
     nameList.replaceChildren(...nodes);
-    byId("support-public-names").hidden = !nodes.length;
+    listMessage.hidden = nodes.length > 0;
+    if (!nodes.length) listMessage.textContent = "No supporters have chosen to appear here yet.";
   }
 
   let sdk;
@@ -125,11 +134,13 @@ function cleanPublicNote(value) {
   function syncNameChoice() {
     const optedIn = canPublish && consent.checked;
     publicFields.hidden = !optedIn;
-    nameInput.disabled = noteInput.disabled = !optedIn;
+    nameInput.disabled = !optedIn;
+    noteInput.disabled = !requiresNote;
+    noteInput.required = requiresNote;
     nameInput.required = optedIn;
     nameInput.setCustomValidity("");
     noteInput.setCustomValidity("");
-    if (!optedIn) { nameInput.value = ""; noteInput.value = ""; }
+    if (!optedIn) nameInput.value = "";
   }
   consent.addEventListener("change", syncNameChoice);
   nameInput.addEventListener("input", () => nameInput.setCustomValidity(""));
@@ -154,8 +165,8 @@ function cleanPublicNote(value) {
       return;
     }
 
-    const publicNote = showName ? cleanPublicNote(noteInput.value) : "";
-    if (publicNote === null) {
+    const supportNote = requiresNote ? cleanPublicNote(noteInput.value) : "";
+    if (requiresNote && !supportNote) {
       noteInput.setCustomValidity("Use up to 160 characters. Leave out contact details, payment references and links.");
       noteInput.reportValidity();
       return;
@@ -163,15 +174,18 @@ function cleanPublicNote(value) {
 
     setBusy(true);
     show("Opening Razorpay checkout…");
+    let stage = "sdk";
     try {
       const Razorpay = await razorpaySdk();
+      stage = "order";
       const order = await request("/orders", {
-        amountMinor, showName, ...(showName ? { displayName, publicConsentVersion: 2, ...(publicNote ? {publicNote} : {}) } : {})
+        amountMinor, showName, ...(showName ? {displayName, publicConsentVersion:2} : {}), ...(requiresNote ? {noteVersion:1, supportNote} : {})
       });
       if (!/^order_[A-Za-z0-9]+$/.test(order.orderId || "") || !/^rzp_live_[A-Za-z0-9]+$/.test(order.keyId || "") ||
           order.amountMinor !== amountMinor || order.currency !== "INR" || typeof order.statusToken !== "string" || !order.statusToken) {
         throw new Error("Invalid checkout response");
       }
+      stage = "window";
       const checkout = new Razorpay({
         key: order.keyId, order_id: order.orderId, amount: order.amountMinor, currency: order.currency,
         name: "EkGuru", description: "One-time contribution to EkGuru",
@@ -193,9 +207,14 @@ function cleanPublicNote(value) {
         if (!pending) show("Razorpay did not confirm payment. Follow the instructions in the checkout window.");
       });
       checkout.open();
-    } catch (_) {
+    } catch (error) {
       setBusy(false);
-      show("On-site checkout couldn't start. You can still use the hosted payment options above.");
+      const fallback = "The hosted Razorpay link above is still available.";
+      if (stage === "sdk") show("The Razorpay checkout script did not load. " + fallback);
+      else if (error.code === "rate_limit") show("Too many checkout requests. Wait a minute before trying again.");
+      else if (error.code === "invalid_note" || error.code === "invalid_public_note") show("Enter a short note without contact details, payment references or links.");
+      else if (stage === "order") show("Razorpay checkout could not prepare the order. " + fallback);
+      else show("The Razorpay payment window did not open. " + fallback);
     }
   });
 
@@ -203,6 +222,8 @@ function cleanPublicNote(value) {
   request("/health").then((health) => {
     if (!Number.isSafeInteger(health.privacyVersion) || health.privacyVersion < 1) return;
     canPublish = health.privacyVersion >= 2;
+    requiresNote = health.privacyVersion >= 3;
+    noteField.hidden = !requiresNote;
     publicOption.hidden = !canPublish;
     consent.disabled = !canPublish;
     syncNameChoice();
