@@ -6,9 +6,9 @@ import { test } from "node:test";
 import { supportWorker } from "./worker.mjs";
 
 const origin = "https://support-test.ekguru.shop";
-function setup() {
+async function setup() {
   const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync(new URL("./migrations/0001_support_orders.sql", import.meta.url), "utf8"));
+  for (const file of ["0001_support_orders.sql", "0002_support_recovery.sql"]) db.exec(readFileSync(new URL("./migrations/" + file, import.meta.url), "utf8"));
   const env = {
     SHOP_ORIGIN: origin, SANDBOX_ORIGIN: origin, PAYMENT_MODE: "test", SUPPORT_CHECKOUT_ENABLED: "true",
     RAZORPAY_KEY_ID: "rzp_test_example", RAZORPAY_KEY_SECRET: "test-key-secret", RAZORPAY_WEBHOOK_SECRET: "test-webhook-secret",
@@ -19,9 +19,13 @@ function setup() {
       run: async () => db.prepare(sql).run(...args),
     }) }) }
   };
-  let count = 0, payment;
+  let count = 0, payment, probeStatus = 200, recovered = [];
+  const paths = [];
   const worker = supportWorker(async (url, options) => {
     assert.equal(new URL(url).hostname, "api.razorpay.com");
+    paths.push([new URL(url).pathname, options.method]);
+    if (url.endsWith("/orders?count=1")) return new Response("not parsed", { status: probeStatus });
+    if (/\/orders\/order_[A-Za-z0-9]+\/payments$/.test(url)) return Response.json({items: recovered});
     if (url.endsWith("/orders")) {
       const { amount, currency, receipt, notes } = JSON.parse(options.body);
       assert.deepEqual(notes, { scope: "ekguru-support-v1" });
@@ -40,7 +44,7 @@ function setup() {
   const make = (fields = {}) => post("/orders", { amountMinor: 2000, ...fields });
   function settle(order, patch = {}) {
     payment = { id: "pay_example" + order.orderId.slice(-1), order_id: order.orderId, amount: order.amountMinor,
-      currency: "INR", status: "captured", captured: true, ...patch };
+      currency: "INR", status: "captured", captured: true, amount_refunded: 0, refund_status: null, ...patch };
     const signature = createHmac("sha256", env.RAZORPAY_KEY_SECRET).update(order.orderId + "|" + payment.id).digest("hex");
     return { orderId: order.orderId, paymentId: payment.id, signature, statusToken: order.statusToken };
   }
@@ -51,11 +55,16 @@ function setup() {
   }
   const health = async () => (await call("/health")).json();
   const names = async () => (await call("/supporters")).json();
-  return { db, env, call, post, make, settle, webhook, health, names, count: () => count };
+  const cron = () => worker.scheduled({}, env);
+  await cron();
+  const due = order => db.prepare("UPDATE support_orders SET next_check_at = ? WHERE order_id = ?").run(Date.now()-10000,order.orderId);
+  return { db, env, call, post, make, settle, webhook, health, names, count: () => count,
+    cron, due, paths, setProbeStatus: s => {probeStatus = s;}, recovery: (...items) => { recovered = items; }, payment: () => payment
+  };
 }
 
 test("default private, explicit opt-in, and captured status control publication", async () => {
-  const a = setup();
+  const a = await setup();
   assert.equal((await a.health()).checkoutOpen, true);
   const privateOrder = await a.make({ displayName: "Private Alias" });
   const publicOrder = await a.make({ showName: true, displayName: "नमस्ते दोस्त" });
@@ -73,7 +82,7 @@ test("default private, explicit opt-in, and captured status control publication"
 });
 
 test("invalid origin, amount, alias, token, signature, currency or order fail closed", async () => {
-  const a = setup();
+  const a = await setup();
   assert.equal((await a.call("/orders", { amountMinor: 100 }, { Origin: "https://other.example" })).status, 403);
   for (const invalid of [{amountMinor:200.1}, {showName:"true"}, {showName:true,displayName:"name@example.com"},{showName:true,displayName:"Alias 1"}]) {
     assert.equal((await a.call("/orders", { amountMinor: 2000, ...invalid })).status, 400);
@@ -91,7 +100,7 @@ test("invalid origin, amount, alias, token, signature, currency or order fail cl
 });
 
 test("signed webhook completes only known Support orders, including after activation is paused", async () => {
-  const a = setup();
+  const a = await setup();
   const order = await a.make({ showName: true, displayName: "Support Friend" });
   const { paymentId } = a.settle(order);
   a.env.SUPPORT_CHECKOUT_ENABLED = "false";
@@ -106,9 +115,46 @@ test("signed webhook completes only known Support orders, including after activa
 });
 
 test("test credentials cannot enable production or undesignated origins", async () => {
-  const a = setup();
+  const a = await setup();
   a.env.SHOP_ORIGIN = "https://something.example";
   assert.equal((await a.health()).checkoutOpen, false);
   a.env.SHOP_ORIGIN = a.env.SANDBOX_ORIGIN = "https://ekguru.shop";
   assert.equal((await a.health()).checkoutOpen, false);
+});
+
+
+test("key-only readiness is refreshed by read-only cron and bound to these credentials", async () => {
+  const a = await setup();
+  delete a.env.RAZORPAY_WEBHOOK_SECRET;
+  assert.equal((await a.health()).checkoutOpen, true);
+  a.env.RAZORPAY_KEY_SECRET = "different-secret";
+  assert.equal((await a.health()).checkoutOpen, false);
+  a.setProbeStatus(401);
+  await a.cron();
+  assert.equal((await a.health()).checkoutOpen, false);
+  a.setProbeStatus(200);
+  await a.cron();
+  assert.equal((await a.health()).checkoutOpen, true);
+  assert.ok(a.paths.every(([,method])=>method==="GET"));
+});
+
+test("cron quietly recovers existing, exact captured orders even while new checkout is disabled", async () => {
+  const a = await setup();
+  delete a.env.RAZORPAY_WEBHOOK_SECRET;
+  const order = await a.make({showName:true,displayName:"Asha"});
+  const proof = a.settle(order);
+  const good = a.payment();
+  const start = a.paths.length;
+  a.env.SUPPORT_CHECKOUT_ENABLED = "false";
+  a.due(order);
+  a.recovery({...good,amount_refunded:100},{...good,currency:"USD"},{...good,order_id:"order_other"});
+  await a.cron();
+  assert.deepEqual(await a.names(), {names:[]});
+  a.due(order);
+  a.recovery(good);
+  await a.cron();
+  await a.cron();
+  assert.deepEqual(await a.names(), {names:["Asha"]});
+  assert.equal((await a.post("/verify",proof)).status,"captured");
+  assert.ok(a.paths.slice(start).every(([,method])=>method==="GET"));
 });
