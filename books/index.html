@@ -18,10 +18,10 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/style.min.css">
-  <link rel="stylesheet" href="./shop.css?v=book-collections-2">
+  <link rel="stylesheet" href="./shop.css?v=order-download-1">
   <script defer src="../js/site-config.js"></script>
   <script defer src="../js/intake.js"></script>
-  <script defer src="./shop.js?v=book-collections-2"></script>
+  <script defer src="./shop.js?v=order-download-1"></script>
   <script defer src="./requests.js?v=book-collections-1"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
@@ -52,6 +52,17 @@
 <script src="../js/copywatch.js" defer></script>
 <!-- ekguru:shell-header:end -->
   <main class="shop-wrap" id="main">
+    <section id="receipt" class="receipt" aria-labelledby="receipt-heading" hidden>
+      <h2 id="receipt-heading" tabindex="-1">Your order</h2>
+      <p id="receipt-message" role="status"></p>
+      <div id="receipt-downloads" hidden>
+        <h3 id="receipt-download-heading" hidden>Download PDFs</h3>
+        <ul id="downloads"></ul>
+        <p>Download links are valid for 7 days after payment.</p>
+      </div>
+      <button class="button" id="check-payment" type="button" hidden>Check payment status</button>
+      <p class="receipt-reference">Order reference <bdi id="receipt-order-id"></bdi> · <a href="/contact/">Order support</a></p>
+    </section>
     <section class="shop-hero" aria-labelledby="page-title">
       <div>
         <p class="eyebrow">EkGuru Hindi Learning Series</p>
@@ -81,12 +92,6 @@
         <a class="contents-preview" href="./previews/01.jpg">Preview the contents</a>
       </div>
       <a class="button" href="./my-first-hindi-photo-book.pdf" download>Download free PDF</a>
-    </section>
-    <section id="receipt" class="receipt" aria-labelledby="receipt-heading" hidden>
-      <h2 id="receipt-heading" tabindex="-1">Your order</h2>
-      <p id="receipt-message" role="status"></p>
-      <ul id="downloads"></ul>
-      <button class="button" id="check-payment" type="button" hidden>Check payment status</button>
     </section>
     <section id="catalogue" aria-labelledby="catalogue-heading">
       <div class="section-header">

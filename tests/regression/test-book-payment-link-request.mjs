@@ -21,16 +21,34 @@ const collections = [
 ];
 const fx = {rates: {USD: 1, INR: 90, JPY: 153.25}, defaultCurrency: 'INR'};
 const turn = () => new Promise(resolve => setImmediate(resolve));
+const orderId = '6e232721-9412-4bad-91b1-7dff52a20000';
+const orderToken = '2cc5f57e-e900-42ae-b975-debd9827a03e9c9f7eee-8ab0-4e45-8a7b-4529d70c80eb';
+const orderKey = 'ekguru-pdf-' + orderId;
+const bookDownload = {
+  title: 'My First Hindi Words',
+  url: 'https://checkout.ekguru.shop/download/' + orderId + '/02/' + 'a'.repeat(64),
+};
 
-async function page({catalogueAvailable = true, catalogFx = fx, catalogue = products, rememberedCurrency, query = '', gateways = []} = {}) {
+async function page({catalogueAvailable = true, catalogFx = fx, catalogue = products, rememberedCurrency,
+  query = '', gateways = [], savedOrderToken, blockedStorage = false, getOrderStatus} = {}) {
   const dom = new JSDOM(load('index.html'), {url: 'https://ekguru.shop/books/' + query, runScripts: 'outside-only'});
   const {window} = dom;
   const requests = [];
   const orders = [];
+  const statusRequests = [];
   const checkouts = [];
   const scrolledSections = [];
   window.Element.prototype.scrollIntoView = function () { scrolledSections.push(this.id); };
   if (rememberedCurrency) window.localStorage.setItem('ekguru:book-currency', rememberedCurrency);
+  if (blockedStorage) {
+    Object.defineProperty(window, 'sessionStorage', {
+      get() { throw new window.DOMException('Storage blocked', 'SecurityError'); },
+    });
+  } else if (savedOrderToken) {
+    window.sessionStorage.setItem(orderKey, savedOrderToken);
+  }
+  const schedule = window.setTimeout.bind(window);
+  window.setTimeout = (callback, delay, ...args) => schedule(callback, delay < 4000 ? 0 : delay, ...args);
   window.addEventListener('error', event => assert.fail(event.error || event.message));
   // jsdom has no modal top layer, so model its open/close state here.
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
@@ -42,20 +60,26 @@ async function page({catalogueAvailable = true, catalogFx = fx, catalogue = prod
     if (url === 'https://checkout.ekguru.shop/catalog') {
       return {ok: catalogueAvailable, json: async () => ({products: catalogue, gateways, fx: catalogFx})};
     }
+    if (url === 'https://checkout.ekguru.shop/orders/' + orderId) {
+      statusRequests.push(options.headers.Authorization);
+      return {ok: true, json: () => getOrderStatus(statusRequests.length)};
+    }
     assert.equal(url, 'https://checkout.ekguru.shop/orders');
     const fields = JSON.parse(options.body);
     orders.push(fields);
     return {ok: true, json: async () => ({
-      gateway: 'razorpay', id: 'mock-id', access: 'mock-access', keyId: 'mock-key', providerId: 'mock-provider',
+      gateway: fields.gateway, id: orderId, access: orderToken, keyId: 'mock-key', providerId: 'mock-provider',
+      sessionId: 'mock-session', mode: 'sandbox',
       currency: fields.currency, amountMinor: fields.chargeMinor,
     })};
   };
   window.Razorpay = function (options) {
-    this.open = () => checkouts.push(options);
+    this.open = () => checkouts.push({...options, searchAtOpen: window.location.search});
   };
+  window.Cashfree = () => ({ checkout: async options => checkouts.push(options) });
   const append = window.document.head.append.bind(window.document.head);
   window.document.head.append = (...items) => {
-    if (items.length === 1 && items[0].src === 'https://checkout.razorpay.com/v1/checkout.js') {
+    if (items.length === 1 && ['https://checkout.razorpay.com/v1/checkout.js', 'https://sdk.cashfree.com/js/v3/cashfree.js'].includes(items[0].src)) {
       queueMicrotask(() => items[0].onload());
     } else {
       append(...items);
@@ -71,7 +95,24 @@ async function page({catalogueAvailable = true, catalogFx = fx, catalogue = prod
   window.eval(load('shop.js'));
   window.eval(load('requests.js'));
   await turn();
-  return {document: window.document, requests, orders, checkouts, scrolledSections, close: () => window.close()};
+  return {document: window.document, requests, orders, statusRequests, checkouts, scrolledSections, close: () => window.close()};
+}
+
+function submitCheckout(document) {
+  const form = document.getElementById('payment-form');
+  document.getElementById('pay-book-now').click();
+  form.elements.namedItem('name').value = 'Test Buyer';
+  form.elements.namedItem('email').value = 'buyer@example.invalid';
+  form.elements.namedItem('phone').value = '+12025550101';
+  form.requestSubmit();
+}
+
+async function waitFor(predicate) {
+  for (let attempt = 0; attempt < 25; attempt++) {
+    if (predicate()) return;
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+  assert.fail('Timed out waiting for the receipt');
 }
 
 test('book detail submits the selected title and contact details with the USD price kept separate', async () => {
@@ -276,5 +317,69 @@ test('a Razorpay book link opens its book and only offers Razorpay when availabl
     assert.deepEqual([...document.querySelectorAll('#payment-form select[name="gateway"] option')].map(option => option.value), ['razorpay']);
   } finally {
     available.close();
+  }
+});
+
+test('Razorpay checks the saved order and unlocks only the verified book, even after a transient failure', async () => {
+  const result = await page({gateways: ['razorpay'], query: '?book=02&gateway=razorpay', getOrderStatus(attempt) {
+    if (attempt === 1) throw new Error('Network error');
+    if (attempt === 2) return {paid: false, downloads: [bookDownload]};
+    return {productTitle: bookDownload.title, paid: true, emailStatus: 'pending', downloads: [bookDownload]};
+  }});
+  try {
+    const {document, checkouts, statusRequests} = result;
+    submitCheckout(document);
+    await waitFor(() => checkouts.length === 1);
+    assert.equal(checkouts[0].searchAtOpen, '?order=' + orderId);
+    assert.equal(document.defaultView.sessionStorage.getItem(orderKey), orderToken);
+
+    checkouts[0].handler();
+    checkouts[0].modal.ondismiss();
+    assert.ok(document.getElementById('receipt-downloads').hidden);
+    await waitFor(() => !document.getElementById('receipt-downloads').hidden);
+    assert.deepEqual(statusRequests, Array(3).fill('Bearer ' + orderToken));
+    assert.equal(document.getElementById('receipt-heading').textContent, 'Order for ' + bookDownload.title);
+    assert.match(document.getElementById('receipt-message').textContent, /download below while we send your email/);
+    const links = [...document.querySelectorAll('#downloads a')];
+    assert.deepEqual(links.map(link => link.href), [bookDownload.url]);
+    assert.match(links[0].textContent, /Download PDF/);
+  } finally {
+    result.close();
+  }
+});
+
+test('reloading a paid bundle receipt shows every included PDF and skips the original book dialog', async () => {
+  const bundleLinks = Array.from({length: 10}, (_, index) => ({
+    title: 'Included PDF ' + (index + 1),
+    url: bookDownload.url.replace('/02/', '/' + String(index + 1).padStart(2, '0') + '/'),
+  }));
+  const reopened = await page({query: '?book=03&order=' + orderId, savedOrderToken: orderToken,
+    getOrderStatus: () => ({productTitle: products[0].title, paid: true, emailStatus: 'sent', downloads: bundleLinks})});
+  try {
+    const {document, statusRequests} = reopened;
+    assert.ok(!document.getElementById('book-details').open);
+    assert.deepEqual(statusRequests, ['Bearer ' + orderToken]);
+    assert.equal(document.getElementById('receipt-heading').textContent, 'Order for ' + products[0].title);
+    assert.match(document.getElementById('receipt-message').textContent, /emailed your download links/);
+    assert.ok(!document.getElementById('receipt-download-heading').hidden);
+    assert.deepEqual([...document.querySelectorAll('#downloads a')].map(link => link.href), bundleLinks.map(link => link.url));
+  } finally {
+    reopened.close();
+  }
+});
+
+test('a browser with blocked storage can still open checkout and download from the current page', async () => {
+  const result = await page({gateways: ['razorpay'], query: '?book=02', blockedStorage: true,
+    getOrderStatus: () => ({paid: true, emailSent: false, downloads: [bookDownload]})});
+  try {
+    const {document, checkouts, statusRequests} = result;
+    submitCheckout(document);
+    await waitFor(() => checkouts.length === 1);
+    checkouts[0].handler();
+    await waitFor(() => !document.getElementById('receipt-downloads').hidden);
+    assert.deepEqual(statusRequests, ['Bearer ' + orderToken]);
+    assert.equal(document.querySelector('#downloads a').href, bookDownload.url);
+  } finally {
+    result.close();
   }
 });

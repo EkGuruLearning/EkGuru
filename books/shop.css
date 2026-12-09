@@ -68,7 +68,11 @@ h3, h4 { font-size: clamp(1.25rem, 2.15vw, 1.52rem); line-height: 1.11; }
 .book-meta .detail { font-size: .9rem; }
 .book-meta .purchase { margin-top: auto; padding-top: 8px; justify-content: space-between; }
 .receipt { margin-top: 25px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
-#downloads li { margin-bottom: 9px; }
+.receipt p { margin-block: 10px; }
+.receipt #receipt-heading { scroll-margin-top: 90px; }
+#downloads { display: grid; gap: 9px; margin-block: 12px; padding: 0; list-style: none; }
+#downloads .button { text-align: left; }
+.receipt-reference { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
 dialog { width: min(465px, calc(100% - 30px)); color: var(--ink); background: var(--white); border-radius: 13px; border: 1px solid var(--line); padding: 0; }
 dialog::backdrop { background: #14281fc1; }
 .dialog-inner { padding: 25px; position: relative; }

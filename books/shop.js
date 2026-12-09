@@ -68,12 +68,14 @@ try {
   // Currency selection still works for the current page when storage is blocked.
 }
 const pageParams = new URLSearchParams(location.search);
+const orderId = pageParams.get('order');
+const orderUuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+let activeOrder = orderUuid.test(orderId) ? { id: orderId, token: readOrderToken(orderId) } : null;
 const linkedBook = pageParams.get('book');
-const razorpayLink = Boolean(linkedBook) && pageParams.get('gateway') === 'razorpay';
-let openBookOnLoad = Boolean(linkedBook);
-let openRequestOnLoad = pageParams.get('request') === 'payment';
-let scrollToOlderBooks = location.hash === '#ages-3-6' && !openBookOnLoad && !openRequestOnLoad;
-let activeOrder = pageParams.get('order');
+const razorpayLink = !activeOrder && Boolean(linkedBook) && pageParams.get('gateway') === 'razorpay';
+let openBookOnLoad = !activeOrder && Boolean(linkedBook);
+let openRequestOnLoad = !activeOrder && pageParams.get('request') === 'payment';
+let scrollToOlderBooks = !activeOrder && location.hash === '#ages-3-6' && !openBookOnLoad && !openRequestOnLoad;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -160,7 +162,7 @@ displayCurrency.addEventListener('change', () => {
 });
 
 async function request(path, options) {
-  const response = await fetch(api + path, { ...options, signal: AbortSignal.timeout(20000) });
+  const response = await fetch(api + path, { ...options, signal: options?.signal ?? AbortSignal.timeout(20000) });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'temporarily_unavailable');
   return data;
@@ -341,51 +343,104 @@ function loadGateway(gateway) {
   return scripts.get(gateway);
 }
 
-async function showReceipt(attempts = 1) {
-  if (!activeOrder) return;
-  const id = activeOrder;
-  const token = sessionStorage.getItem('ekguru-pdf-' + id);
-  const receipt = byId('receipt');
-  const message = byId('receipt-message');
-  const check = byId('check-payment');
-  receipt.hidden = false;
-  check.hidden = true;
-  byId('receipt-heading').focus();
-  if (!token) {
-    message.textContent = 'If payment succeeded, look for the download email sent to your checkout address. Order ' + id + '.';
-    return;
-  }
-  message.textContent = 'Checking your payment…';
-  try {
-    for (let attempt = 0; attempt < attempts; attempt++) {
-      const result = await request('/orders/' + encodeURIComponent(id), { headers: { Authorization: 'Bearer ' + token } });
-      if (activeOrder !== id) return;
-      if (result.paid) {
-        message.textContent = result.downloads.length
-          ? (result.emailSent ? 'Payment verified. Your download email has been sent.' : 'Payment verified. You can download now while we send your email.')
-          : 'Payment verified. Your download links have expired. Contact EkGuru with order ' + id + '.';
-        byId('downloads').replaceChildren(...result.downloads.map(({ title, url }) => {
-          const link = element('a', title);
-          link.href = url;
-          const item = element('li');
-          item.append(link);
-          return item;
-        }));
-        return;
-      }
-      if (attempt + 1 < attempts) await new Promise(resolve => setTimeout(resolve, 2400));
-    }
-    message.textContent = 'Payment is unconfirmed. If you were charged, check again or contact EkGuru with order ' + id + '.';
-  } catch {
-    message.textContent = 'Payment status is temporarily unavailable. Order ' + id + '.';
-  }
-  check.hidden = false;
+function readOrderToken(id) {
+  try { return sessionStorage.getItem('ekguru-pdf-' + id); } catch { return null; }
 }
 
-function recordOrder(id) {
-  activeOrder = id;
+function saveOrderToken({ id, access }) {
+  try { sessionStorage.setItem('ekguru-pdf-' + id, access); } catch {
+    // Keep the checkout usable. The same-page receipt can use the token in memory.
+  }
+}
+
+function showVerifiedReceipt(result) {
+  if (result.productTitle) byId('receipt-heading').textContent = 'Order for ' + result.productTitle;
+  const message = byId('receipt-message');
+  const downloads = Array.isArray(result.downloads) ? result.downloads : [];
+  if (!downloads.length) {
+    message.textContent = 'Payment confirmed. Your download links are unavailable. Contact EkGuru with your order reference for help.';
+    return;
+  }
+  if (result.emailStatus === 'sent' || result.emailSent) {
+    message.textContent = 'Payment confirmed. We’ve also emailed your download links.';
+  } else if (result.emailStatus === 'unavailable') {
+    message.textContent = 'Payment confirmed. Download below, or contact EkGuru if you need help getting your links by email.';
+  } else {
+    message.textContent = 'Payment confirmed. You can download below while we send your email.';
+  }
+  byId('downloads').replaceChildren(...downloads.map(({ title, url }) => {
+    const link = element('a', 'Download PDF · ' + title, 'button');
+    link.href = url;
+    const item = element('li');
+    item.append(link);
+    return item;
+  }));
+  byId('receipt-download-heading').hidden = downloads.length === 1;
+  byId('receipt-downloads').hidden = false;
+}
+
+async function showReceipt() {
+  const order = activeOrder;
+  if (!order || order.checking || order.verified) return;
+  const message = byId('receipt-message');
+  const check = byId('check-payment');
+  const heading = byId('receipt-heading');
+  heading.textContent = order.title ? 'Order for ' + order.title : 'Your order';
+  byId('receipt-order-id').textContent = order.id;
+  byId('receipt').hidden = false;
+  check.hidden = true;
+  heading.focus();
+  if (!order.token) {
+    message.textContent = 'If you completed payment, look for the PDF download email at the address you used at checkout.';
+    return;
+  }
+  order.checking = true;
+  message.textContent = 'Checking your payment…';
+  let checked = false;
+  const deadline = Date.now() + 30000;
+  try {
+    for (const delay of [0, 650, 1100, 1800, 2800, 5000, 8000]) {
+      if (Date.now() + delay >= deadline) break;
+      if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+      if (activeOrder !== order) return;
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) break;
+      try {
+        const result = await request('/orders/' + encodeURIComponent(order.id), {
+          headers: { Authorization: 'Bearer ' + order.token }, signal: AbortSignal.timeout(Math.min(10000, remaining)),
+        });
+        if (activeOrder !== order) return;
+        checked = true;
+        if (!order.title && result.productTitle) {
+          order.title = result.productTitle;
+          heading.textContent = 'Order for ' + order.title;
+        }
+        if (result.paid === true) {
+          showVerifiedReceipt(result);
+          order.verified = true;
+          return;
+        }
+      } catch (error) {
+        if (error.message === 'order_unavailable') break;
+      }
+    }
+    if (activeOrder !== order) return;
+    message.textContent = checked
+      ? 'We’re still waiting for payment confirmation. If you completed payment, check again in a moment. Your download links will also arrive by email once payment is confirmed.'
+      : 'We couldn’t check your payment right now. Try again in a moment, or look for your download email if you completed payment.';
+    check.hidden = false;
+  } finally {
+    order.checking = false;
+  }
+}
+
+function recordOrder(order, title) {
+  activeOrder = { id: order.id, token: order.access, title };
+  byId('receipt').hidden = true;
+  byId('receipt-downloads').hidden = true;
   byId('downloads').replaceChildren();
-  history.replaceState(null, '', '?order=' + encodeURIComponent(id));
+  history.replaceState(null, '', '?order=' + encodeURIComponent(order.id));
+  return activeOrder;
 }
 
 form.addEventListener('submit', async event => {
@@ -409,18 +464,22 @@ form.addEventListener('submit', async event => {
     const orderCurrency = order.currency || (currency === 'USD' ? 'USD' : undefined);
     const orderAmount = order.amountMinor ?? (currency === 'USD' ? product.amountMinor : undefined);
     if (orderCurrency !== currency || orderAmount !== chargeMinor) throw new Error('price_changed');
-    sessionStorage.setItem('ekguru-pdf-' + order.id, order.access);
+    saveOrderToken(order);
     if (order.gateway === 'cashfree') {
       const result = await window.Cashfree({ mode: order.mode }).checkout({ paymentSessionId: order.sessionId, redirectTarget: '_self' });
       if (result?.error) throw new Error('gateway_unavailable');
     } else {
       dialog.close();
+      const receipt = recordOrder(order, product.title);
+      const checkReturnedOrder = () => {
+        if (activeOrder === receipt) void showReceipt();
+      };
       const checkout = new window.Razorpay({
         key: order.keyId, order_id: order.providerId, amount: orderAmount, currency: orderCurrency,
         name: 'EkGuru', description: product.title,
         prefill: { name: fields.name, email: fields.email },
-        handler() { recordOrder(order.id); void showReceipt(5); },
-        modal: { ondismiss() { recordOrder(order.id); void showReceipt(); } },
+        handler: checkReturnedOrder,
+        modal: { ondismiss: checkReturnedOrder },
       });
       checkout.open();
     }
@@ -469,6 +528,6 @@ payBookButton.addEventListener('click', () => {
   openCheckout(detailProduct);
 });
 byId('retry-catalogue').addEventListener('click', loadCatalogue);
-byId('check-payment').addEventListener('click', () => void showReceipt(3));
+byId('check-payment').addEventListener('click', () => void showReceipt());
 void loadCatalogue();
-if (/^[a-f0-9-]{36}$/.test(activeOrder || '')) void showReceipt(5);
+if (activeOrder) void showReceipt();
