@@ -142,6 +142,7 @@ COURSE_SEQUENCE_PAGES = {
     "hi": (
         ("guided-practice", "hi-roadmap", "Hindi A1 guided practice roadmap"),
         ("where-are-you-from", "hi-02", "02 · Ask where someone is from"),
+        ("introduce-someone", "hi-03", "03 · Introduce someone else"),
     ),
 }
 
