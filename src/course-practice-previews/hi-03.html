@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, follow"><link rel="canonical" href="https://ekguru.shop/languages/hi/level/a1/introduce-someone/">
+<title>Hindi A1 Lesson 03 · Introduce someone else | EkGuru</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff7fa;--card:#fff;--ink:#1b0b14;--sub:#6b4a5c;--line:#ded0da;--accent:#a40e52}
+@media(prefers-color-scheme:dark){:root{--bg:#12061c;--card:#1e0f2d;--ink:#fff1f8;--sub:#d0b4c8;--line:#654b70;--accent:#ff85bd}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}main{max-width:55rem;margin:auto;padding:clamp(1rem,4vw,3rem)}section{border:1px solid var(--line);background:var(--card);border-radius:1rem;padding:1rem 1.2rem;margin:1rem 0}h1{font-size:clamp(1.9rem,6vw,3rem);line-height:1.15}h2{font-size:1.24rem;margin-top:0}a{color:var(--accent);text-underline-offset:.2em}:focus-visible{outline:3px solid var(--accent);outline-offset:4px}button{font:inherit;color:inherit;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem;min-height:44px;cursor:pointer}button[aria-pressed=true]{border-color:var(--accent);text-decoration:underline}.hi{font-size:1.36rem;font-weight:650}.sub,[role=status]{color:var(--sub)}[hidden]{display:none!important}.options{display:grid;gap:.55rem;max-width:27rem}nav{display:flex;gap:.7rem 1rem;flex-wrap:wrap}dt{font-weight:650}dd{margin:0 0 .75rem}
+</style></head><body><main>
+<nav aria-label="Hindi A1 sequence"><a rel="prev" href="/languages/hi/level/a1/where-are-you-from/">Previous: 02 · Where are you from?</a><a href="/languages/hi/level/a1/guided-practice/">Course roadmap</a><a href="https://ekguru.shop/languages/hi/level/a1/">Hindi A1 level</a></nav>
+<p class="sub">Hindi A1 · Unit 1 · Lesson 03 · About 6 minutes</p>
+<h1>Introduce someone else</h1>
+<p>In lesson 02 you said where you are from. Now introduce someone who is standing with you, using one sentence for their name and one for their city.</p>
+<section><h2>1. Read the model aloud</h2>
+<dl><dt class="hi" lang="hi">ये मीरा हैं।</dt><dd>This is Meera.</dd>
+<dt class="hi" lang="hi">ये जयपुर से हैं।</dt><dd>She is from Jaipur.</dd></dl>
+<details><summary>Show Roman pronunciation guide</summary><p>Ye Mīrā haĩ. &nbsp;·&nbsp; Ye Jaypur se haĩ.</p></details>
+<p><strong lang="hi">ये</strong> can mean “these” in other contexts, but here it refers politely to one person. This pattern also works for <strong lang="hi">ये अमन हैं।</strong> (“This is Aman.”)</p>
+<p>Compare <span lang="hi">मैं जयपुर से हूँ</span> (“I’m from Jaipur”) with <span lang="hi">ये जयपुर से हैं</span> (“She’s from Jaipur”). <span lang="hi">से</span> stays after the city; change <span lang="hi">मैं … हूँ</span> to <span lang="hi">ये … हैं</span>.</p></section>
+<section><h2>2. Choose the right line</h2><p>Meera is next to you. You are telling a classmate where <strong>Meera</strong> is from. Which line works?</p>
+<div class="options" id="quiz" hidden>
+<button type="button" data-answer="self" lang="hi" aria-pressed="false">मैं जयपुर से हूँ।</button>
+<button type="button" data-answer="correct" lang="hi" aria-pressed="false">ये जयपुर से हैं।</button>
+<button type="button" data-answer="verb" lang="hi" aria-pressed="false">ये जयपुर से हूँ।</button>
+</div><p id="feedback" role="status" aria-live="polite"></p>
+<details><summary>Check the answer and why it works</summary><p class="hi" lang="hi">ये जयपुर से हैं।</p><p>You’re speaking about Meera, not yourself, so use <span lang="hi">ये … हैं</span>.</p></details></section>
+<section><h2>3. Finish the unit with a role-play</h2>
+<ol><li>Greet someone and say your name (lesson 01).</li><li>Ask where they’re from, then answer the same question yourself (lesson 02).</li><li>Introduce Aman to them in two sentences. He is from Delhi (lesson 03).</li></ol>
+<details><summary>Show a model for the last step</summary><p class="hi" lang="hi">ये अमन हैं। ये दिल्ली से हैं।</p></details>
+<p><b>Self-check:</b> Repeat the last step with a different person and city. Can you keep <span lang="hi">हैं</span> in both sentences?</p></section>
+<p><b>Next (planned):</b> Read three common signs. You can revisit Unit 1 via the <a href="/languages/hi/level/a1/guided-practice/">roadmap</a>.</p>
+<p class="sub">Practice preview; native-speaker review is pending. No account or learner data is required.</p>
+</main><script>
+"use strict";
+const quiz=document.getElementById("quiz"), feedback=document.getElementById("feedback");
+const messages={self:"That introduces you. Use ये instead when you’re speaking about Meera.",correct:"Correct. ये refers to Meera politely, and हैं matches it here.",verb:"You chose the right person. Use हैं with polite ये here; हूँ goes with मैं."};
+quiz.hidden=false;
+quiz.addEventListener("click",e=>{const b=e.target.closest("button[data-answer]");if(!b||!quiz.contains(b))return;for(const x of quiz.querySelectorAll("button")) x.setAttribute("aria-pressed",String(x===b));feedback.textContent=messages[b.dataset.answer];});
+</script></body></html>
