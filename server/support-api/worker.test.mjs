@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+import { supportWorker } from "./worker.mjs";
+
+const origin = "https://support-test.ekguru.shop";
+function setup() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("./migrations/0001_support_orders.sql", import.meta.url), "utf8"));
+  const env = {
+    SHOP_ORIGIN: origin, SANDBOX_ORIGIN: origin, PAYMENT_MODE: "test", SUPPORT_CHECKOUT_ENABLED: "true",
+    RAZORPAY_KEY_ID: "rzp_test_example", RAZORPAY_KEY_SECRET: "test-key-secret", RAZORPAY_WEBHOOK_SECRET: "test-webhook-secret",
+    SUPPORT_LIMIT: { limit: async () => ({ success: true }) },
+    DB: { prepare: sql => ({ bind: (...args) => ({
+      first: async () => db.prepare(sql).get(...args),
+      all: async () => ({ results: db.prepare(sql).all(...args) }),
+      run: async () => db.prepare(sql).run(...args),
+    }) }) }
+  };
+  let count = 0, payment;
+  const worker = supportWorker(async (url, options) => {
+    assert.equal(new URL(url).hostname, "api.razorpay.com");
+    if (url.endsWith("/orders")) {
+      const { amount, currency, receipt, notes } = JSON.parse(options.body);
+      assert.deepEqual(notes, { scope: "ekguru-support-v1" });
+      return Response.json({ id: "order_test" + ++count, amount, currency, receipt });
+    }
+    assert.ok(url.endsWith("/payments/" + payment.id));
+    return Response.json(payment);
+  });
+  function call(path, body, headers = { Origin: env.SHOP_ORIGIN }) {
+    return worker.fetch(new Request("https://support-pay.ekguru.shop" + path, {
+      headers: body === undefined ? headers : { "Content-Type": "application/json", ...headers },
+      ...(body === undefined ? {} : { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }),
+    }), env);
+  }
+  const post = async (path, fields) => (await call(path, fields)).json();
+  const make = (fields = {}) => post("/orders", { amountMinor: 2000, ...fields });
+  function settle(order, patch = {}) {
+    payment = { id: "pay_example" + order.orderId.slice(-1), order_id: order.orderId, amount: order.amountMinor,
+      currency: "INR", status: "captured", captured: true, ...patch };
+    const signature = createHmac("sha256", env.RAZORPAY_KEY_SECRET).update(order.orderId + "|" + payment.id).digest("hex");
+    return { orderId: order.orderId, paymentId: payment.id, signature, statusToken: order.statusToken };
+  }
+  function webhook(paymentEntity, good) {
+    const payload = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: paymentEntity } } });
+    const signature = createHmac("sha256", good ? env.RAZORPAY_WEBHOOK_SECRET : "bad-secret").update(payload).digest("hex");
+    return call("/webhooks/razorpay", payload, { "X-Razorpay-Signature": signature });
+  }
+  const health = async () => (await call("/health")).json();
+  const names = async () => (await call("/supporters")).json();
+  return { db, env, call, post, make, settle, webhook, health, names, count: () => count };
+}
+
+test("default private, explicit opt-in, and captured status control publication", async () => {
+  const a = setup();
+  assert.equal((await a.health()).checkoutOpen, true);
+  const privateOrder = await a.make({ displayName: "Private Alias" });
+  const publicOrder = await a.make({ showName: true, displayName: "नमस्ते दोस्त" });
+  assert.deepEqual(await a.names(), { names: [] });
+  let proof = a.settle(privateOrder);
+  assert.equal((await a.post("/verify", { ...proof, showName: true, displayName: "Forged" })).status, "captured");
+  assert.deepEqual(await a.names(), { names: [] });
+  proof = a.settle(publicOrder, { status: "authorized", captured: false });
+  assert.equal((await a.post("/verify", proof)).status, "pending");
+  assert.deepEqual(await a.names(), { names: [] });
+  proof = a.settle(publicOrder);
+  for (let i = 0; i < 2; i++) assert.equal((await a.post("/verify", { ...proof, displayName: "Not the alias" })).status, "captured");
+  assert.deepEqual(await a.names(), { names: ["नमस्ते दोस्त"] });
+  assert.notEqual(a.db.prepare("SELECT token_hash FROM support_orders WHERE order_id=?").get(publicOrder.orderId).token_hash, publicOrder.statusToken);
+});
+
+test("invalid origin, amount, alias, token, signature, currency or order fail closed", async () => {
+  const a = setup();
+  assert.equal((await a.call("/orders", { amountMinor: 100 }, { Origin: "https://other.example" })).status, 403);
+  for (const invalid of [{amountMinor:200.1}, {showName:"true"}, {showName:true,displayName:"name@example.com"},{showName:true,displayName:"Alias 1"}]) {
+    assert.equal((await a.call("/orders", { amountMinor: 2000, ...invalid })).status, 400);
+  }
+  assert.equal(a.count(), 0);
+  const order = await a.make({showName:true,displayName:"Asha"});
+  let proof = a.settle(order, { amount: 100 });
+  assert.equal((await a.call("/verify", { ...proof, statusToken: "0".repeat(64) })).status, 404);
+  assert.equal((await a.call("/verify", { ...proof, signature: "0".repeat(64) })).status, 401);
+  for (const patch of [{amount:100},{currency:"USD"},{order_id:"order_wrong"}]) {
+    proof = a.settle(order, patch);
+    assert.equal((await a.call("/verify", proof)).status, 409);
+  }
+  assert.deepEqual(await a.names(), {names:[]});
+});
+
+test("signed webhook completes only known Support orders, including after activation is paused", async () => {
+  const a = setup();
+  const order = await a.make({ showName: true, displayName: "Support Friend" });
+  const { paymentId } = a.settle(order);
+  a.env.SUPPORT_CHECKOUT_ENABLED = "false";
+  assert.equal((await a.health()).checkoutOpen, false);
+  assert.equal((await a.call("/orders", {amountMinor:2000})).status, 503);
+  const payment = { id: paymentId, order_id: order.orderId, notes: { displayName: "Fake" } };
+  assert.equal((await a.webhook(payment, false)).status, 401);
+  assert.equal((await a.webhook(payment, true)).status, 200);
+  assert.equal((await a.webhook(payment, true)).status, 200);
+  assert.equal((await a.webhook({ ...payment, order_id: "order_else" }, true)).status, 200);
+  assert.deepEqual(await a.names(), { names: ["Support Friend"] });
+});
+
+test("test credentials cannot enable production or undesignated origins", async () => {
+  const a = setup();
+  a.env.SHOP_ORIGIN = "https://something.example";
+  assert.equal((await a.health()).checkoutOpen, false);
+  a.env.SHOP_ORIGIN = a.env.SANDBOX_ORIGIN = "https://ekguru.shop";
+  assert.equal((await a.health()).checkoutOpen, false);
+});
