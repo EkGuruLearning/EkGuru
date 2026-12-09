@@ -286,7 +286,6 @@ function renderCatalogue(products) {
   byId('ages-0-3').hidden = !bundle && !books.length;
   byId('books-ages-3-6').replaceChildren(...olderBooks.map(productCard));
   byId('ages-3-6').hidden = !olderBooks.length;
-  byId('browse-ages-3-6').hidden = !olderBooks.length;
   if (scrollToOlderBooks && olderBooks.length) {
     scrollToOlderBooks = false;
     byId('ages-3-6').scrollIntoView();
