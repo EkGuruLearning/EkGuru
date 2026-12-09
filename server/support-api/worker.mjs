@@ -3,6 +3,8 @@ const ORDER = /^order_[A-Za-z0-9]{1,64}$/;
 const PAYMENT = /^pay_[A-Za-z0-9]{1,64}$/;
 const HEX64 = /^[a-f0-9]{64}$/i;
 const TAG = "ekguru-support-v1";
+const MINUTE = 60000, RECOVERY_WINDOW = 7 * 24 * 60 * MINUTE;
+const MAX_DUE = 6;
 const MIN = 100, MAX = 2500000;
 const hex = bytes => [...new Uint8Array(bytes)].map(x => x.toString(16).padStart(2, "0")).join("");
 const hash = async str => hex(await crypto.subtle.digest("SHA-256", enc.encode(str)));
@@ -12,8 +14,14 @@ const row = (env, id) => query(env, "SELECT * FROM support_orders WHERE order_id
 const configured = env => Boolean(env.DB && env.SHOP_ORIGIN
   && ((env.PAYMENT_MODE === "live" && /^rzp_live_[A-Za-z0-9]+$/.test(env.RAZORPAY_KEY_ID))
       || (env.PAYMENT_MODE === "test" && env.SHOP_ORIGIN !== "https://ekguru.shop" && env.SHOP_ORIGIN === env.SANDBOX_ORIGIN && /^rzp_test_[A-Za-z0-9]+$/.test(env.RAZORPAY_KEY_ID)))
-  && /^[!-~]{8,128}$/.test(env.RAZORPAY_KEY_SECRET || "") && (env.RAZORPAY_WEBHOOK_SECRET || "").length >= 16);
-const ready = env => env.SUPPORT_CHECKOUT_ENABLED === "true" && Boolean(env.SUPPORT_LIMIT) && configured(env);
+  && /^[!-~]{8,128}$/.test(env.RAZORPAY_KEY_SECRET || ""));
+const credentialHash = env => hash(env.RAZORPAY_KEY_ID + "\0" + env.RAZORPAY_KEY_SECRET);
+async function ready(env) {
+  if (env.SUPPORT_CHECKOUT_ENABLED !== "true" || !env.SUPPORT_LIMIT || !configured(env)) return false;
+  const saved = await query(env, "SELECT credential_hash, verified_at FROM support_gateway_ready WHERE slot = 1").first();
+  const age = saved ? Date.now() - saved.verified_at : -1;
+  return age >= 0 && age < 12 * MINUTE && saved.credential_hash === await credentialHash(env);
+}
 
 function output(request, env, value, status = 200) {
   const headers = new Headers({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", Vary: "Origin" });
@@ -55,36 +63,84 @@ async function authentic(message, signature, key) {
   const secret = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
   return crypto.subtle.verify("HMAC", secret, bytes, message);
 }
-async function provider(fetcher, env, path, body) {
+async function provider(fetcher, env, path, body, discard = false) {
   const resp = await fetcher("https://api.razorpay.com/v1" + path, {
     method: body ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(8000),
     headers: { Authorization: "Basic " + btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET), "Content-Type": "application/json" },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
-  if (!resp.ok) fail(502, "gateway_unavailable");
+  if (!resp.ok || discard) {
+    await resp.body?.cancel();
+    if (!resp.ok) fail(502, "gateway_unavailable");
+    return;
+  }
   return resp.json();
 }
-async function capture(fetcher, env, order, paymentId) {
+function successfulCapture(p, order) {
+  return PAYMENT.test(p?.id || "") && p.order_id === order.order_id && p.currency === "INR" &&
+    p.amount === order.amount_minor && p.status === "captured" && p.captured === true &&
+    p.amount_refunded === 0 && !p.refund_status;
+}
+
+async function capture(fetcher, env, order, paymentId, providerPayment) {
   if (order.payment_id) {
     if (order.payment_id !== paymentId) fail(409, "payment_mismatch");
     return "captured";
   }
-  const p = await provider(fetcher, env, "/payments/" + paymentId);
+  const p = providerPayment || await provider(fetcher, env, "/payments/" + paymentId);
   if (p.id !== paymentId || p.order_id !== order.order_id || p.currency !== "INR" || p.amount !== order.amount_minor) fail(409, "payment_mismatch");
-  if (p.status !== "captured" || p.captured !== true) return "pending";
-  await query(env, "UPDATE support_orders SET payment_id = ?, captured_at = ? WHERE order_id = ? AND payment_id IS NULL",
+  if (!successfulCapture(p, order)) return "pending";
+  await query(env, "UPDATE support_orders SET payment_id = ?, captured_at = ?, next_check_at = NULL WHERE order_id = ? AND payment_id IS NULL",
     paymentId, Date.now(), order.order_id).run();
   if ((await row(env, order.order_id))?.payment_id !== paymentId) fail(409, "payment_mismatch");
   return "captured";
 }
+async function reconcileDue(fetcher, env, now) {
+  const records = (await query(env,
+    "SELECT * FROM support_orders WHERE payment_id IS NULL AND next_check_at <= ? ORDER BY next_check_at LIMIT ?",
+    now, MAX_DUE).all()).results;
+  for (const row of records) {
+    const age = now - row.created_at;
+    const delay = age < 30 * MINUTE ? 5 * MINUTE : age < 4 * 60 * MINUTE ? 20 * MINUTE : age < 1440 * MINUTE ? 2 * 60 * MINUTE : 8 * 60 * MINUTE;
+    const due = age >= RECOVERY_WINDOW ? null : now + delay;
+    const claimed = await query(env,
+      "UPDATE support_orders SET next_check_at = ? WHERE order_id = ? AND payment_id IS NULL AND next_check_at = ? RETURNING *",
+      due, row.order_id, row.next_check_at).first();
+    if (!claimed || due === null || !ORDER.test(claimed.order_id)) continue;
+    try {
+      const response = await provider(fetcher, env, "/orders/" + claimed.order_id + "/payments");
+      const captures = Array.isArray(response.items) ? response.items.filter(p => successfulCapture(p, claimed)) : [];
+      if (captures.length === 1) await capture(fetcher, env, claimed, captures[0].id, captures[0]);
+    } catch (_) {
+      // The persisted backoff is the retry. Never log gateway records or secrets.
+    }
+  }
+}
+
 export function supportWorker(fetcher = fetch) {
-  return { async fetch(request, env) {
+  return {
+    async scheduled(_event, env) {
+      if (!configured(env)) return;
+      const now = Date.now();
+      try {
+        // This proves the credentials authenticate, not that a payment was made.
+        // Discard the authenticated response without reading merchant order data.
+        await provider(fetcher, env, "/orders?count=1", undefined, true);
+        await query(env, "INSERT INTO support_gateway_ready (slot, credential_hash, verified_at) VALUES (1, ?, ?) ON CONFLICT(slot) DO UPDATE SET credential_hash=excluded.credential_hash, verified_at=excluded.verified_at WHERE excluded.verified_at >= support_gateway_ready.verified_at",
+          await credentialHash(env), now).run();
+      } catch (_) {
+        await query(env, "DELETE FROM support_gateway_ready WHERE slot = 1 AND verified_at <= ?", now).run();
+        return;
+      }
+      await reconcileDue(fetcher, env, now);
+    },
+    async fetch(request, env) {
     try {
       const path = new URL(request.url).pathname;
       const method = request.method, origin = request.headers.get("Origin");
       const respond = (data, status) => output(request, env, data, status);
       if (method === "OPTIONS") return origin && origin === env.SHOP_ORIGIN ? respond(null, 204) : respond({ error: "forbidden" }, 403);
-      if (method === "GET" && path === "/health") return respond({ checkoutOpen: ready(env), privacyVersion: 1 });
+      if (method === "GET" && path === "/health") return respond({ checkoutOpen: await ready(env), privacyVersion: 1 });
       if (method === "GET" && path === "/supporters") {
         const { results } = await query(env, "SELECT display_name FROM support_orders WHERE show_name = 1 AND captured_at IS NOT NULL ORDER BY captured_at DESC LIMIT 15").all();
         return respond({ names: results.map(x => alias(x.display_name)).filter(Boolean) });
@@ -92,7 +148,8 @@ export function supportWorker(fetcher = fetch) {
       if (method !== "POST" || !["/orders", "/verify", "/webhooks/razorpay"].includes(path)) fail(404, "not_found");
       const webhook = path === "/webhooks/razorpay";
       if (!webhook && origin !== env.SHOP_ORIGIN) fail(403, "forbidden");
-      if (!configured(env) || (path === "/orders" && !ready(env))) fail(503, "checkout_closed");
+      if (!configured(env) || (webhook && (env.RAZORPAY_WEBHOOK_SECRET || "").length < 16) ||
+          (path === "/orders" && !await ready(env))) fail(503, "checkout_closed");
       if (!webhook) {
         if (!env.SUPPORT_LIMIT) fail(503, "checkout_closed");
         const { success } = await env.SUPPORT_LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") || "unknown" });
@@ -123,8 +180,8 @@ export function supportWorker(fetcher = fetch) {
         const p = await provider(fetcher, env, "/orders", { amount: amountMinor, currency: "INR", receipt, notes: { scope: TAG } });
         if (!ORDER.test(p.id) || p.amount !== amountMinor || p.currency !== "INR" || p.receipt !== receipt) fail(502, "gateway_unavailable");
         const statusToken = hex(crypto.getRandomValues(new Uint8Array(32)));
-        await query(env, "INSERT INTO support_orders (order_id, amount_minor, token_hash, show_name, display_name, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-          p.id, amountMinor, await hash(statusToken), Number(optedIn), name, Date.now()).run();
+        await query(env, "INSERT INTO support_orders (order_id, amount_minor, token_hash, show_name, display_name, created_at, next_check_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          p.id, amountMinor, await hash(statusToken), Number(optedIn), name, Date.now(), Date.now() + 5 * MINUTE).run();
         return respond({ orderId: p.id, keyId: env.RAZORPAY_KEY_ID, amountMinor, currency: "INR", statusToken }, 201);
       }
       const { orderId, paymentId, signature, statusToken } = data;
