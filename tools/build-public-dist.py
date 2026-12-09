@@ -20,7 +20,7 @@ WHAT STAYS PRIVATE (never copied)
   - sheet exports / upload packs  csv/ live-sheets/ *.csv at the root
   - repo plumbing                 .github/ .gitignore .git/ Arena notes
 
-WHAT IS PUBLIC (copied verbatim)
+WHAT IS PUBLIC (copied verbatim except shared navigation in HTML)
   every other file: HTML, css/, js/, data/, images/, sitemaps, robots.txt,
   ads.txt, CNAME, .nojekyll, manifest, sw.js, verification files.
 
@@ -95,6 +95,36 @@ def iter_public():
             yield rel
 
 
+# Extend the generated public header at publish time, so every shared-shell
+# page gets the same link without a checked-in rewrite of thousands of pages.
+# Only the shared main navigation is matched; page content and footers are untouched.
+SHELL_HEADER = re.compile(rb"<!-- ekguru:shell-header:start -->.*?<!-- ekguru:shell-header:end -->", re.S)
+MAIN_NAV = re.compile(rb'(<nav class="nav" aria-label="Main">)(.*?)(</nav>)', re.S)
+LEARN_LINK = re.compile(rb'(?m)^([ \t]*)<a href="((?:\.\./)*)learn/"[^>]*>[^<]*</a>')
+BOOKS_LINK = re.compile(rb'<a\b[^>]*\bhref="(?:\.\./|/)*books/"')
+BOOKS_LABEL = {
+    "ar": "الكتب", "de": "Bücher", "es": "Libros",
+    "fr": "Livres", "ja": "書籍", "pt": "Livros",
+}
+
+
+def add_books_to_navigation(html, rel):
+    label = BOOKS_LABEL.get(rel.split("/", 1)[0], "Books").encode("utf-8")
+
+    def update_nav(match):
+        opening, links, closing = match.groups()
+        if BOOKS_LINK.search(links):
+            return match[0]
+
+        def insert(learn):
+            indent, prefix = learn.groups()
+            return learn[0] + b'\n' + indent + b'<a href="' + prefix + b'books/">' + label + b'</a>'
+
+        return opening + LEARN_LINK.sub(insert, links, count=1) + closing
+
+    return SHELL_HEADER.sub(lambda shell: MAIN_NAV.sub(update_nav, shell[0], count=1), html, count=1)
+
+
 def build(out):
     if os.path.isdir(out):
         shutil.rmtree(out)
@@ -105,6 +135,13 @@ def build(out):
         dst = os.path.join(out, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(src, dst)
+        if rel.endswith(".html"):
+            with open(src, "rb") as f:
+                html = f.read()
+            updated = add_books_to_navigation(html, rel)
+            if updated != html:
+                with open(dst, "wb") as f:
+                    f.write(updated)
         n += 1
     return n
 
@@ -193,6 +230,17 @@ def check(out):
                     continue
                 if PRIVATE_REF.search(txt):
                     fails.append("public file links a private path: " + rel)
+    for rel in ("index.html", "learn/index.html", "books/index.html", "es/index.html"):
+        path = os.path.join(out, rel)
+        if not os.path.isfile(path):
+            fails.append("missing page for Books nav check: " + rel)
+            continue
+        with open(path, "rb") as f:
+            shell = SHELL_HEADER.search(f.read())
+        nav = MAIN_NAV.search(shell[0]) if shell else None
+        prefix = b"../" * rel.count("/")
+        if not nav or len(BOOKS_LINK.findall(nav[2])) != 1 or b'href="' + prefix + b'books/"' not in nav[2]:
+            fails.append("missing, incorrect or duplicated Books link in public navigation: " + rel)
     return fails, len(urls)
 
 
