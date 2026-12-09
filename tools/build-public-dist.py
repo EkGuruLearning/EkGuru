@@ -20,9 +20,12 @@ WHAT STAYS PRIVATE (never copied)
   - sheet exports / upload packs  csv/ live-sheets/ *.csv at the root
   - repo plumbing                 .github/ .gitignore .git/ Arena notes
 
-WHAT IS PUBLIC (copied verbatim except shared navigation in HTML)
+WHAT IS PUBLIC (copied verbatim except the HTML transforms described below)
   every other file: HTML, css/, js/, data/, images/, sitemaps, robots.txt,
   ads.txt, CNAME, .nojekyll, manifest, sw.js, verification files.
+  Reviewed publication scope also copies four named, non-indexable course
+  preview source files into the matching A1 directories and links them from
+  the generated level pages. Other src/ content remains private.
 
   Browser code is public by nature — a browser can only run what it can
   download, so js/*.js is visible to anyone who asks for it. That is not a
@@ -125,6 +128,55 @@ def add_books_to_navigation(html, rel):
     return SHELL_HEADER.sub(lambda shell: MAIN_NAV.sub(update_nav, shell[0], count=1), html, count=1)
 
 
+# Course generators can regenerate the A1 parents, so edit only deployed HTML.
+# Standalone previews are explicit build inputs, not generated course levels.
+COURSE_PREVIEWS = {
+    "hi": ("first-introduction", "Your first introduction"),
+    "bn": ("polite-introduction", "A polite first conversation"),
+    "gu": ("tea-counter", "At the tea counter"),
+    "mr": ("find-your-way", "Asking for directions"),
+}
+A1_PARENT = re.compile(r"^languages/([a-z]{2})/level/a1/index\.html$")
+LESSON_CONTROLS = re.compile(rb'<section class="eg-lesson-controls"(?=\s|>)')
+PUBLIC_ORIGIN = "https://ekguru.shop"
+
+
+def preview_paths(code, slug):
+    parent = "languages/%s/level/a1/" % code
+    return "/" + parent, "/" + parent + slug + "/"
+
+
+def add_course_preview_link(html, rel):
+    page = A1_PARENT.fullmatch(rel)
+    if not page or page[1] not in COURSE_PREVIEWS:
+        return html
+    slug, label = COURSE_PREVIEWS[page[1]]
+    _, url = preview_paths(page[1], slug)
+    link = ('<section class="eg-lesson-controls" aria-labelledby="eg-a1-practice-preview">'
+            '<h2 id="eg-a1-practice-preview">Extra A1 practice</h2>'
+            '<p><a href="%s">%s</a> · Practice preview; native-speaker review pending.</p>'
+            '</section>\n') % (url, label)
+    needle = ('href="%s"' % url).encode("utf-8")
+    if needle in html:
+        return html
+    updated, n = LESSON_CONTROLS.subn(lambda match: link.encode("utf-8") + match[0], html, count=1)
+    if n != 1:
+        raise ValueError("Missing lesson controls anchor for practice preview: " + rel)
+    return updated
+
+
+def copy_course_previews(out):
+    for code, (slug, _) in COURSE_PREVIEWS.items():
+        _, url = preview_paths(code, slug)
+        source = os.path.join(ROOT, "src", "course-practice-previews", code + ".html")
+        target = os.path.join(out, url.lstrip("/"), "index.html")
+        if os.path.exists(target):
+            raise ValueError("Duplicate practice preview output: " + url)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copy2(source, target)
+    return len(COURSE_PREVIEWS)
+
+
 def build(out):
     if os.path.isdir(out):
         shutil.rmtree(out)
@@ -138,12 +190,12 @@ def build(out):
         if rel.endswith(".html"):
             with open(src, "rb") as f:
                 html = f.read()
-            updated = add_books_to_navigation(html, rel)
+            updated = add_course_preview_link(add_books_to_navigation(html, rel), rel)
             if updated != html:
                 with open(dst, "wb") as f:
                     f.write(updated)
         n += 1
-    return n
+    return n + copy_course_previews(out)
 
 
 PRIVATE_REF = re.compile(
@@ -168,6 +220,30 @@ def check_ads_txt(out):
     except (OSError, UnicodeError, ValueError, KeyError):
         return ['unreadable root ads.txt or publisher configuration']
     return []
+
+
+def check_course_previews(out, sitemap_urls):
+    failures = []
+    for code, (slug, _) in COURSE_PREVIEWS.items():
+        parent, url = preview_paths(code, slug)
+        try:
+            with open(os.path.join(out, parent.lstrip("/"), "index.html"), "rb") as f:
+                parent_html = f.read()
+            with open(os.path.join(out, url.lstrip("/"), "index.html"), encoding="utf-8") as f:
+                lesson = f.read()
+        except (OSError, UnicodeError):
+            failures.append("missing parent or practice preview: " + url)
+            continue
+        parent_link = ('href="%s"' % url).encode("utf-8")
+        if parent_html.count(parent_link) != 1:
+            failures.append("missing or duplicated link on course page: " + url)
+        if ('<meta name="robots" content="noindex, follow">' not in lesson
+                or '<link rel="canonical" href="%s">' % (PUBLIC_ORIGIN + url) not in lesson
+                or 'href="%s"' % (PUBLIC_ORIGIN + parent) not in lesson):
+            failures.append("practice preview robots, canonical or backlink incorrect: " + url)
+        if PUBLIC_ORIGIN + url in sitemap_urls:
+            failures.append("noindex practice preview in sitemap: " + url)
+    return failures
 
 
 def check(out):
@@ -241,7 +317,7 @@ def check(out):
         prefix = b"../" * rel.count("/")
         if not nav or len(BOOKS_LINK.findall(nav[2])) != 1 or b'href="' + prefix + b'books/"' not in nav[2]:
             fails.append("missing, incorrect or duplicated Books link in public navigation: " + rel)
-    return fails, len(urls)
+    return fails + check_course_previews(out, urls), len(urls)
 
 
 def main():
