@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://ekguru.shop/languages/hi/level/a1/where-are-you-from/">
+<title>Hindi A1 Lesson 2 · Where are you from? | EkGuru</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff7fa;--card:#fff;--ink:#1b0b14;--sub:#6b4a5c;--line:#ded0da;--accent:#a40e52}
+@media(prefers-color-scheme:dark){:root{--bg:#12061c;--card:#1e0f2d;--ink:#fff1f8;--sub:#d0b4c8;--line:#654b70;--accent:#ff85bd}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}main{max-width:55rem;margin:auto;padding:clamp(1rem,4vw,3rem)}section{border:1px solid var(--line);background:var(--card);border-radius:1rem;padding:1.1rem 1.35rem;margin:1.1rem 0}h1{font-size:clamp(1.9rem,6vw,3rem);line-height:1.15}h2{font-size:1.24rem;margin-top:0}a{color:var(--accent);text-underline-offset:.2em}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:4px}button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem;min-height:44px;cursor:pointer}button[aria-pressed=true]{border-color:var(--accent);text-decoration:underline;text-underline-offset:.23em}.hi{font-size:1.37rem;font-weight:650}.sub,[role=status]{color:var(--sub)}[hidden]{display:none!important}.options{display:grid;gap:.55rem;max-width:25rem}nav{display:flex;gap:.7rem 1rem;flex-wrap:wrap}
+</style></head><body><main>
+<nav aria-label="Course navigation"><a rel="prev" href="/languages/hi/level/a1/first-introduction/">Previous: 01 · Introduce yourself</a><a href="/languages/hi/level/a1/guided-practice/">Course roadmap</a><a href="https://ekguru.shop/languages/hi/level/a1/">Hindi A1 level</a></nav>
+<p class="sub">Hindi A1 · Unit 1 · Lesson 02 · About 6 minutes</p>
+<h1>Ask where someone is from</h1><p>In lesson 01 you exchanged names. Now add one polite question and say where you’re from, without reading the model.</p>
+<section><h2>1. Read the exchange</h2>
+<p class="hi" lang="hi">मीरा: आप कहाँ से हैं?</p><p>Meera: Where are you from?</p>
+<p class="hi" lang="hi">अमन: मैं जयपुर से हूँ। और आप?</p><p>Aman: I’m from Jaipur. And you?</p>
+<details><summary>Show Roman pronunciation guide</summary>
+<p>Āp kahā̃ se haĩ? &nbsp;·&nbsp; Maĩ Jaypur se hū̃. Aur āp?</p></details>
+<p><b><span lang="hi">से</span></b> means “from” here, and it goes <em>after</em> the place. Use <b lang="hi">हैं</b> with polite <b lang="hi">आप</b> in the question, and <b lang="hi">हूँ</b> with <b lang="hi">मैं</b> in your answer.</p></section>
+<section><h2>2. Pick the answer</h2><p>You are from Delhi. Which answer would you say?</p>
+<div class="options" id="quiz" hidden>
+<button type="button" data-answer="ok" lang="hi" aria-pressed="false">मैं दिल्ली से हूँ।</button>
+<button type="button" data-answer="verb" lang="hi" aria-pressed="false">मैं दिल्ली से हैं।</button>
+<button type="button" data-answer="place" lang="hi" aria-pressed="false">मैं से दिल्ली हूँ।</button>
+</div><p id="feedback" role="status" aria-live="polite"></p>
+<details><summary>Check the model answer</summary><p class="hi" lang="hi">मैं दिल्ली से हूँ।</p><p>“I’m from Delhi.” The place comes before <span lang="hi">से</span>.</p></details></section>
+<section><h2>3. Speak without reading</h2><ol><li>Greet someone and introduce yourself using lesson 01.</li><li>Ask where they’re from. If practising alone, say their answer using a fictional city.</li><li>Now say where you’re from. Choose a real or imaginary place.</li></ol>
+<details><summary>Show a complete model</summary><p class="hi" lang="hi">नमस्ते! मेरा नाम मीरा है। आप कहाँ से हैं?<br>मैं जयपुर से हूँ। और आप?</p></details>
+<p><b>Self-check:</b> Can you ask the question and answer using a different city, without swapping <span lang="hi">हैं</span> and <span lang="hi">हूँ</span>?</p></section>
+<p><b>Next (planned):</b> Introduce someone else. For now, review the two published lessons via the <a href="/languages/hi/level/a1/guided-practice/">roadmap</a>.</p>
+<p class="sub">Practice preview; native-speaker review is pending. No account or learner data is required.</p></main>
+<script>
+"use strict";
+const quiz=document.getElementById("quiz"), feedback=document.getElementById("feedback");
+const messages={ok:"Correct. With मैं, use हूँ. दिल्ली comes before से.",verb:"Almost. For ‘I am’, use मैं … हूँ. हैं goes with polite आप here.",place:"Try putting the city first: दिल्ली से means ‘from Delhi’."};
+quiz.hidden=false;
+quiz.addEventListener("click",e=>{const b=e.target.closest("button[data-answer]");if(!b||!quiz.contains(b))return;for(const x of quiz.querySelectorAll("button"))x.setAttribute("aria-pressed",String(x===b));feedback.textContent=messages[b.dataset.answer];});
+</script></body></html>
