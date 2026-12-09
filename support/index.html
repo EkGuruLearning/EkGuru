@@ -140,7 +140,7 @@
       <span class="support-option-arrow" aria-hidden="true">→</span></a>
   </div>
 
-  <p class="support-note">EkGuru does not list names from hosted payment links. If on-site checkout is available, you can separately choose to show a display name on this page.</p>
+  <p class="support-note">EkGuru does not list names from hosted payment links. If on-site checkout is available, you can choose whether to show your contribution publicly.</p>
 
   <details class="faq" id="support-api" hidden>
     <summary>Razorpay API checkout · Choose your amount</summary>
@@ -150,16 +150,22 @@
         <label for="support-api-amount">Amount (₹)</label><br>
         <input id="support-api-amount" type="number" inputmode="decimal" min="1" max="25000" step="0.01" placeholder="250" required>
       </p>
-      <fieldset>
-        <legend>Show your name on the public supporters list?</legend>
-        <label><input type="radio" name="support-visibility" value="private" checked> No, keep me private</label><br>
-        <label><input type="radio" name="support-visibility" value="public"> Yes, show my chosen display name</label>
+      <fieldset id="support-api-public-option" hidden>
+        <legend>Supporters list (optional)</legend>
+        <label><input type="checkbox" id="support-api-public-consent" disabled> Show my chosen name, contribution amount and any note I enter on the public supporters list.</label>
+        <div id="support-api-public-fields" hidden>
+          <p>
+            <label for="support-api-display-name">Public display name (a first name or alias)</label><br>
+            <input id="support-api-display-name" type="text" maxlength="50" autocomplete="off" disabled>
+          </p>
+          <p>
+            <label for="support-api-public-note">Public note (optional, up to 160 characters)</label><br>
+            <textarea id="support-api-public-note" maxlength="320" rows="3" aria-describedby="support-api-note-hint" disabled></textarea>
+            <small id="support-api-note-hint" style="display:block">Keep it short. Don't include email addresses, phone numbers, payment references or links.</small>
+          </p>
+        </div>
       </fieldset>
-      <p id="support-api-name-field" hidden>
-        <label for="support-api-display-name">Public display name (a first name or alias)</label><br>
-        <input id="support-api-display-name" type="text" maxlength="50" autocomplete="off" disabled>
-      </p>
-      <p>Only your chosen name can be listed, and only after Razorpay confirms the payment. We never list your amount, email, phone or payment reference.</p>
+      <p>Leave the box unchecked to stay private. Nothing is listed before Razorpay confirms the payment.</p>
       <button class="btn btn-primary" type="submit" id="support-api-pay" disabled>Continue with Razorpay</button>
       <button class="btn btn-ghost" type="button" id="support-api-recheck" hidden>Check payment status</button>
       <p id="support-api-status" role="status" aria-live="polite"></p>
@@ -229,7 +235,7 @@
 <script defer="" src="../js/tutors/_overrides.js"></script>
 <script defer="" src="../js/settings.js"></script>
 <script defer="" src="../js/support.js"></script>
-<script defer src="../js/support-api.js"></script>
+<script defer src="../js/support-api.js?v=2"></script>
 <script defer="" src="../js/experience.js"></script>
 <script defer="">
 document.addEventListener("DOMContentLoaded",function(){

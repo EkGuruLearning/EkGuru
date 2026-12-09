@@ -10,12 +10,16 @@
   const form = byId("support-api-form");
   const amountInput = byId("support-api-amount");
   const nameInput = byId("support-api-display-name");
-  const nameField = byId("support-api-name-field");
+  const publicOption = byId("support-api-public-option");
+  const consent = byId("support-api-public-consent");
+  const publicFields = byId("support-api-public-fields");
+  const noteInput = byId("support-api-public-note");
   const payButton = byId("support-api-pay");
   const recheck = byId("support-api-recheck");
   const status = byId("support-api-status");
   const nameList = byId("support-public-names-list");
   const namePattern = /^[\p{L}\p{M}][\p{L}\p{M} .'’\-]{0,49}$/u;
+  let canPublish = false;
   let pending = null;
   let busy = false;
 
@@ -41,15 +45,34 @@
     recheck.disabled = value;
   }
 
+function cleanPublicNote(value) {
+    if (typeof value !== "string") return null;
+    const note = value.replace(/\s+/gu, " ").replace(/\p{Cc}/gu, "").replace(/\p{Cf}/gu, c => c === "\u200D" ? c : "").trim().normalize("NFC");
+    const check = note.normalize("NFKC").replace(/\u200D/gu, "");
+    if (Array.from(note).length > 160 ||
+        !/^[\p{L}\p{M}\p{N}\p{P}\p{S} \u200D]*$/u.test(note) ||
+        /[@<>]|(?:https?\s*:\s*[/\\]{2}|www\s*\.|\b(?:mailto|tel):)|\b[a-z0-9][a-z0-9-]*\.[a-z]{2,}\b|(?:\p{Nd}[\s().+/\p{Pd}]*){6}/iu.test(check)) return null;
+    return note;
+  }
+
   async function refreshNames() {
+    if (!canPublish) return;
     const result = await request("/supporters");
-    if (!Array.isArray(result.names)) return;
-    const nodes = result.names.filter((name) => typeof name === "string" && namePattern.test(name))
-      .slice(0, 15).map((name) => {
-        const item = document.createElement("li");
-        item.textContent = name;
-        return item;
-      });
+    if (!Array.isArray(result.supporters)) return;
+    const fmt = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+    const nodes = result.supporters.slice(0, 15).flatMap((r) => {
+      const name = r?.displayName;
+      if (typeof name !== "string" || !namePattern.test(name)) return [];
+      const item = document.createElement("li");
+      const parts = [name];
+      if (r.currency === "INR" && Number.isSafeInteger(r.amountMinor) && r.amountMinor >= 100 && r.amountMinor <= 2500000) {
+        parts.push(fmt.format(r.amountMinor / 100));
+        const note = cleanPublicNote(r.publicNote);
+        if (note) parts.push(note);
+      }
+      item.textContent = parts.join(" · ");
+      return [item];
+    });
     nameList.replaceChildren(...nodes);
     byId("support-public-names").hidden = !nodes.length;
   }
@@ -100,17 +123,17 @@
   }
 
   function syncNameChoice() {
-    const optedIn = form.elements["support-visibility"].value === "public";
-    nameField.hidden = !optedIn;
-    nameInput.disabled = !optedIn;
+    const optedIn = canPublish && consent.checked;
+    publicFields.hidden = !optedIn;
+    nameInput.disabled = noteInput.disabled = !optedIn;
     nameInput.required = optedIn;
     nameInput.setCustomValidity("");
-    if (!optedIn) nameInput.value = "";
+    noteInput.setCustomValidity("");
+    if (!optedIn) { nameInput.value = ""; noteInput.value = ""; }
   }
-  form.addEventListener("change", (e) => {
-    if (e.target.name === "support-visibility") syncNameChoice();
-  });
+  consent.addEventListener("change", syncNameChoice);
   nameInput.addEventListener("input", () => nameInput.setCustomValidity(""));
+  noteInput.addEventListener("input", () => noteInput.setCustomValidity(""));
   recheck.addEventListener("click", verify);
 
   form.addEventListener("submit", async (e) => {
@@ -123,11 +146,18 @@
     if (!Number.isSafeInteger(amountMinor) || amountMinor < 100 || amountMinor > 2500000) {
       return show("Choose an amount from ₹1 to ₹25,000.");
     }
-    const showName = form.elements["support-visibility"].value === "public";
+    const showName = canPublish && consent.checked;
     const displayName = showName ? nameInput.value.trim().normalize("NFC") : "";
     if (showName && !namePattern.test(displayName)) {
       nameInput.setCustomValidity("Enter a name or alias using letters. Do not enter contact details.");
       nameInput.reportValidity();
+      return;
+    }
+
+    const publicNote = showName ? cleanPublicNote(noteInput.value) : "";
+    if (publicNote === null) {
+      noteInput.setCustomValidity("Use up to 160 characters. Leave out contact details, payment references and links.");
+      noteInput.reportValidity();
       return;
     }
 
@@ -136,7 +166,7 @@
     try {
       const Razorpay = await razorpaySdk();
       const order = await request("/orders", {
-        amountMinor, showName, ...(showName ? {displayName} : {}), requestId: crypto.randomUUID()
+        amountMinor, showName, ...(showName ? { displayName, publicConsentVersion: 2, ...(publicNote ? {publicNote} : {}) } : {})
       });
       if (!/^order_[A-Za-z0-9]+$/.test(order.orderId || "") || !/^rzp_live_[A-Za-z0-9]+$/.test(order.keyId || "") ||
           order.amountMinor !== amountMinor || order.currency !== "INR" || typeof order.statusToken !== "string" || !order.statusToken) {
@@ -171,7 +201,11 @@
 
   syncNameChoice();
   request("/health").then((health) => {
-    if (health.privacyVersion !== 1) return;
+    if (!Number.isSafeInteger(health.privacyVersion) || health.privacyVersion < 1) return;
+    canPublish = health.privacyVersion >= 2;
+    publicOption.hidden = !canPublish;
+    consent.disabled = !canPublish;
+    syncNameChoice();
     refreshNames().catch(() => {});
     if (health.checkoutOpen !== true) return;
     panel.hidden = false;
