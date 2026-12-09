@@ -8,7 +8,7 @@ import { supportWorker } from "./worker.mjs";
 const origin = "https://support-test.ekguru.shop";
 async function setup() {
   const db = new DatabaseSync(":memory:");
-  for (const file of ["0001_support_orders.sql", "0002_support_recovery.sql", "0003_support_public_note.sql", "0004_support_probe_state.sql"]) db.exec(readFileSync(new URL("./migrations/" + file, import.meta.url), "utf8"));
+  for (const file of ["0001_support_orders.sql", "0002_support_recovery.sql", "0003_support_public_note.sql", "0004_support_probe_state.sql", "0005_support_probe_http_status.sql"]) db.exec(readFileSync(new URL("./migrations/" + file, import.meta.url), "utf8"));
   const env = {
     SHOP_ORIGIN: origin, SANDBOX_ORIGIN: origin, PAYMENT_MODE: "test", SUPPORT_CHECKOUT_ENABLED: "true",
     RAZORPAY_KEY_ID: "rzp_test_example", RAZORPAY_KEY_SECRET: "test-key-secret", RAZORPAY_WEBHOOK_SECRET: "test-webhook-secret",
