@@ -57,6 +57,16 @@ function alias(value) {
   const name = typeof value === "string" ? value.normalize("NFC").trim() : "";
   return /^[\p{L}\p{M}][\p{L}\p{M} .'’\-]{0,49}$/u.test(name) ? name : null;
 }
+function cleanPublicNote(value) {
+  if (typeof value !== "string") return null;
+  const note = value.replace(/\s+/gu, " ").replace(/\p{Cc}/gu, "").replace(/\p{Cf}/gu, c => c === "\u200D" ? c : "").trim().normalize("NFC");
+  const check = note.normalize("NFKC").replace(/\u200D/gu, "");
+  if (Array.from(note).length > 160 ||
+      !/^[\p{L}\p{M}\p{N}\p{P}\p{S} \u200D]*$/u.test(note) ||
+      /[@<>]|(?:https?\s*:\s*[/\\]{2}|www\s*\.|\b(?:mailto|tel):)|\b[a-z0-9][a-z0-9-]*\.[a-z]{2,}\b|(?:\p{Nd}[\s().+/\p{Pd}]*){6}/iu.test(check)) return null;
+  return note;
+}
+
 async function authentic(message, signature, key) {
   if (typeof signature !== "string" || !HEX64.test(signature)) return false;
   const bytes = Uint8Array.from(signature.match(/../g), x => parseInt(x, 16));
@@ -140,10 +150,17 @@ export function supportWorker(fetcher = fetch) {
       const method = request.method, origin = request.headers.get("Origin");
       const respond = (data, status) => output(request, env, data, status);
       if (method === "OPTIONS") return origin && origin === env.SHOP_ORIGIN ? respond(null, 204) : respond({ error: "forbidden" }, 403);
-      if (method === "GET" && path === "/health") return respond({ checkoutOpen: await ready(env), privacyVersion: 1 });
+      if (method === "GET" && path === "/health") return respond({ checkoutOpen: await ready(env), privacyVersion: 2 });
       if (method === "GET" && path === "/supporters") {
-        const { results } = await query(env, "SELECT display_name FROM support_orders WHERE show_name = 1 AND captured_at IS NOT NULL ORDER BY captured_at DESC LIMIT 15").all();
-        return respond({ names: results.map(x => alias(x.display_name)).filter(Boolean) });
+        const { results } = await query(env, "SELECT display_name, amount_minor, public_consent_version, public_note FROM support_orders WHERE show_name = 1 AND captured_at IS NOT NULL ORDER BY captured_at DESC, payment_id DESC LIMIT 15").all();
+        const supporters = results.flatMap(x => {
+          const displayName = alias(x.display_name);
+          if (!displayName) return [];
+          const full = x.public_consent_version === 2;
+          return [{ displayName, amountMinor: full ? x.amount_minor : null, currency: "INR",
+            publicNote: full ? (cleanPublicNote(x.public_note) || "") : "" }];
+        });
+        return respond({ names: supporters.map(x => x.displayName), supporters });
       }
       if (method !== "POST" || !["/orders", "/verify", "/webhooks/razorpay"].includes(path)) fail(404, "not_found");
       const webhook = path === "/webhooks/razorpay";
@@ -170,18 +187,22 @@ export function supportWorker(fetcher = fetch) {
       if (!/^application\/json(?:;|$)/i.test(request.headers.get("Content-Type") || "")) fail(415, "invalid_content_type");
       const data = json(raw);
       if (path === "/orders") {
-        const { amountMinor, showName, displayName } = data;
+        const { amountMinor, showName, displayName, publicConsentVersion, publicNote } = data;
         if (!Number.isSafeInteger(amountMinor) || amountMinor < MIN || amountMinor > MAX) fail(400, "invalid_amount");
         if (showName !== undefined && typeof showName !== "boolean") fail(400, "invalid_consent");
         const optedIn = showName === true;
         const name = optedIn ? alias(displayName) : null;
         if (optedIn && !name) fail(400, "invalid_display_name");
+        if (publicConsentVersion !== undefined && publicConsentVersion !== 2) fail(400, "invalid_consent");
+        const full = optedIn && publicConsentVersion === 2;
+        const note = full && publicNote !== undefined ? cleanPublicNote(publicNote) : "";
+        if (note === null) fail(400, "invalid_public_note");
         const receipt = "sup_" + crypto.randomUUID().replaceAll("-", "");
         const p = await provider(fetcher, env, "/orders", { amount: amountMinor, currency: "INR", receipt, notes: { scope: TAG } });
         if (!ORDER.test(p.id) || p.amount !== amountMinor || p.currency !== "INR" || p.receipt !== receipt) fail(502, "gateway_unavailable");
         const statusToken = hex(crypto.getRandomValues(new Uint8Array(32)));
-        await query(env, "INSERT INTO support_orders (order_id, amount_minor, token_hash, show_name, display_name, created_at, next_check_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-          p.id, amountMinor, await hash(statusToken), Number(optedIn), name, Date.now(), Date.now() + 5 * MINUTE).run();
+        await query(env, "INSERT INTO support_orders (order_id, amount_minor, token_hash, show_name, display_name, created_at, next_check_at, public_consent_version, public_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          p.id, amountMinor, await hash(statusToken), Number(optedIn), name, Date.now(), Date.now() + 5 * MINUTE, full ? 2 : 1, note || null).run();
         return respond({ orderId: p.id, keyId: env.RAZORPAY_KEY_ID, amountMinor, currency: "INR", statusToken }, 201);
       }
       const { orderId, paymentId, signature, statusToken } = data;
