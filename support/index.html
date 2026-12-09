@@ -140,44 +140,17 @@
       <span class="support-option-arrow" aria-hidden="true">→</span></a>
   </div>
 
-  <p class="support-note">EkGuru does not list names from hosted payment links. If on-site checkout is available, you can choose whether to show your contribution publicly.</p>
+  <p class="support-note">Supporter names from hosted payment links are not published by EkGuru.</p>
 
   <details class="faq" id="support-api" hidden>
-    <summary>Razorpay API checkout · Choose your amount</summary>
-    <form id="support-api-form">
-      <p>Contribute in Indian rupees (INR). Enter payment details only in the Razorpay window.</p>
-      <p>
-        <label for="support-api-amount">Amount (₹)</label><br>
-        <input id="support-api-amount" type="number" inputmode="decimal" min="1" max="25000" step="0.01" placeholder="250" required>
-      </p>
-      <fieldset id="support-api-public-option" hidden>
-        <legend>Supporters list (optional)</legend>
-        <label><input type="checkbox" id="support-api-public-consent" disabled> Show my chosen name, contribution amount and my note on the public supporters list.</label>
-        <div id="support-api-public-fields" hidden>
-          <p>
-            <label for="support-api-display-name">Public display name (a first name or alias)</label><br>
-            <input id="support-api-display-name" type="text" maxlength="50" autocomplete="off" disabled>
-          </p>
-
-        </div>
-      </fieldset>
-      <div id="support-api-note-field" hidden>
-        <p>
-          <label for="support-api-public-note">Your note (required, up to 160 characters)</label><br>
-          <textarea id="support-api-public-note" maxlength="320" rows="3" aria-describedby="support-api-note-hint" disabled></textarea>
-          <small id="support-api-note-hint" style="display:block">Leave out contact details, payment references and links. Your note is private unless you tick the box above.</small>
-        </p>
-      </div>
-      <p>Leave the box unchecked to keep your contribution private. Nothing is listed before Razorpay confirms the payment.</p>
-      <button class="btn btn-primary" type="submit" id="support-api-pay" disabled>Continue with Razorpay</button>
-      <button class="btn btn-ghost" type="button" id="support-api-recheck" hidden>Check payment status</button>
-      <button class="btn btn-ghost" type="button" id="support-api-resume" hidden>Reopen the same checkout</button>
-      <p id="support-api-status" role="status" aria-live="polite"></p>
-    </form>
+    <summary>Check an existing Support payment</summary>
+    <p>On-site contributions are closed. If you previously paid here, you can check that same order. This will not create a new payment.</p>
+    <button class="btn btn-ghost" type="button" id="support-api-recheck">Check payment status</button>
+    <p id="support-api-status" role="status" aria-live="polite"></p>
   </details>
   <section id="support-public-names" aria-labelledby="support-public-names-title">
     <h3 id="support-public-names-title">Thank you to our supporters</h3>
-    <p id="support-public-names-message" role="status">Supporters who choose to be listed will appear here.</p>
+    <p id="support-public-names-message" role="status">Only previously verified supporters who opted in are listed here.</p>
     <ul id="support-public-names-list"></ul>
   </section>
 
@@ -240,7 +213,7 @@
 <script defer="" src="../js/tutors/_overrides.js"></script>
 <script defer="" src="../js/settings.js"></script>
 <script defer="" src="../js/support.js"></script>
-<script defer src="../js/support-api.js?v=4"></script>
+<script defer src="../js/support-api.js?v=5"></script>
 <script defer="" src="../js/experience.js"></script>
 <script defer="">
 document.addEventListener("DOMContentLoaded",function(){
