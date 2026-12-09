@@ -232,3 +232,22 @@ test("new form requires a note for everyone and keeps unchecked notes private", 
   assert.equal((await a.post("/verify",a.settle(order))).status,"captured");
   assert.deepEqual((await a.supporters()).supporters,[]);
 });
+
+
+test("token-only recheck recovers a missed callback without creating another order", async () => {
+  const a = await setup();
+  const o = await a.make({noteVersion:1,supportNote:"Thank you"});
+  const c = {orderId:o.orderId,statusToken:o.statusToken};
+  assert.equal((await a.call("/status",{...c,statusToken:"0".repeat(64)})).status,404);
+  assert.equal((await a.post("/status",c)).status,"unpaid");
+  const p = a.settle(o,{status:"authorized",captured:false});
+  a.recovery(a.payment());
+  assert.deepEqual(await a.post("/status",c),{status:"pending",amountMinor:2000,currency:"INR"});
+  a.settle(o);
+  a.recovery(a.payment());
+  assert.deepEqual(await a.post("/status",c),{status:"captured",amountMinor:2000,currency:"INR"});
+  a.recovery();
+  assert.equal((await a.post("/status",c)).status,"captured");
+  assert.equal(a.count(),1);
+  assert.equal(a.db.prepare("SELECT COUNT(*) AS n FROM support_sheet_export").get().n,1);
+});
