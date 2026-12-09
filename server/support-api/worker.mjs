@@ -73,12 +73,19 @@ async function authentic(message, signature, key) {
   const secret = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
   return crypto.subtle.verify("HMAC", secret, bytes, message);
 }
+async function fetchWithTimeout(fetcher, url, options, ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try { return await fetcher(url, { ...options, signal: controller.signal }); }
+  finally { clearTimeout(timer); }
+}
+
 async function provider(fetcher, env, path, body, discard = false) {
-  const resp = await fetcher("https://api.razorpay.com/v1" + path, {
-    method: body ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(8000),
+  const resp = await fetchWithTimeout(fetcher, "https://api.razorpay.com/v1" + path, {
+    method: body ? "POST" : "GET", redirect: "error",
     headers: { Authorization: "Basic " + btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET), "Content-Type": "application/json" },
     ...(body ? { body: JSON.stringify(body) } : {}),
-  });
+  }, 8000);
   if (!resp.ok || discard) {
     await resp.body?.cancel();
     if (!resp.ok) fail(502, "gateway_unavailable");
@@ -129,11 +136,12 @@ async function reconcileDue(fetcher, env, now) {
 
 async function verifyGateway(fetcher, env, now) {
   const claim = await query(env, `INSERT INTO support_gateway_probe(slot,attempted_at,result) VALUES (1,?,'checking')
-    ON CONFLICT(slot) DO UPDATE SET attempted_at=excluded.attempted_at,result='checking'
+    ON CONFLICT(slot) DO UPDATE SET attempted_at=excluded.attempted_at,result='checking',gateway_status=NULL
     WHERE support_gateway_probe.attempted_at <= excluded.attempted_at - 120000 RETURNING attempted_at`, now).first();
   if (!claim) return ready(env);
+  let gatewayStatus = null;
   const finish = result => query(env,
-    "UPDATE support_gateway_probe SET result=? WHERE slot=1 AND attempted_at=?", result, now).run();
+    "UPDATE support_gateway_probe SET result=?, gateway_status=? WHERE slot=1 AND attempted_at=?", result, gatewayStatus, now).run();
   if (!configured(env)) {
     await finish("credential_format");
     return false;
@@ -142,9 +150,10 @@ async function verifyGateway(fetcher, env, now) {
   try {
     // Authenticate with a read; never parse, keep or expose merchant order data.
     const auth = "Basic " + btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET);
-    const res = await fetcher("https://api.razorpay.com/v1/orders?count=1", {
-      method:"GET", headers:{Authorization:auth}, redirect:"error", signal:AbortSignal.timeout(6000)
-    });
+    const res = await fetchWithTimeout(fetcher, "https://api.razorpay.com/v1/orders?count=1", {
+      method:"GET", headers:{Authorization:auth}, redirect:"manual"
+    }, 10000);
+    gatewayStatus = res.status;
     if (res.status === 401 || res.status === 403) problem = "gateway_auth";
     if (res.body) res.body.cancel().catch(() => {});
     if (!res.ok) throw new Error("gateway_unavailable");
@@ -152,14 +161,15 @@ async function verifyGateway(fetcher, env, now) {
       await credentialHash(env), now).run();
     await finish("ok");
     return true;
-  } catch (_) {
+  } catch (error) {
+    if (gatewayStatus === null) gatewayStatus = error?.name === "AbortError" ? -2 : error?.name === "TypeError" ? -1 : -3;
     await query(env, "DELETE FROM support_gateway_ready WHERE slot=1 AND verified_at<=?", now).run();
     await finish(problem);
     return false;
   }
 }
 
-export function supportWorker(fetcher = fetch) {
+export function supportWorker(fetcher = (...args) => globalThis.fetch(...args)) {
   return {
     async scheduled(_event, env) {
       if (!configured(env)) return;
