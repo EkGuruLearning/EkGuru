@@ -8,7 +8,7 @@ import { supportWorker } from "./worker.mjs";
 const origin = "https://support-test.ekguru.shop";
 async function setup() {
   const db = new DatabaseSync(":memory:");
-  for (const file of ["0001_support_orders.sql", "0002_support_recovery.sql", "0003_support_public_note.sql"]) db.exec(readFileSync(new URL("./migrations/" + file, import.meta.url), "utf8"));
+  for (const file of ["0001_support_orders.sql", "0002_support_recovery.sql", "0003_support_public_note.sql", "0004_support_probe_state.sql"]) db.exec(readFileSync(new URL("./migrations/" + file, import.meta.url), "utf8"));
   const env = {
     SHOP_ORIGIN: origin, SANDBOX_ORIGIN: origin, PAYMENT_MODE: "test", SUPPORT_CHECKOUT_ENABLED: "true",
     RAZORPAY_KEY_ID: "rzp_test_example", RAZORPAY_KEY_SECRET: "test-key-secret", RAZORPAY_WEBHOOK_SECRET: "test-webhook-secret",
@@ -56,7 +56,7 @@ async function setup() {
   const health = async () => (await call("/health")).json();
   const supporters = async () => (await call("/supporters")).json();
   const names = async () => ({names:(await supporters()).names});
-  const cron = () => worker.scheduled({}, env);
+  const cron = () => { db.exec("DELETE FROM support_gateway_probe"); return worker.scheduled({}, env); };
   await cron();
   const due = order => db.prepare("UPDATE support_orders SET next_check_at = ? WHERE order_id = ?").run(Date.now()-10000,order.orderId);
   return { db, env, call, post, make, settle, webhook, health, names, supporters, count: () => count,
@@ -197,4 +197,23 @@ test("private ledger records every captured opt-in or opt-out exactly once", asy
   const report = a.db.prepare("SELECT * FROM support_sheet_export ORDER BY seq").all();
   assert.deepEqual(report.map(r=>[r.seq,r.show_name]),[[1,0],[2,1]]);
   assert.deepEqual(Object.keys(report[0]),["seq","payment_id","captured_at","amount_minor","show_name"]);
+});
+
+
+test("live readiness can recover before cron and failed auth is throttled privately", async () => {
+  const a = await setup();
+  a.env.PAYMENT_MODE = "live";
+  a.env.SHOP_ORIGIN = "https://ekguru.shop";
+  a.env.RAZORPAY_KEY_ID = "rzp_live_mockedkey";
+  a.db.exec("DELETE FROM support_gateway_probe");
+  a.setProbeStatus(401);
+  const before = a.paths.length;
+  assert.equal((await a.health()).checkoutOpen, false);
+  assert.equal((await a.health()).checkoutOpen, false);
+  assert.equal(a.paths.length, before + 1);
+  assert.equal(a.db.prepare("SELECT result FROM support_gateway_probe").get().result,"gateway_auth");
+  a.db.exec("DELETE FROM support_gateway_probe");
+  a.setProbeStatus(200);
+  assert.equal((await a.health()).checkoutOpen, true);
+  assert.equal(a.db.prepare("SELECT result FROM support_gateway_probe").get().result,"ok");
 });
