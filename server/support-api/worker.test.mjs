@@ -8,7 +8,7 @@ import { supportWorker } from "./worker.mjs";
 const origin = "https://support-test.ekguru.shop";
 async function setup() {
   const db = new DatabaseSync(":memory:");
-  for (const file of ["0001_support_orders.sql", "0002_support_recovery.sql", "0003_support_public_note.sql", "0004_support_probe_state.sql", "0005_support_probe_http_status.sql"]) db.exec(readFileSync(new URL("./migrations/" + file, import.meta.url), "utf8"));
+  for (const file of ["0001_support_orders.sql", "0002_support_recovery.sql", "0003_support_public_note.sql", "0004_support_probe_state.sql", "0005_support_probe_http_status.sql", "0006_required_support_note.sql"]) db.exec(readFileSync(new URL("./migrations/" + file, import.meta.url), "utf8"));
   const env = {
     SHOP_ORIGIN: origin, SANDBOX_ORIGIN: origin, PAYMENT_MODE: "test", SUPPORT_CHECKOUT_ENABLED: "true",
     RAZORPAY_KEY_ID: "rzp_test_example", RAZORPAY_KEY_SECRET: "test-key-secret", RAZORPAY_WEBHOOK_SECRET: "test-webhook-secret",
@@ -23,6 +23,7 @@ async function setup() {
   const paths = [];
   const worker = supportWorker(async (url, options) => {
     assert.equal(new URL(url).hostname, "api.razorpay.com");
+    assert.equal(options.redirect, "manual");
     paths.push([new URL(url).pathname, options.method]);
     if (url.endsWith("/orders?count=1")) return new Response("not parsed", { status: probeStatus });
     if (/\/orders\/order_[A-Za-z0-9]+\/payments$/.test(url)) return Response.json({items: recovered});
@@ -163,7 +164,7 @@ test("cron quietly recovers existing, exact captured orders even while new check
 
 test("public notes and amounts require version 2 opt-in; legacy and private donations stay private", async () => {
   const a = await setup();
-  assert.equal((await a.health()).privacyVersion, 2);
+  assert.equal((await a.health()).privacyVersion, 3);
   const old = await a.make({showName:true,displayName:"Old Consent",publicNote:"This must not show"});
   const priv = await a.make({showName:false,displayName:"Private Name",publicNote:"Private note",publicConsentVersion:2});
   const next = await a.make({showName:true,displayName:"Asha",publicNote:"Free Hindi lessons 🙌",publicConsentVersion:2});
@@ -216,4 +217,18 @@ test("live readiness can recover before cron and failed auth is throttled privat
   a.setProbeStatus(200);
   assert.equal((await a.health()).checkoutOpen, true);
   assert.equal(a.db.prepare("SELECT result FROM support_gateway_probe").get().result,"ok");
+});
+
+
+test("new form requires a note for everyone and keeps unchecked notes private", async () => {
+  const a = await setup();
+  for (const supportNote of ["", "https://example.test", "hello@example.test"]) {
+    assert.equal((await a.call("/orders",{amountMinor:100,showName:false,noteVersion:1,supportNote})).status,400);
+  }
+  const order = await a.make({showName:false,noteVersion:1,supportNote:"Thanks for the lessons"});
+  const row = a.db.prepare("SELECT support_note,public_note FROM support_orders WHERE order_id=?").get(order.orderId);
+  assert.equal(row.support_note,"Thanks for the lessons");
+  assert.equal(row.public_note,null);
+  assert.equal((await a.post("/verify",a.settle(order))).status,"captured");
+  assert.deepEqual((await a.supporters()).supporters,[]);
 });
