@@ -488,3 +488,6 @@ html:not([data-theme="dark"]):not([data-theme="contrast"]) :is(.sb-ch-kind,.soon
 /* a disabled button is still read (the /design/ microphone demo): the
    UA default is 30 % ink (≈2:1) */
 main button:disabled{color:var(--eg-muted,#61586f) !important;opacity:1;cursor:not-allowed}
+
+/* The unfocused RTL skip link must not overlay the mobile menu button. */
+html[dir="rtl"] .hdr > .skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
