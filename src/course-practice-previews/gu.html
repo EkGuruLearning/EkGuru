@@ -7,8 +7,31 @@
 :root[data-dark]{color-scheme:dark;--bg:#12061c;--card:#1e0f2d;--fg:#fff1f8;--quiet:#d0b4c8;--pink:#ff5ca8;--focus:#ae9bff;--line:rgba(255,255,255,.18);--good:#a8f5d8;--bad:#ff9caa}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.62 Inter,system-ui,sans-serif}header,main,footer{width:min(68rem,100% - 2rem);margin:auto}header,footer{padding:1rem 0}header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.65rem}h1,h2,.brand{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.15}h1{font-size:clamp(2.6rem,7vw,4.8rem);letter-spacing:-.055em;margin:.5rem 0}h2{font-size:1.4rem;margin:.3rem 0}.hero,.card{padding:clamp(1rem,3vw,2rem);background:var(--card);border:1px solid var(--line);border-radius:1.2rem}.hero{border-top:6px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,#d81b72,#6b4bff) border-box}.grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}.badge{border-radius:1rem;padding:.15rem .65rem;background:var(--mint);color:#1b0b14;font-weight:700}.step{color:var(--pink);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800}.muted,.latin{color:var(--quiet)}[lang=gu]{font-family:"Noto Sans Gujarati",Shruti,system-ui,sans-serif}.phrase{display:block;font-size:clamp(1.2rem,3vw,1.6rem);font-weight:700}.dialogue>div,.gloss{border-bottom:1px solid var(--line);padding:.55rem 0}.dialogue>div:last-child{border:0}.group{display:flex;flex-wrap:wrap;gap:.5rem;margin:.4rem 0}fieldset{border:1px solid var(--line);border-radius:.75rem;margin:.8rem 0;padding:.6rem}legend{font-weight:750}button{border:1px solid var(--line);border-radius:.6rem;min-height:44px;padding:.4rem .75rem;color:var(--fg);background:var(--bg);font:inherit;font-weight:650;cursor:pointer}button[aria-pressed=true],button:hover{border-color:var(--pink)}:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.correct{color:var(--good)}.incorrect{color:var(--bad)}progress{display:block;width:min(16rem,100%);accent-color:var(--pink)}a{color:var(--focus)}[hidden]{display:none!important}@media(max-width:650px){.grid{grid-template-columns:1fr}}
 </style></head><body>
+<!-- ekguru:shell-header:start -->
+<header class="hdr">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="hdr-in">
+    <a class="logo" href="../../index.html">
+      <img class="logo-img" src="../../images/logo.svg" width="38" height="38" alt="EkGuru">
+      <span><span data-brand>EkGuru</span><small data-tagline>One Student. One Goal. One Guru.</small></span>
+    </a>
+    <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span></button>
+    <nav class="nav" aria-label="Main">
+      <a href="../../index.html">Home</a>
+      <a href="../../learn/">Learn</a>
+      <a href="../../find-tutors.html">Tutors</a>
+      <a href="../../books/index.html">Books</a>
+      <a href="../../about/">About</a>
+      <a href="../../contact/">Contact</a>
+      <a class="btn btn-primary btn-sm" href="../../find-tutors.html">Find tutors</a>
+    </nav>
+  </div>
+</header>
+<script src="../../js/site-shell.js" defer></script>
+<script src="../../js/copywatch.js" defer></script>
+<!-- ekguru:shell-header:end -->
 <header><strong class="brand">EkGuru / Course Studio</strong><nav class="group" aria-label="Lesson settings"><button id="roman" type="button" aria-pressed="true">Hide romanization</button><button id="theme" type="button" aria-pressed="false">Dark theme</button></nav></header>
-<main>
+<main id="main">
 <section class="hero"><span class="badge">Gujarati A1 · 8 minutes</span> <small class="muted">Practice preview · Native-speaker review pending</small><h1>At the tea counter</h1><p>You're ordering refreshments with a friend. Read a simple order, change the quantity, and ask for water or tea.</p><label id="progress-label" for="progress">Practice: 0 of 2 steps</label><progress id="progress" value="0" max="2"></progress></section>
 <div class="grid">
 <section class="card"><div class="step">01 · Read</div><h2>One order, two items</h2><div class="dialogue">
@@ -48,4 +71,63 @@ by('check').addEventListener('click',()=>{
 by('spoken').addEventListener('click',()=>{state.spoken=!state.spoken;by('spoken').setAttribute('aria-pressed',String(state.spoken));by('spoken').textContent=state.spoken?'Speaking practice done ✓':'Mark speaking practice done';update();});
 by('roman').addEventListener('click',()=>{const shown=by('roman').getAttribute('aria-pressed')!=='true';by('roman').setAttribute('aria-pressed',String(shown));by('roman').textContent=(shown?'Hide':'Show')+' romanization';for(const p of document.querySelectorAll('.latin'))p.hidden=!shown;});
 by('theme').addEventListener('click',()=>{const dark=document.documentElement.toggleAttribute('data-dark');by('theme').setAttribute('aria-pressed',String(dark));});
-</script></body></html>
+</script><!-- ekguru:shell-footer:start -->
+<footer class="ftr">
+  <div class="wrap ftr-in">
+    <div>
+      <a class="logo" href="../../index.html">
+        <img class="logo-img" src="../../images/logo.svg" width="38" height="38" alt="EkGuru">
+        <span><span data-brand>EkGuru</span><small data-tagline>One Student. One Goal. One Guru.</small></span>
+      </a>
+      <p style="margin-top:14px">Online Hindi lessons with independent tutor profiles.</p>
+    </div>
+    <div>
+      <h3>Site</h3>
+      <a href="../../index.html">Home</a>
+      <a href="../../find-tutors.html">Find Tutors</a>
+      <a href="../../books/index.html">Hindi books — printable PDFs</a>
+      <a href="../../join.html">Become a tutor</a>
+      <a href="../../tutor/">All tutors — text directory</a>
+      <a href="../../hindi-tutor/">Hindi tutors by location</a>
+      <a href="../../search/">Search the site</a>
+    </div>
+    <div>
+      <h3>Learn Hindi</h3>
+      <a href="../../learn/hindi/">Learn Hindi — everything in one place</a>
+      <a href="../../learn/">Every language, one page</a>
+      <a href="../../learn/hindi/#hh-topics">Hindi topics — all 34 chapters</a>
+      <a href="../../toolbox/">Interactive tools</a>
+      <a href="../../daily-hindi/">Daily Hindi — 30 days</a>
+      <a href="../../ask/">Questions answered</a>
+      <a href="../../answers/">Short answers</a>
+      <a href="../../learn/countries/">Published country guides</a>
+    </div>
+    <div>
+      <h3>Contact &amp; legal</h3>
+      <a href="../../contact/">Contact form</a>
+      <a href="mailto:EkGuruLearning@gmail.com">EkGuruLearning@gmail.com</a>
+      <a href="mailto:support@ekguru.shop">support@ekguru.shop</a>
+      <a href="../../about/">About EkGuru</a>
+      <a href="../../privacy/">Privacy policy</a>
+      <a href="../../terms/">Terms of use</a>
+      <a href="../../monetization-disclosure/">Monetisation disclosure</a>
+      <a href="../../disclaimer/">Disclaimer</a>
+      <a href="../../copyright/">Copyright</a>
+      <a href="../../cookie-policy/">Cookie policy</a>
+    </div>
+    <div>
+      <h3>Follow EkGuru</h3>
+      <a href="https://www.facebook.com/profile.php?id=61596855810597" data-s="facebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+      <a href="https://www.instagram.com/ekguru.in" data-s="instagram" target="_blank" rel="noopener noreferrer">Instagram</a>
+      <a href="https://x.com/ekguru_india" data-s="twitter" target="_blank" rel="noopener noreferrer">X (Twitter)</a>
+      <a href="https://www.youtube.com/@ekguru_india" data-s="youtubeChannel" target="_blank" rel="noopener noreferrer">YouTube</a>
+      <a href="https://www.linkedin.com/company/ekguru" data-s="linkedin" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+    </div>
+  </div>
+  <div class="wrap ftr-bot">
+    <p class="ftr-founder">Written and maintained by Prakash in Jaipur, India.</p>
+    <p>© <span data-year>2026</span> <span data-brand>EkGuru</span> — <span data-tagline>One Student. One Goal. One Guru.</span></p>
+  </div>
+</footer>
+<!-- ekguru:shell-footer:end -->
+</body></html>

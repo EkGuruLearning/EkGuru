@@ -7,7 +7,30 @@
 :root{color-scheme:light dark;--bg:#fff7fa;--card:#fff;--ink:#1b0b14;--sub:#6b4a5c;--line:#ded0da;--accent:#a40e52}
 @media(prefers-color-scheme:dark){:root{--bg:#12061c;--card:#1e0f2d;--ink:#fff1f8;--sub:#d0b4c8;--line:#654b70;--accent:#ff85bd}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}main{max-width:55rem;margin:auto;padding:clamp(1rem,4vw,3rem)}section{border:1px solid var(--line);background:var(--card);border-radius:1rem;padding:1.1rem 1.35rem;margin:1.1rem 0}h1{font-size:clamp(1.9rem,6vw,3rem);line-height:1.15}h2{font-size:1.24rem;margin-top:0}a{color:var(--accent);text-underline-offset:.2em}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:4px}button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem;min-height:44px;cursor:pointer}button[aria-pressed=true]{border-color:var(--accent);text-decoration:underline;text-underline-offset:.23em}.hi{font-size:1.37rem;font-weight:650}.sub,[role=status]{color:var(--sub)}[hidden]{display:none!important}.options{display:grid;gap:.55rem;max-width:25rem}nav{display:flex;gap:.7rem 1rem;flex-wrap:wrap}
-</style></head><body><main>
+</style></head><body>
+<!-- ekguru:shell-header:start -->
+<header class="hdr">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="hdr-in">
+    <a class="logo" href="../../index.html">
+      <img class="logo-img" src="../../images/logo.svg" width="38" height="38" alt="EkGuru">
+      <span><span data-brand>EkGuru</span><small data-tagline>One Student. One Goal. One Guru.</small></span>
+    </a>
+    <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span></button>
+    <nav class="nav" aria-label="Main">
+      <a href="../../index.html">Home</a>
+      <a href="../../learn/">Learn</a>
+      <a href="../../find-tutors.html">Tutors</a>
+      <a href="../../books/index.html">Books</a>
+      <a href="../../about/">About</a>
+      <a href="../../contact/">Contact</a>
+      <a class="btn btn-primary btn-sm" href="../../find-tutors.html">Find tutors</a>
+    </nav>
+  </div>
+</header>
+<script src="../../js/site-shell.js" defer></script>
+<script src="../../js/copywatch.js" defer></script>
+<!-- ekguru:shell-header:end --><main id="main">
 <nav aria-label="Course navigation"><a rel="prev" href="/languages/hi/level/a1/first-introduction/">Previous: 01 · Introduce yourself</a><a href="/languages/hi/level/a1/guided-practice/">Course roadmap</a><a href="https://ekguru.shop/languages/hi/level/a1/">Hindi A1 level</a></nav>
 <p class="sub">Hindi A1 · Unit 1 · Lesson 02 · About 6 minutes</p>
 <h1>Ask where someone is from</h1><p>In lesson 01 you exchanged names. Now add one polite question and say where you’re from, without reading the model.</p>
@@ -35,4 +58,63 @@ const quiz=document.getElementById("quiz"), feedback=document.getElementById("fe
 const messages={ok:"Correct. With मैं, use हूँ. दिल्ली comes before से.",verb:"Almost. For ‘I am’, use मैं … हूँ. हैं goes with polite आप here.",place:"Try putting the city first: दिल्ली से means ‘from Delhi’."};
 quiz.hidden=false;
 quiz.addEventListener("click",e=>{const b=e.target.closest("button[data-answer]");if(!b||!quiz.contains(b))return;for(const x of quiz.querySelectorAll("button"))x.setAttribute("aria-pressed",String(x===b));feedback.textContent=messages[b.dataset.answer];});
-</script></body></html>
+</script><!-- ekguru:shell-footer:start -->
+<footer class="ftr">
+  <div class="wrap ftr-in">
+    <div>
+      <a class="logo" href="../../index.html">
+        <img class="logo-img" src="../../images/logo.svg" width="38" height="38" alt="EkGuru">
+        <span><span data-brand>EkGuru</span><small data-tagline>One Student. One Goal. One Guru.</small></span>
+      </a>
+      <p style="margin-top:14px">Online Hindi lessons with independent tutor profiles.</p>
+    </div>
+    <div>
+      <h3>Site</h3>
+      <a href="../../index.html">Home</a>
+      <a href="../../find-tutors.html">Find Tutors</a>
+      <a href="../../books/index.html">Hindi books — printable PDFs</a>
+      <a href="../../join.html">Become a tutor</a>
+      <a href="../../tutor/">All tutors — text directory</a>
+      <a href="../../hindi-tutor/">Hindi tutors by location</a>
+      <a href="../../search/">Search the site</a>
+    </div>
+    <div>
+      <h3>Learn Hindi</h3>
+      <a href="../../learn/hindi/">Learn Hindi — everything in one place</a>
+      <a href="../../learn/">Every language, one page</a>
+      <a href="../../learn/hindi/#hh-topics">Hindi topics — all 34 chapters</a>
+      <a href="../../toolbox/">Interactive tools</a>
+      <a href="../../daily-hindi/">Daily Hindi — 30 days</a>
+      <a href="../../ask/">Questions answered</a>
+      <a href="../../answers/">Short answers</a>
+      <a href="../../learn/countries/">Published country guides</a>
+    </div>
+    <div>
+      <h3>Contact &amp; legal</h3>
+      <a href="../../contact/">Contact form</a>
+      <a href="mailto:EkGuruLearning@gmail.com">EkGuruLearning@gmail.com</a>
+      <a href="mailto:support@ekguru.shop">support@ekguru.shop</a>
+      <a href="../../about/">About EkGuru</a>
+      <a href="../../privacy/">Privacy policy</a>
+      <a href="../../terms/">Terms of use</a>
+      <a href="../../monetization-disclosure/">Monetisation disclosure</a>
+      <a href="../../disclaimer/">Disclaimer</a>
+      <a href="../../copyright/">Copyright</a>
+      <a href="../../cookie-policy/">Cookie policy</a>
+    </div>
+    <div>
+      <h3>Follow EkGuru</h3>
+      <a href="https://www.facebook.com/profile.php?id=61596855810597" data-s="facebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+      <a href="https://www.instagram.com/ekguru.in" data-s="instagram" target="_blank" rel="noopener noreferrer">Instagram</a>
+      <a href="https://x.com/ekguru_india" data-s="twitter" target="_blank" rel="noopener noreferrer">X (Twitter)</a>
+      <a href="https://www.youtube.com/@ekguru_india" data-s="youtubeChannel" target="_blank" rel="noopener noreferrer">YouTube</a>
+      <a href="https://www.linkedin.com/company/ekguru" data-s="linkedin" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+    </div>
+  </div>
+  <div class="wrap ftr-bot">
+    <p class="ftr-founder">Written and maintained by Prakash in Jaipur, India.</p>
+    <p>© <span data-year>2026</span> <span data-brand>EkGuru</span> — <span data-tagline>One Student. One Goal. One Guru.</span></p>
+  </div>
+</footer>
+<!-- ekguru:shell-footer:end -->
+</body></html>
