@@ -18,11 +18,11 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/style.min.css">
-  <link rel="stylesheet" href="./shop.css?v=hindi-letters-20261213-1">
+  <link rel="stylesheet" href="./shop.css?v=storefront-20261213-2">
   <script defer src="../js/site-config.js"></script>
   <script defer src="../js/intake.js"></script>
-  <script defer src="./shop.js?v=hindi-letters-20261213-1"></script>
-  <script defer src="./requests.js?v=hindi-letters-20261213-1"></script>
+  <script defer src="./shop.js?v=storefront-20261213-2"></script>
+  <script defer src="./requests.js?v=storefront-20261213-2"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
@@ -79,9 +79,11 @@
     <section id="catalogue" aria-labelledby="catalogue-heading">
       <div class="section-header">
         <h2 id="catalogue-heading">Shop Hindi PDFs</h2>
-        <p>Choose a book to see its contents and payment options.</p>
+        <p>Explore our printable editions, preview real pages and find the right book for your learning goals.</p>
         <button class="button" id="open-payment-request" type="button" hidden>Request a payment link</button>
       </div>
+      <div class="store-trust" aria-label="About our books"><span>Digital PDF editions</span><span>Preview before purchase</span><span>Payment through available gateways</span><a href="/contact/">Customer support</a></div>
+      <div class="store-search"><label for="book-search">Find a book</label><input id="book-search" type="search" placeholder="Search by title, topic or age"><p id="book-search-status" role="status"></p></div>
       <div id="catalogue-currency">
         <div class="currency-bar" id="currency-options">
           <label for="display-currency">Currency</label>
@@ -184,17 +186,27 @@
   <dialog id="book-details" aria-labelledby="book-details-title">
     <div class="dialog-inner">
       <button id="close-book-details" class="close" type="button" aria-label="Close book details">×</button>
-      <h2 id="book-details-title"></h2>
+      <nav id="product-breadcrumb" class="product-breadcrumb" hidden aria-label="Breadcrumb"><a href="/books/">Books</a> / <span id="product-crumb-title"></span></nav>
+      <h2 id="book-details-title" tabindex="-1"></h2>
       <label id="payment-link-book-picker" hidden>Book or bundle
         <select id="payment-link-product"></select>
       </label>
       <div id="book-details-currency"></div>
       <div id="book-details-product" hidden>
-        <p id="book-details-age" class="detail"></p>
-        <p id="book-details-description"></p>
-        <p id="book-details-price" class="price"></p>
-        <a id="book-details-preview" class="contents-preview" target="_blank" rel="noopener">Preview contents</a>
-        <ul id="book-details-included" hidden></ul>
+        <div class="product-gallery" id="product-gallery" hidden>
+          <img id="product-main-image" alt="" width="438" height="620">
+          <div class="product-thumbs"><button id="product-cover-button" type="button" aria-pressed="true">Cover</button><button id="product-preview-button" type="button" aria-pressed="false">Sample pages</button></div>
+        </div>
+        <div class="product-copy">
+          <p class="eyebrow">EkGuru Hindi Learning Series</p>
+          <p id="book-details-age" class="detail"></p>
+          <p id="product-rating-top" class="product-rating">Customer reviews</p>
+          <p id="book-details-description"></p>
+          <dl class="product-specs"><div><dt>Format</dt><dd>Digital PDF</dd></div><div><dt>Publisher</dt><dd>EkGuru</dd></div><div><dt>Delivery</dt><dd>Download after payment confirmation</dd></div></dl>
+          <ul id="book-details-included" hidden></ul>
+          <a id="book-details-preview" class="contents-preview" target="_blank" rel="noopener">Preview contents</a>
+        </div>
+        <aside class="product-buybox"><p class="eyebrow">Digital edition</p><p id="book-details-price" class="price"></p><div id="product-buy-actions"></div><p>No physical book is shipped.</p><a href="/terms/#pdf-refunds">PDF refund policy</a><br><a href="/contact/">Order support</a></aside>
       </div>
       <p id="book-payment-availability" class="request-note" hidden>Razorpay checkout is currently unavailable. You can send EkGuru a request for this book below.</p>
       <button class="button" id="pay-book-now" type="button" hidden>Pay now</button>
@@ -210,6 +222,22 @@
         <p class="request-note"><a href="/privacy/">Privacy policy</a></p>
       </form>
       <p id="payment-link-status" role="status" aria-live="polite" tabindex="-1"></p>
+      <section id="product-reviews" class="product-section" hidden aria-labelledby="product-reviews-heading">
+        <h3 id="product-reviews-heading">Customer reviews</h3><div id="product-review-summary" role="status"></div><div id="product-review-list"></div>
+        <details class="review-write"><summary>Write a review</summary>
+        <form id="product-review-form">
+          <fieldset><legend>Your rating</legend><div class="review-stars"><label><input type="radio" name="stars" value="1" required><span aria-hidden="true">★</span><span class="review-star-label">1 star</span></label><label><input type="radio" name="stars" value="2" required><span aria-hidden="true">★</span><span class="review-star-label">2 stars</span></label><label><input type="radio" name="stars" value="3" required><span aria-hidden="true">★</span><span class="review-star-label">3 stars</span></label><label><input type="radio" name="stars" value="4" required><span aria-hidden="true">★</span><span class="review-star-label">4 stars</span></label><label><input type="radio" name="stars" value="5" required><span aria-hidden="true">★</span><span class="review-star-label">5 stars</span></label></div></fieldset>
+          <label>Public display name<input name="name" maxlength="60" autocomplete="nickname" required></label>
+          <label>Email (private, for verification)<input name="email" type="email" maxlength="120" autocomplete="email" required></label>
+          <label>Order reference (private)<input name="order" maxlength="80" required></label>
+          <label>Review title<input name="title" maxlength="100" required></label>
+          <label>Your experience<textarea name="review" maxlength="1500" rows="5" required></textarea></label>
+          <div hidden><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <label class="request-consent"><input type="checkbox" name="consent" required> I agree that my display name, rating and review may be published after moderation. My email and order reference remain private.</label>
+          <button class="button" type="submit">Submit review</button><p id="product-review-status" role="status"></p>
+        </form></details>
+      </section>
+      <section id="product-related" class="product-section" hidden aria-labelledby="product-related-heading"><h3 id="product-related-heading">Explore more books</h3><div id="product-related-grid" class="book-grid"></div></section>
     </div>
   </dialog>
   <dialog id="checkout" aria-labelledby="checkout-heading">
