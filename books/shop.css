@@ -1217,3 +1217,28 @@ html[data-theme="dark"] .rv-empty, html[data-theme="contrast"] .rv-empty { borde
   .inside-points { grid-template-columns: 1fr; }
   .gal-thumb.is-wide { width: 96px; }
 }
+
+/* ---- sticky buy bar: the price and the button follow a thumb ---- */
+.pdp-sticky {
+  position: sticky; bottom: 0; z-index: 30;
+  display: none; align-items: center; gap: 12px;
+  margin: 18px calc(-1 * clamp(12px, 3vw, 24px)) 0;
+  padding: 10px clamp(12px, 3vw, 24px);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--border);
+}
+.pdp-sticky-price {
+  font-size: 1.05rem; font-weight: 800; letter-spacing: -.02em;
+  margin-right: auto;
+}
+.pdp-sticky .button { flex: none; padding-inline: 20px; }
+
+@media (max-width: 860px) {
+  .pdp-sticky { display: flex; }
+  /* the in-flow button is above the fold on a phone; the bar is for later */
+  body { padding-bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gal-main img, .gal-thumb, .rv-star-pick label { transition: none; }
+}

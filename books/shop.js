@@ -667,16 +667,32 @@ if (activeOrder) void showReceipt();
 
   let product = null;
 
+  const stickyPrice = byId('pdp-sticky-price');
+  const stickyBuy = byId('pdp-sticky-buy');
+
   function paintPrice(product) {
     const node = main.querySelector('.price') || element('span', null, 'price');
     node.replaceChildren();
+    let text = 'Price confirmed by email';
     if (Number.isSafeInteger(product.amountMinor)) {
       if (product.baseMinor > product.amountMinor) node.append(element('del', displayPrice(product.baseMinor)));
-      node.append(document.createTextNode(displayPrice(product.amountMinor)));
+      const shown = displayPrice(product.amountMinor);
+      node.append(document.createTextNode(shown));
+      text = shown;
     } else {
-      node.textContent = 'Price confirmed by email';
+      node.textContent = text;
     }
     main.replaceChildren(node);
+    /* The sticky bar must never show a different number from the buy box —
+       two prices for one book is the bug this whole file exists to avoid,
+       so they are written together, in one function. */
+    if (stickyPrice) stickyPrice.textContent = text;
+  }
+
+  if (stickyBuy) {
+    /* The bar lives outside the buy box, so it gets the same handler rather
+       than a second copy of the checkout logic. */
+    stickyBuy.addEventListener('click', () => { if (buy) buy.click(); });
   }
 
   /* The catalogue comes from the Worker, so a failure here must not leave a
