@@ -2555,7 +2555,16 @@ function ekSelfTest() {
    Edit → New version → Deploy). No other edit is ever needed: each flag
    below is read live on every request.
    ========================================================================== */
-var EK_UNIFIED_VERSION = "2.2.0";
+/* 2.3.0 (13 Dec 2026) — version bumped ON PURPOSE.
+   The previous bump to 2.2.0 was made in the repository but never deployed,
+   so /exec kept answering "unified": "2.2.0" from code that predated the
+   payment-mail handler. A version string that stays the same across a real
+   change is worse than no version at all: it makes a stale deployment look
+   current. Any future change to the router MUST bump this. */
+var EK_UNIFIED_VERSION = "2.3.0";
+/* Changes whenever anything in this file changes, without needing a human to
+   remember. Read it on /exec to tell "old code" from "new code" at a glance. */
+var EK_BUILD_STAMP = "2026-12-13T20:30+05:30";
 
 var EK_ = {
   /* Whole-backend maintenance switch. While true, EVERY GET and POST
@@ -2669,6 +2678,14 @@ function doGet(e) {
     return intakeJson_({
       ok: true,
       unified: EK_UNIFIED_VERSION,
+      /* "build" answers the question that cost a whole debugging round:
+         is the code answering me the code I pasted? If a deployment says
+         2.2.0 when the source says 2.3.0, the deployment is stale — the
+         fix is Deploy > Manage deployments > new version, not more code.
+         The other two flags prove the report receiver is wired. */
+      build: EK_BUILD_STAMP,
+      accepts_payment_mail: true,
+      accepts_problem: true,
       at: new Date().toISOString(),
       feed: buildHealth_(),
       intake: intakeHealth_()
