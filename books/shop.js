@@ -31,6 +31,8 @@ const descriptions = {
   '306-05': 'Read barakhadi and practise the sounds made by consonants and vowel signs.',
   '306-06': 'Recognize half letters and joined consonants in everyday Hindi words.',
   bundle: 'The original ten printable PDFs, from a first photo book to early reading.',
+  barakhadi: 'Practise Hindi consonant and vowel-sign combinations to build reading confidence.',
+  ginti: 'Explore Hindi numbers and counting practice.',
   swar: 'Meet 11 Hindi vowels with picture words, sound comparisons and guided writing. Includes a read-aloud story, answer key and links to online pronunciation.',
   vyanjan: 'Learn 33 consonants in picture-led lessons. Practise hearing similar sounds, recognising letters and writing them. Includes a story and answers.',
   'classic-16': 'One purchase includes the original ten PDFs and all six ages 3–6 titles, including the first photo book. You get 16 individual downloads. The two new Hindi letter books are sold separately.',
@@ -181,6 +183,9 @@ function renderBookDetails(product, resetForm = false) {
   detailProduct = product;
   byId('book-details-title').textContent = product?.title || 'Request a payment link';
   byId('book-details-product').hidden = !product;
+  byId('product-breadcrumb').hidden = !product;
+  byId('product-reviews').hidden = !product;
+  byId('product-related').hidden = !product;
   payBookButton.hidden = !canPurchase(product) || !methods.length;
   byId('book-payment-availability').hidden = !canPurchase(product) || !razorpayLink || Boolean(methods.length);
   payBookButton.textContent = razorpayLink ? 'Pay with Razorpay' : 'Pay now';
@@ -193,6 +198,7 @@ function renderBookDetails(product, resetForm = false) {
   byId('book-details-description').textContent = descriptions[product.id] || 'Printable Hindi learning PDF.';
   renderPrice(byId('book-details-price'), product);
   const bundle = isCollection(product);
+  renderProductPage(product);
   const preview = byId('book-details-preview');
   preview.hidden = bundle;
   preview.textContent = product.collection === 'hindi-letters' ? 'Open two sample pages' : 'View watermarked contents';
@@ -210,9 +216,100 @@ function openBookDetails(product) {
   byId('book-details-currency').append(byId('currency-options'));
   if (chooseProduct) productPicker.value = '';
   renderBookDetails(product, true);
-  detailsDialog.showModal();
-  if (chooseProduct) productPicker.focus();
+  if (chooseProduct) {
+    detailsDialog.showModal();
+    productPicker.focus();
+  } else {
+    detailsDialog.classList.add('store-product-page');
+    document.querySelector('main.shop-wrap').hidden = true;
+    detailsDialog.show();
+    document.title = product.title + ' | EkGuru Books';
+    window.scrollTo(0, 0);
+    byId('book-details-title').focus({preventScroll:true});
+  }
 }
+
+function bookUrl(product) { return '/books/?book=' + encodeURIComponent(product.id); }
+
+function renderProductPage(product) {
+  byId('product-crumb-title').textContent = product.title;
+  const gallery = byId('product-gallery');
+  gallery.hidden = isCollection(product);
+  const image = byId('product-main-image');
+  const cover = byId('product-cover-button');
+  const sample = byId('product-preview-button');
+  function selectImage(preview) {
+    image.src = './' + (preview ? 'previews/' : 'covers/') + encodeURIComponent(product.id) + '.jpg';
+    image.alt = product.title + (preview ? ' sample pages' : ' cover');
+    cover.setAttribute('aria-pressed', String(!preview));
+    sample.setAttribute('aria-pressed', String(preview));
+  }
+  if (!gallery.hidden) { selectImage(false); cover.onclick = () => selectImage(false); sample.onclick = () => selectImage(true); }
+  byId('product-buy-actions').append(payBookButton);
+  const related = catalogue.filter(item => item.id !== product.id).sort((a,b) => Number(b.collection === product.collection)-Number(a.collection === product.collection)).slice(0,4);
+  byId('product-related-grid').replaceChildren(...related.map(productCard));
+  byId('product-related').hidden = !related.length;
+  byId('product-review-form').reset();
+  byId('product-review-status').textContent = '';
+  void loadProductReviews(product);
+}
+let reviewRequest = 0;
+async function loadProductReviews(product) {
+  const seq = ++reviewRequest;
+  const summary = byId('product-review-summary'), list = byId('product-review-list'), top = byId('product-rating-top');
+  list.replaceChildren(); summary.textContent = 'Loading reviews…'; top.textContent = 'Customer reviews';
+  try {
+    const response = await fetch('./approved-reviews.json', {cache:'no-store'});
+    if (!response.ok) throw Error('reviews unavailable');
+    const rows = await response.json();
+    if (seq !== reviewRequest || detailProduct?.id !== product.id) return;
+    const reviews = Array.isArray(rows) ? rows.filter(r => r && r.productId === product.id && Number.isInteger(r.stars) && r.stars >= 1 && r.stars <= 5 && typeof r.name === 'string' && typeof r.text === 'string') : [];
+    if (!reviews.length) { summary.textContent = 'No published reviews yet. Be the first to share your experience.'; top.textContent = 'No reviews yet'; return; }
+    const average = reviews.reduce((sum,r)=>sum+r.stars,0)/reviews.length;
+    const rating = average.toFixed(1)+' out of 5 · '+reviews.length+' review'+(reviews.length===1?'':'s');
+    top.textContent = rating; summary.textContent = rating;
+    for (let n=5;n>=1;n--) {
+      const row=element('div',null,'rating-breakdown'), meter=element('progress');
+      meter.max=reviews.length; meter.value=reviews.filter(r=>r.stars===n).length;
+      meter.setAttribute('aria-label',n+' star reviews'); row.append(element('span',n+' ★'),meter,element('span',String(meter.value))); summary.append(row);
+    }
+    for (const r of reviews) {
+      const article=element('article',null,'customer-review');
+      const stars=element('p','★'.repeat(r.stars)+'☆'.repeat(5-r.stars),'review-rating');
+      stars.setAttribute('aria-label',r.stars+' out of 5 stars');
+      article.append(element('strong',r.name),stars,element('h4',r.title||'Customer review'),element('p',r.text));
+      if (typeof r.date==='string') article.append(element('small',r.date));
+      list.append(article);
+    }
+  } catch { if(seq===reviewRequest) {summary.textContent='Reviews are temporarily unavailable.';top.textContent='Reviews unavailable';} }
+}
+byId('product-review-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget, product=detailProduct, status=byId('product-review-status'), button=form.querySelector('[type=submit]');
+  if(!product || button.disabled || !form.reportValidity()) return;
+  if(!window.EkGuruIntake?.ready()) {status.textContent='Review submission is temporarily unavailable.';return;}
+  const data=new FormData(form), stars=Number(data.get('stars'));
+  if(!Number.isInteger(stars)||stars<1||stars>5)return;
+  button.disabled=true; status.textContent='Submitting your review…';
+  try {
+    const result=await window.EkGuruIntake.submit('contact',{
+      name:String(data.get('name')).trim(),email:String(data.get('email')).trim(),
+      subject:'Book review: '+product.id,topic:'Book review',
+      message:['Product ID: '+product.id,'Rating: '+stars+'/5','Order reference: '+String(data.get('order')).trim(),'Review title: '+String(data.get('title')).trim(),'Review: '+String(data.get('review')).trim(),'Publication consent: yes'].join('\n'),
+      page:location.origin+bookUrl(product)
+    },data.get('consent')==='on',data.get('website'));
+    if(!result.ok) {status.textContent=result.error||'Review could not be saved. Please try again.';return;}
+    form.reset();status.textContent='Review received for moderation. Reference: '+result.reference+'.';
+  } catch {status.textContent='Review could not be submitted. Please try again.';}
+  finally {button.disabled=false;}
+});
+byId('book-search').addEventListener('input',()=>{
+  const term=byId('book-search').value.trim().toLowerCase();let count=0;
+  for(const card of document.querySelectorAll('#catalogue [data-book]')){
+    card.hidden=Boolean(term&&!card.textContent.toLowerCase().includes(term));if(!card.hidden)count++;
+  }
+  byId('book-search-status').textContent=term?count+' matching books or bundles':'';
+});
 
 function productCard(product) {
   const bundle = isCollection(product);
@@ -221,20 +318,19 @@ function productCard(product) {
   const description = element('div', null, bundle ? 'bundle-meta' : 'book-meta');
   const price = element('span', null, 'price');
   renderPrice(price, product);
-  const action = element('button', bundle ? 'Bundle details' : 'Book details', 'button');
-  action.type = 'button';
+  const action = element('a', bundle ? 'View bundle' : 'View book', 'button');
+  action.href = bookUrl(product);
   action.setAttribute('aria-label', action.textContent + ' · ' + product.title);
-  action.addEventListener('click', () => openBookDetails(product));
+
   const purchase = element('div', null, 'purchase');
   if (!canPurchase(product)) price.classList.add('pending-price');
   purchase.append(price, action);
   const heading = element('h4');
-  const title = element('button', product.title, 'book-title-button');
-  title.type = 'button';
-  title.addEventListener('click', () => openBookDetails(product));
+  const title = element('a', product.title, 'book-title-button');
+  title.href = bookUrl(product);
   heading.append(title);
   if (product.collection === 'hindi-letters') {
-    const label = element('p', product.id === 'swar' ? 'हिंदी के स्वर' : 'हिंदी के व्यंजन', 'hindi-name');
+    const label = element('p', ({swar:'हिंदी के स्वर',vyanjan:'हिंदी के व्यंजन',barakhadi:'बारहखड़ी',ginti:'गिनती'})[product.id] || 'हिंदी सीखें', 'hindi-name');
     label.lang = 'hi';
     description.append(label);
   }
@@ -245,10 +341,10 @@ function productCard(product) {
   if (bundle) {
     card.append(description, purchase);
   } else {
-    const art = element('button', null, 'book-art');
-    art.type = 'button';
+    const art = element('a', null, 'book-art');
+    art.href = bookUrl(product);
     art.setAttribute('aria-label', 'Open ' + product.title);
-    art.addEventListener('click', () => openBookDetails(product));
+
     const image = element('img');
     image.src = './covers/' + product.id + '.jpg';
     image.width = 438;
@@ -526,13 +622,19 @@ productPicker.addEventListener('change', () => {
   renderBookDetails(catalogue.find(product => product.id === productPicker.value));
 });
 byId('close-book-details').addEventListener('click', () => {
-  if (!byId('payment-link-request').hasAttribute('aria-busy')) detailsDialog.close();
+  if (!byId('payment-link-request').hasAttribute('aria-busy')) {
+    if (detailsDialog.classList.contains('store-product-page')) location.assign('/books/');
+    else detailsDialog.close();
+  }
 });
 detailsDialog.addEventListener('cancel', event => {
   if (byId('payment-link-request').hasAttribute('aria-busy')) event.preventDefault();
 });
 function restoreCatalogueCurrency() {
-  if (!detailsDialog.open && !dialog.open) {
+  if (detailsDialog.open && !dialog.open) {
+    byId('book-details-currency').append(byId('currency-options'));
+    renderCurrencyStatus();
+  } else if (!detailsDialog.open && !dialog.open) {
     byId('catalogue-currency').append(byId('currency-options'));
     renderCurrencyStatus();
   }
@@ -541,7 +643,7 @@ detailsDialog.addEventListener('close', restoreCatalogueCurrency);
 dialog.addEventListener('close', restoreCatalogueCurrency);
 payBookButton.addEventListener('click', () => {
   if (!canPurchase(detailProduct) || !methods.length || byId('payment-link-request').hasAttribute('aria-busy')) return;
-  detailsDialog.close();
+  if (!detailsDialog.classList.contains('store-product-page')) detailsDialog.close();
   openCheckout(detailProduct);
 });
 byId('retry-catalogue').addEventListener('click', loadCatalogue);
