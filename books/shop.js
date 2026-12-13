@@ -59,10 +59,15 @@ const PRODUCT_PAGES = new Set([
   '306-01', '306-02', '306-03', '306-04', '306-05', '306-06',
 ]);
 
+/* The checkout form lives on the shop hub only. A product page
+   (/books/<id>/) has a buy button and no form, so every use of `form`
+   below is guarded. Reading `.querySelector` off null used to throw on
+   line 63 and stop the whole file — the gallery, the price fetch and
+   the buy button all died with it. */
 const form = byId('payment-form');
-const submit = form.querySelector('[type="submit"]');
-const gatewayField = form.elements.namedItem('gateway');
-const phoneField = form.elements.namedItem('phone');
+const submit = form ? form.querySelector('[type="submit"]') : null;
+const gatewayField = form ? form.elements.namedItem('gateway') : null;
+const phoneField = form ? form.elements.namedItem('phone') : null;
 let selected;
 let detailProduct;
 let catalogue = [];
@@ -84,6 +89,15 @@ const razorpayLink = !activeOrder && Boolean(linkedBook) && pageParams.get('gate
 let openBookOnLoad = !activeOrder && Boolean(linkedBook);
 let openRequestOnLoad = !activeOrder && pageParams.get('request') === 'payment';
 let scrollToOlderBooks = !activeOrder && location.hash === '#ages-3-6' && !openBookOnLoad && !openRequestOnLoad;
+
+/* A listener that does not need its node to exist. Product pages carry
+   only the buy button and the gallery, so most of the hub's controls
+   are absent there — that must not stop the file from running. */
+function optionalListener(id, type, handler) {
+  const node = byId(id);
+  if (node) node.addEventListener(type, handler);
+  return node;
+}
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -157,7 +171,7 @@ function renderCurrencyStatus() {
   }
 }
 
-displayCurrency.addEventListener('change', () => {
+if (displayCurrency) displayCurrency.addEventListener('change', () => {
   preferredCurrency = displayCurrency.value;
   try { localStorage.setItem(currencyPreferenceKey, preferredCurrency); } catch {
     // Currency selection still works for the current page when storage is blocked.
@@ -191,7 +205,7 @@ function renderCheckout() {
   const currency = displayCurrency.value;
   const checkoutQuote = supportsCurrency(gatewayField.value, currency) && quote(selected.amountMinor);
   byId('checkout-summary').textContent = selected.title + (checkoutQuote ? ' · ' + checkoutQuote.text : '');
-  submit.disabled = submitting || !checkoutQuote;
+  if (submit) submit.disabled = submitting || !checkoutQuote;
   gatewayField.disabled = submitting;
   displayCurrency.disabled = submitting;
   showPhone();
@@ -489,7 +503,7 @@ function recordOrder(order, title) {
   return activeOrder;
 }
 
-form.addEventListener('submit', async event => {
+if (form) form.addEventListener('submit', async event => {
   event.preventDefault();
   if (submit.disabled) return;
   const fields = Object.fromEntries(new FormData(form));
@@ -547,17 +561,17 @@ form.addEventListener('submit', async event => {
   }
 });
 
-gatewayField.addEventListener('change', renderCheckout);
-byId('close-checkout').addEventListener('click', () => { if (!submitting) dialog.close(); });
-dialog.addEventListener('cancel', event => { if (submitting) event.preventDefault(); });
-requestButton.addEventListener('click', () => openBookDetails());
-productPicker.addEventListener('change', () => {
+if (gatewayField) gatewayField.addEventListener('change', renderCheckout);
+optionalListener('close-checkout', 'click', () => { if (!submitting && dialog) dialog.close(); });
+if (dialog) dialog.addEventListener('cancel', event => { if (submitting) event.preventDefault(); });
+if (requestButton) requestButton.addEventListener('click', () => openBookDetails());
+if (productPicker) productPicker.addEventListener('change', () => {
   renderBookDetails(catalogue.find(product => product.id === productPicker.value));
 });
-byId('close-book-details').addEventListener('click', () => {
+optionalListener('close-book-details', 'click', () => {
   if (!byId('payment-link-request').hasAttribute('aria-busy')) detailsDialog.close();
 });
-detailsDialog.addEventListener('cancel', event => {
+if (detailsDialog) detailsDialog.addEventListener('cancel', event => {
   if (byId('payment-link-request').hasAttribute('aria-busy')) event.preventDefault();
 });
 function restoreCatalogueCurrency() {
@@ -566,15 +580,15 @@ function restoreCatalogueCurrency() {
     renderCurrencyStatus();
   }
 }
-detailsDialog.addEventListener('close', restoreCatalogueCurrency);
-dialog.addEventListener('close', restoreCatalogueCurrency);
-payBookButton.addEventListener('click', () => {
+if (detailsDialog) detailsDialog.addEventListener('close', restoreCatalogueCurrency);
+if (dialog) dialog.addEventListener('close', restoreCatalogueCurrency);
+if (payBookButton) payBookButton.addEventListener('click', () => {
   if (!detailProduct || !methods.length || byId('payment-link-request').hasAttribute('aria-busy')) return;
   detailsDialog.close();
   openCheckout(detailProduct);
 });
-byId('retry-catalogue').addEventListener('click', loadCatalogue);
-byId('check-payment').addEventListener('click', () => void showReceipt());
+optionalListener('retry-catalogue', 'click', loadCatalogue);
+optionalListener('check-payment', 'click', () => void showReceipt());
 void loadCatalogue();
 if (activeOrder) void showReceipt();
 
