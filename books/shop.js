@@ -51,6 +51,26 @@ const printables = [
   ['306-05', 'Meri Pehli Hindi Barakhadi Kitaab', '3–6 years', 1, 'ages-3-6'],
   ['306-06', 'Meri Pehli Hindi Aadhe Akshar Kitaab', '3–6 years', 1, 'ages-3-6'],
 ].map(([id, title, age, bookCount, collection]) => ({id, title, age, bookCount, collection}));
+/* What the sheet says about a book it no longer sells.
+   The owner disables a book by setting its price to 0 or blank, or its
+   status to anything that is not "live". The Worker answers /catalog with
+   either `enabled: false` on the row or leaves the book out entirely.
+   Both must mean the SAME thing on screen: this book is readable, and it
+   cannot be bought. The old code treated "missing from the feed" as "the
+   feed is broken" and painted the whole static fallback back in — which is
+   why a book switched off in the sheet kept a live buy button. */
+const OFF_SALE = new Set();
+
+function isOnSale(product) {
+  if (!product) return false;
+  if (product.enabled === false) return false;
+  if (product.priceEnabled === false || product.purchasable === false) return false;
+  const status = String(product.status || '').trim().toLowerCase();
+  if (status && !['live', 'active', 'published', 'on', 'yes', 'true', '1'].includes(status)) return false;
+  if (product.amountMinor === 0) return false;      /* price zeroed in the sheet */
+  return true;
+}
+
 /* Ids that have a generated page under /books/<id>/. Kept in sync with
    tools/build-book-pages.py; a row added to the sheet with a new id simply
    opens the dialog until its page exists. */
@@ -271,10 +291,19 @@ function openBookDetails(product) {
 
 function productCard(product) {
   const bundle = product.id === 'bundle';
+  const onSale = isOnSale(product);
   const card = element('article', null, bundle ? 'bundle' : 'book-card');
+  if (!onSale) card.classList.add('is-off-sale');
   const description = element('div', null, bundle ? 'bundle-meta' : 'book-meta');
   const price = element('span', null, 'price');
-  renderPrice(price, product);
+  if (onSale) {
+    renderPrice(price, product);
+  } else {
+    /* Say it plainly. A book that silently disappears from the grid reads
+       as a missing page; "not for sale right now" reads as a decision. */
+    price.textContent = 'Not for sale right now';
+    price.classList.add('price-off');
+  }
 
   /* Every book has its own page now (tools/build-book-pages.py), so the
      whole card is a link to it. The dialog stays as the fallback for a
@@ -282,7 +311,9 @@ function productCard(product) {
      still opens something instead of 404ing. */
   const href = './' + encodeURIComponent(product.id) + '/';
   const hasPage = PRODUCT_PAGES.has(product.id);
-  const action = element(hasPage ? 'a' : 'button', bundle ? 'See the bundle' : 'View details', 'button');
+  const actionLabel = !onSale ? 'Read about it'
+    : (bundle ? 'See the bundle' : 'View details');
+  const action = element(hasPage ? 'a' : 'button', actionLabel, 'button');
   if (hasPage) {
     action.href = href;
     action.setAttribute('aria-label', 'View details for ' + product.title);
@@ -336,12 +367,27 @@ function productCard(product) {
 }
 
 function renderCatalogue(products) {
+  /* The fallback list is for "the feed did not answer", never for "the feed
+     answered and left a book out". Rewriting a disabled book back into the
+     catalogue is the bug this guard exists for: a live buy button on a book
+     the owner had already switched off. */
+  if (OFF_SALE.size) {
+    products = products.filter(product => !OFF_SALE.has(product.id));
+  }
   catalogue = products;
   document.dispatchEvent(new CustomEvent('ekguru:book-catalogue', { detail: products }));
   const bundle = products.find(product => product.id === 'bundle');
   const books = products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01');
   const olderBooks = products.filter(product => product.collection === 'ages-3-6');
-  const requestable = [...books, ...(bundle ? [bundle] : []), ...olderBooks];
+  /* A book switched off in the sheet is NOT requestable and NOT buyable,
+     but it keeps its place in the grid so an existing reader who comes
+     back for it is not told it never existed. */
+  const requestable = [...books, ...(bundle ? [bundle] : []), ...olderBooks]
+    .filter(product => isOnSale(product));
+  for (const product of [...books, ...(bundle ? [bundle] : []), ...olderBooks]) {
+    if (!isOnSale(product)) OFF_SALE.add(product.id);
+    else OFF_SALE.delete(product.id);
+  }
 
   /* The grid, the picker and the collection headings are the hub's. A
      product page fetches /catalog only to price its own buy box, and the
@@ -374,6 +420,32 @@ function renderCatalogue(products) {
   }
 }
 
+/* Read the baked sheet state and merge it over a fallback list.
+   Missing file, bad JSON and an empty list all mean "no opinion" — the
+   fallback is used exactly as it was. Never throws: this runs on the
+   failure path, where a second failure would leave the page blank. */
+async function withSheetBake(list) {
+  try {
+    const res = await fetch('./_sheet.json', {cache: 'no-cache'});
+    if (!res.ok) return list;
+    const data = await res.json();
+    const rows = Array.isArray(data && data.books) ? data.books : [];
+    if (!rows.length) return list;
+    const byId = new Map(rows.map(r => [String(r.id), r]));
+    return list.map(item => {
+      const row = byId.get(item.id);
+      if (!row) return item;
+      return {
+        ...item,
+        enabled: row.enabled !== false,
+        ...(Number.isSafeInteger(row.priceMinor) ? {amountMinor: row.priceMinor, baseMinor: row.priceMinor} : {})
+      };
+    });
+  } catch {
+    return list;
+  }
+}
+
 async function loadCatalogue() {
   /* The status line and retry button are hub furniture. A product page
      fetches the catalogue too — for the price in its buy box — but has
@@ -392,7 +464,11 @@ async function loadCatalogue() {
   } catch {
     methods = [];
     loadCurrencies();
-    renderCatalogue(printables);
+    /* The sheet bake (books/_sheet.json, written by sheet-sync) knows which
+       books the owner switched off even when the Worker is unreachable. It
+       is applied to the fallback list BEFORE rendering, so a disabled book
+       is never painted back with a live button. */
+    renderCatalogue(await withSheetBake(printables));
     if (message) message.textContent = 'Live prices are temporarily unavailable. You can still request a book and confirm the price by email.';
     const retry = byId('retry-catalogue');
     if (retry) retry.hidden = false;
@@ -670,6 +746,37 @@ if (activeOrder) void showReceipt();
   const stickyPrice = byId('pdp-sticky-price');
   const stickyBuy = byId('pdp-sticky-buy');
 
+  /* A book the sheet has switched off keeps its page — links to it exist,
+     search engines have it, a reader may have it bookmarked — but every way
+     of buying it is closed. Saying "not for sale" on the page is the honest
+     version of deleting the page. */
+  function markOffSale() {
+    const actions = byId('pdp-actions');
+    const note = byId('pdp-note');
+    if (buy) {
+      buy.disabled = true;
+      buy.textContent = 'Not for sale right now';
+      buy.setAttribute('aria-disabled', 'true');
+    }
+    if (stickyBuy) {
+      stickyBuy.disabled = true;
+      stickyBuy.textContent = 'Not for sale right now';
+    }
+    const stock = document.querySelector('.pdp-stock');
+    if (stock) {
+      stock.textContent = 'Currently not for sale';
+      stock.classList.add('is-off');
+    }
+    if (byId('pdp-price')) byId('pdp-price').classList.add('is-off');
+    if (stickyPrice) stickyPrice.textContent = 'Not for sale right now';
+    if (note) {
+      note.textContent = 'This book is not on sale at the moment. ' +
+        'If you already bought it, your download link is in the email you were sent.';
+    }
+    const sticky = byId('pdp-sticky');
+    if (sticky) sticky.classList.add('is-off');
+  }
+
   function paintPrice(product) {
     const node = main.querySelector('.price') || element('span', null, 'price');
     node.replaceChildren();
@@ -704,6 +811,12 @@ if (activeOrder) void showReceipt();
       const products = Array.isArray(data.products) ? data.products : [];
       loadCurrencies(data.fx);
       product = products.find(p => p.id === bookId) || null;
+      if (product && !isOnSale(product)) {
+        /* Present in the feed and switched off — the sheet is the truth. */
+        markOffSale();
+        paintPrice(product);
+        return;
+      }
       if (product) paintPrice(product);
     } catch (e) {
       main.replaceChildren(element('span', null, 'price', 'Price confirmed by email'));

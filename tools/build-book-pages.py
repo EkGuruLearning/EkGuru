@@ -371,14 +371,14 @@ def page(book, reviews_by_product, all_books) -> str:
 <meta property="og:image" content="https://ekguru.shop/books/covers/{bid}.jpg">
 <meta property="og:url" content="https://ekguru.shop/books/{bid}/">
 <link rel="stylesheet" href="/css/style.min.css">
-<link rel="stylesheet" href="../shop.css?v=shop-v7">
+<link rel="stylesheet" href="../shop.css?v=shop-v8">
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
 <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False, separators=(",", ":"))}</script>
 <script defer src="/js/site-config.js"></script>
 <script defer src="/js/intake.js"></script>
 <script defer src="/js/reviews.js"></script>
-<script defer src="../shop.js?v=product-page-4"></script>
+<script defer src="../shop.js?v=product-page-5"></script>
 <script defer src="../requests.js?v=book-collections-1"></script>
 </head>
 <body class="book-page">
@@ -448,12 +448,12 @@ def page(book, reviews_by_product, all_books) -> str:
         <div><span>Delivery</span><b>Instant</b></div>
       </div>
 
-      <div class="pdp-actions">
+      <div class="pdp-actions" id="pdp-actions">
         <button class="button button-lg" id="pdp-buy" type="button">Buy this book</button>
         <a class="button button-ghost" href="{preview}" target="_blank" rel="noopener">Look inside</a>
       </div>
 
-      <p class="pdp-note">Download links appear right after payment and stay valid for 7 days.
+      <p class="pdp-note" id="pdp-note">Download links appear right after payment and stay valid for 7 days.
         We also email them. <a href="/terms/#pdf-refunds">Refund policy</a>.</p>
     </div>
   </div>

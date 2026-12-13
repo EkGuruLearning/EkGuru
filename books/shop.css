@@ -1242,3 +1242,21 @@ html[data-theme="dark"] .rv-empty, html[data-theme="contrast"] .rv-empty { borde
 @media (prefers-reduced-motion: reduce) {
   .gal-main img, .gal-thumb, .rv-star-pick label { transition: none; }
 }
+
+/* ---- a book the sheet has switched off -------------------------------- */
+.book-card.is-off-sale .book-art { opacity: .55; }
+.book-card.is-off-sale .book-title-button { color: var(--text-2); }
+.price-off {
+  font-size: .9rem !important; font-weight: 700 !important;
+  color: var(--save) !important; letter-spacing: 0 !important;
+}
+.pdp-stock.is-off { color: var(--save); }
+.pdp-stock.is-off::before { background: var(--save); box-shadow: 0 0 0 3px rgba(177, 39, 4, .15); }
+.pdp-price.is-off .price { font-size: 1.15rem; color: var(--save); font-weight: 700; }
+.pdp-actions .button:disabled,
+.pdp-sticky .button:disabled {
+  opacity: 1; cursor: not-allowed;
+  background: var(--surface-3); color: var(--text-2);
+  border-color: var(--border-strong);
+}
+.pdp-sticky.is-off .pdp-sticky-price { color: var(--save); font-size: .9rem; }
