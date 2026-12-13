@@ -2487,6 +2487,59 @@ function intakeBookReviewGate_(orderId, productId) {
 }
 
 /* ===========================================================================
+   ekSetupBookReviews — run this ONCE from the editor  (2.4.1)
+   ===========================================================================
+   Two tabs have to exist before a single book review can be saved or
+   published, and both are created lazily on first use — which means the
+   first reviewer discovers whether the plumbing works. This creates them
+   now and prints what to do next.
+
+   Safe to run any number of times: an existing tab with data is left alone.
+   ========================================================================== */
+function ekSetupBookReviews() {
+  var ss = intakeSpreadsheet_();
+  var notes = [];
+
+  var pending = ss.getSheetByName("book_reviews_pending");
+  if (!pending) {
+    pending = ss.insertSheet("book_reviews_pending");
+    pending.appendRow(INTAKE_KINDS.book_review.header);
+    try { pending.setFrozenRows(1); } catch (e) {}
+    notes.push("created book_reviews_pending");
+  } else {
+    notes.push("book_reviews_pending already exists — left alone");
+  }
+
+  /* The reviews tab must now carry a `product` column. Adding it here means
+     the owner does not have to remember the exact spelling or position. */
+  var reviews = ss.getSheetByName("reviews_pending");
+  if (!reviews) {
+    notes.push("reviews_pending does not exist — publish one approved book review first, then run this again");
+  } else {
+    var lastCol = Math.max(1, reviews.getLastColumn());
+    var head = reviews.getRange(1, 1, 1, lastCol).getDisplayValues()[0]
+      .map(function (h) { return String(h).trim().toLowerCase(); });
+    if (head.indexOf("product") === -1) {
+      reviews.getRange(1, lastCol + 1).setValue("product");
+      reviews.getRange(1, 1, 1, lastCol + 1).setFontWeight("bold");
+      notes.push("added the product column to reviews_pending (column " + (lastCol + 1) + ")");
+    } else {
+      notes.push("reviews_pending already has a product column");
+    }
+  }
+
+  var ledger = ekPaidOrdersTab_();
+  notes.push("paid_orders ready (" + Math.max(0, ledger.getLastRow() - 1) + " paid order(s) on file)");
+
+  notes.push("");
+  notes.push("NEXT: approve a book review by setting its status to `live` in");
+  notes.push("book_reviews_pending, and copy that row to reviews_pending with");
+  notes.push("the same product id. The page reads reviews_pending only.");
+  try { Logger.log(notes.join("\n")); } catch (e) {}
+  return notes.join("\n");
+}
+
+/* ===========================================================================
    ekSetupErrorLog — run this ONCE from the editor
    ===========================================================================
    The owner opened the sheet, looked for an `error_log` tab, and did not find
@@ -2879,7 +2932,7 @@ function ekSelfTest() {
    payment-mail handler. A version string that stays the same across a real
    change is worse than no version at all: it makes a stale deployment look
    current. Any future change to the router MUST bump this. */
-var EK_UNIFIED_VERSION = "2.4.0";
+var EK_UNIFIED_VERSION = "2.4.1";
 /* Changes whenever anything in this file changes, without needing a human to
    remember. Read it on /exec to tell "old code" from "new code" at a glance. */
 var EK_BUILD_STAMP = "2026-12-13T20:30+05:30";
@@ -3293,7 +3346,14 @@ function readTab_(tab) {
    -------------------------------------------------------------------------- */
 function reviewsFeed_(tab) {
   var sheet = findSheet_(tab);
-  var out = { header: ["tutor", "name", "date", "stars", "text", "source", "status"],
+  /* 2.4.1 — a `product` column joins the feed. One reviews tab now serves
+     two surfaces: a row with tutor_id belongs to a tutor profile, a row
+     with product belongs to a book page. js/reviews.js splits them; the
+     column is added at the END so every existing consumer that reads by
+     position (none should, but) still finds its columns where they were.
+     A book row with no tutor escapes as an empty string, which the site
+     already treats as "not a tutor row". */
+  var out = { header: ["tutor", "name", "date", "stars", "text", "source", "status", "product"],
               rows: [], dropped: ["contact_email", "booking_id", "reference", "timestamp", "notes"] };
   if (!sheet) { out.missing = true; return out; }
   var range = sheet.getDataRange();
@@ -3305,6 +3365,7 @@ function reviewsFeed_(tab) {
   if (values.length < 2) return out;
   var header = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
   function col(name) { return header.indexOf(name); }
+  var cProduct = col("product");
   var cStatus = col("status"), cApproved = col("approved"), cTutor = col("tutor_id"),
       cName = col("reviewer_name"), cStars = col("stars"), cText = col("text"),
       cDate = col("lesson_date"), cTs = col("timestamp");
@@ -3335,7 +3396,8 @@ function reviewsFeed_(tab) {
       cStars !== -1 ? String(row[cStars] || "").trim() : "",
       cText !== -1 ? String(row[cText] || "").trim() : "",
       "ekguru",
-      "live"
+      "live",
+      cProduct !== -1 ? String(row[cProduct] || "").trim().toLowerCase() : ""
     ]);
   }
   return out;
@@ -3409,7 +3471,7 @@ function jsonOut_(obj) {
    intakeGet_ and doPost is now intakePost_ (the router in Section 2 calls
    them). Everything else is verbatim.
    ========================================================================== */
-var INTAKE_VERSION = "1.3.1";
+var INTAKE_VERSION = "1.4.0";
 var INTAKE_MAX_BYTES = 12000;
 var INTAKE_HOURLY_CAP = 30;   /* per kind, whole site */
 var INTAKE_DAILY_CAP = 150;   /* per kind, whole site */
