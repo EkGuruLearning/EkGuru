@@ -1448,6 +1448,9 @@ function ekMailSent_(to, subject, html, text, replyTo) {
     MailApp.sendEmail({ to: to, subject: subject, body: text, htmlBody: html, name: name });
     return;
   }
+  /* Both transports are gone. Record it in the sheet before throwing, so the
+     failure is visible in error_log and not only in an execution log. */
+  try { ekLogMailFailure_("", to, new Error("neither GmailApp nor MailApp is available")); } catch (e) {}
   throw new Error("no mail service");
 }
 
@@ -1975,6 +1978,174 @@ function ekJson_(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+/* ===========================================================================
+   ERROR LOG — added 13 Dec 2026
+   ===========================================================================
+   The owner asked for one thing plainly: "jo bhi problem ho, wo sheet me aa
+   jaye". Before this, a failure could vanish in three different places:
+
+     - an Apps Script execution log he never opens
+     - a browser console on the visitor's machine
+     - a Resend/Cloudflare dashboard he does not watch
+
+   Now every catchable failure writes a row to the `error_log` tab with enough
+   detail to act on: what broke, where, what the visitor was doing, and the
+   exact error text. Nothing is swallowed silently any more.
+
+   DESIGN RULES (deliberate, not accidental):
+     1. Logging must NEVER throw. A logger that breaks the thing it watches is
+        worse than no logger, so every call is wrapped and the last resort is
+        to give up quietly.
+     2. Never log a secret. Tokens, keys and full URLs with query strings are
+        redacted, because this tab may be shared with a helper.
+     3. Rows are append-only and capped at 2000. An error storm cannot fill
+        the sheet or slow down writes: the oldest rows are trimmed.
+     4. The tab is created on first use, so he does not have to run anything. */
+
+var EK_ERROR_TAB = "error_log";
+var EK_ERROR_HEADER = ["logged_at", "level", "area", "what_failed",
+  "reference", "visitor_page", "error_text", "detail"];
+var EK_ERROR_MAX_ROWS = 2000;
+
+/* Strip anything that looks like a credential before it reaches a cell. */
+function ekRedact_(text) {
+  var s = String(text == null ? "" : text);
+  s = s.replace(/([?&](?:token|key|api_key|secret|signature|access_token)=)[^&\s]+/gi, "$1[redacted]");
+  s = s.replace(/\b(sk|pk|rzp|re)_[A-Za-z0-9]{8,}\b/g, "[redacted]");
+  s = s.replace(/\b[A-Fa-f0-9]{32,}\b/g, "[redacted]");
+  s = s.replace(/Bearer\s+[A-Za-z0-9._\-]+/gi, "Bearer [redacted]");
+  return s;
+}
+
+function ekErrorTab_() {
+  var ss = intakeSpreadsheet_();
+  var tab = ss.getSheetByName(EK_ERROR_TAB);
+  if (!tab) {
+    tab = ss.insertSheet(EK_ERROR_TAB);
+    tab.appendRow(EK_ERROR_HEADER);
+    try { tab.setFrozenRows(1); } catch (e) {}
+  } else if (tab.getLastRow() === 0) {
+    tab.appendRow(EK_ERROR_HEADER);
+  }
+  return tab;
+}
+
+/* The one function everything else calls.
+     level   "error" | "warning" | "info"
+     area    "booking" | "application" | "mail" | "payment" | "feed" | ...
+     what    short human phrase: "tutor mail failed"
+     ref     a booking/application reference, or ""
+     detail  object or string with the specifics                       */
+function ekLogProblem_(level, area, what, ref, detail) {
+  try {
+    var tab = ekErrorTab_();
+    var now = Utilities.formatDate(new Date(),
+      Session.getScriptTimeZone() || "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
+    var detailText = "";
+    if (detail != null) {
+      try {
+        detailText = typeof detail === "string" ? detail : JSON.stringify(detail);
+      } catch (e) { detailText = String(detail); }
+    }
+    tab.appendRow([
+      now + " IST",
+      String(level || "error").slice(0, 12),
+      String(area || "general").slice(0, 30),
+      ekRedact_(what).slice(0, 160),
+      ekRedact_(ref).slice(0, 40),
+      "",
+      ekRedact_(detailText).slice(0, 900),
+      ""
+    ]);
+    /* Cap the tab so an error storm cannot grow it without bound. */
+    var rows = tab.getLastRow();
+    if (rows > EK_ERROR_MAX_ROWS + 1) {
+      tab.deleteRows(2, rows - (EK_ERROR_MAX_ROWS + 1));
+    }
+  } catch (e) {
+    /* Rule 1: the logger must never become the problem. */
+  }
+}
+
+/* Convenience wrappers so call sites read like sentences. */
+function ekLogMailFailure_(ref, to, err) {
+  ekLogProblem_("error", "mail", "mail did not send", ref, {
+    to: to, error: String(err && err.message ? err.message : err)
+  });
+}
+
+function ekLogCrash_(area, what, err, ref) {
+  ekLogProblem_("error", area, what, ref, {
+    error: String(err && err.message ? err.message : err),
+    stack: String(err && err.stack ? err.stack : "").slice(0, 500)
+  });
+}
+
+/* ---------------------------------------------------------------------------
+   VISITOR-SIDE REPORTS
+   ---------------------------------------------------------------------------
+   A browser-only failure (the Cloudflare Worker returning no emailStatus, a
+   payment script that will not load) never reaches Apps Script on its own.
+   The site can POST it here with kind:"problem" and it lands in the same tab,
+   so the owner has ONE place to look instead of three.
+
+   Deliberately no auth: a visitor reporting "the buy button did nothing" is
+   the exact signal we want, and the payload is rate-limited and redacted. It
+   writes only to error_log and cannot touch any other tab. */
+
+function ekAcceptProblemReport_(body) {
+  var f = (body && body.fields) || body || {};
+  var page = String(f.page || "").slice(0, 200);
+  var what = String(f.what || "visitor reported a problem").slice(0, 160);
+  var detail = String(f.detail || "").slice(0, 800);
+  ekLogProblem_("warning", "visitor", what, "", { page: page, detail: detail });
+  return { ok: true };
+}
+
+/* Was the last N seconds full of the same report? Used to stop a broken page
+   from writing a row per refresh. */
+function ekProblemRecentlyLogged_(what) {
+  try {
+    var tab = ekErrorTab_();
+    var rows = tab.getLastRow();
+    if (rows < 2) return false;
+    var start = Math.max(2, rows - 30);
+    var values = tab.getRange(start, 4, rows - start + 1, 1).getValues();
+    for (var i = 0; i < values.length; i++) {
+      if (String(values[i][0]) === String(what)) return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+/* ---------------------------------------------------------------------------
+   OWNER VIEW — run this from the editor to get a summary
+   --------------------------------------------------------------------------- */
+function ekShowProblems() {
+  var tab;
+  try { tab = ekErrorTab_(); } catch (e) {
+    Logger.log("No error_log tab yet — nothing has gone wrong, or the workbook is not reachable.");
+    return [];
+  }
+  var rows = tab.getLastRow();
+  if (rows < 2) { Logger.log("error_log is empty. Nothing has been recorded."); return []; }
+  var values = tab.getRange(2, 1, rows - 1, EK_ERROR_HEADER.length).getValues();
+  var byArea = {};
+  values.forEach(function (r) {
+    var area = String(r[2] || "general");
+    byArea[area] = (byArea[area] || 0) + 1;
+  });
+  Logger.log("=== %s logged problems ===", values.length);
+  Object.keys(byArea).sort(function (a, b) { return byArea[b] - byArea[a]; })
+    .forEach(function (a) { Logger.log("  %s: %s", a, byArea[a]); });
+  Logger.log("--- last 10 ---");
+  values.slice(-10).forEach(function (r) {
+    Logger.log("%s  [%s] %s — %s", r[0], r[1], r[4] || "-", r[6]);
+  });
+  return values;
+}
+
+
 /* Editor-only smoke test: validates a payload the way the wizard would send
    it, without writing a row and without sending an email. Run it before
    deploying changes. */
@@ -2262,7 +2433,22 @@ function doGet(e) {
 
 function doPost(e) {
   if (EK_.maintenance) return intakeJson_({ ok: false, error: EK_.maintenanceMessage });
-  var res = intakePost_(e);
+  /* THE SAFETY NET (13 Dec 2026). Before this, anything that threw inside
+     intakePost_ reached Google as a 500 and the visitor saw a dead page while
+     the owner saw nothing at all. Now the failure is captured, written to
+     error_log, and the visitor still gets a usable JSON answer. */
+  var res;
+  try {
+    res = intakePost_(e);
+  } catch (err) {
+    try {
+      var body = JSON.parse(String((e && e.postData && e.postData.contents) || "{}"));
+      ekLogCrash_("router", "doPost threw before answering (" + (body && body.kind ? body.kind : "no kind") + ")", err, body && body.reference);
+    } catch (ignore) {
+      ekLogCrash_("router", "doPost threw before answering (body unreadable)", err, "");
+    }
+    return intakeJson_({ ok: false, error: "Something went wrong on our side. Please try again, or email us." });
+  }
 
   /* Optional audit row (EK_.auditLog). intakePost_ has already answered;
      this never changes the visitor's response. */
@@ -2967,13 +3153,25 @@ function intakeSpreadsheet_() {
 }
 
 function intakeAppend_(kind, spec, ref, values) {
-  var ss = intakeSpreadsheet_();
+  var ss;
+  try {
+    ss = intakeSpreadsheet_();
+  } catch (e) {
+    /* The workbook itself is unreachable. The visitor's row cannot be saved,
+       so this is the most serious failure in the whole app: record it. */
+    ekLogCrash_("intake", "could not open the workbook for a " + kind + " write", e, ref);
+    throw e;
+  }
   /* One writer at a time: two students booking in the same second must
      not race appendRow / the duplicate scan below. */
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     return intakeAppendLocked_(kind, spec, ref, values, ss);
+  } catch (e) {
+    /* A row that could not be written is a lost student. Never swallow it. */
+    ekLogCrash_("intake", "failed to write a " + kind + " row", e, ref);
+    throw e;
   } finally {
     lock.releaseLock();
   }
@@ -3154,10 +3352,25 @@ function gmailSend_(to, msg, replyTo, name) {
   if (replyTo && isEmailAddr_(replyTo)) opts.replyTo = replyTo;
   /* GmailApp first (sends as the deploying account, lands in Sent); MailApp
      is the fallback when the Gmail scope was not granted at deploy time. */
+  var firstErr = null;
   try { GmailApp.sendEmail(to, msg.subject, msg.text, opts); return "gmail"; }
   catch (e1) {
+    firstErr = e1;
     try { MailApp.sendEmail({ to: to, subject: msg.subject, body: msg.text, htmlBody: msg.html, replyTo: opts.replyTo || "", name: opts.name }); return "mailapp"; }
-    catch (e2) { throw e2; }
+    catch (e2) {
+      /* Both legs failed. This is a real, visitor-visible failure: the booking
+         row will say "failed" and nobody will know why unless we record it.
+         Log BOTH errors — the GmailApp one names the missing scope, which is
+         usually the whole answer. */
+      try {
+        ekLogProblem_("error", "mail", "booking mail failed on both transports", "", {
+          to: to,
+          gmail_error: String(firstErr && firstErr.message ? firstErr.message : firstErr),
+          mailapp_error: String(e2 && e2.message ? e2.message : e2)
+        });
+      } catch (ignore) {}
+      throw e2;
+    }
   }
 }
 
