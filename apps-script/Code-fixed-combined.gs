@@ -2170,6 +2170,96 @@ function ekReportPaidNoMail_(result, page) {
   });
 }
 
+/* ===========================================================================
+   ekSetupErrorLog — run this ONCE from the editor
+   ===========================================================================
+   The owner opened the sheet, looked for an `error_log` tab, and did not find
+   one. That was expected — the tab is created lazily on the first failure —
+   but "expected" is not the same as "useful". Waiting for a disaster to find
+   out whether the disaster recorder works is a bad way to find out.
+
+   This creates the tab now, writes the header, freezes the top row, sets
+   readable widths, and prints a checklist. It is safe to run any number of
+   times: an existing tab with data is left alone.
+
+   HOW TO RUN
+     Apps Script editor -> function dropdown -> ekSetupErrorLog -> Run
+     then look at the sheet. No deployment needed, no permissions beyond the
+     ones already granted. */
+function ekSetupErrorLog() {
+  var ss;
+  try {
+    ss = intakeSpreadsheet_();
+  } catch (e) {
+    Logger.log("Could not open the workbook: %s", e.message);
+    Logger.log("Open the Apps Script project FROM the EkGuru DB sheet, or set EKGURU_DB_SPREADSHEET_ID.");
+    return { ok: false, error: String(e.message) };
+  }
+
+  var tab = ss.getSheetByName(EK_ERROR_TAB);
+  var created = false;
+
+  if (!tab) {
+    tab = ss.insertSheet(EK_ERROR_TAB);
+    created = true;
+  }
+
+  /* Header only when the tab is empty, so existing rows are never disturbed. */
+  if (tab.getLastRow() === 0) {
+    tab.appendRow(EK_ERROR_HEADER);
+    try { tab.setFrozenRows(1); } catch (e) {}
+    try {
+      tab.getRange(1, 1, 1, EK_ERROR_HEADER.length)
+        .setBackground("#14162b").setFontColor("#ffffff").setFontWeight("bold");
+    } catch (e) {}
+  }
+
+  /* Widths and header help. Best-effort: a failure here must not fail setup. */
+  var widths = [150, 90, 110, 300, 120, 220, 420, 300];
+  for (var i = 0; i < widths.length && i < EK_ERROR_HEADER.length; i++) {
+    try { tab.setColumnWidth(i + 1, widths[i]); } catch (e) {}
+  }
+
+  Logger.log("=== error_log is ready ===");
+  Logger.log("Sheet:    %s", ss.getName());
+  Logger.log("Tab:      %s (%s)", EK_ERROR_TAB, created ? "created just now" : "already existed");
+  Logger.log("Rows:     %s", Math.max(0, tab.getLastRow() - 1));
+  Logger.log("");
+  Logger.log("Next: run ekTestErrorLog() to write one red test row.");
+
+  return { ok: true, created: created, sheet: ss.getName(), rows: Math.max(0, tab.getLastRow() - 1) };
+}
+
+/* Writes one red PAYMENT row and one plain row, so you can SEE the difference
+   before trusting the colours. Nothing else is touched. */
+function ekTestErrorLog() {
+  ekSetupErrorLog();
+
+  ekReportPaymentMail_({
+    fields: {
+      order_id: "EK-PDF-TEST-1",
+      email: "test@example.com",
+      email_status: "unavailable",
+      amount: 49,
+      currency: "INR",
+      product: "Test row — safe to delete",
+      detail: "written by ekTestErrorLog() to prove the channel works"
+    }
+  });
+
+  ekLogProblem_("error", "test", "plain row for contrast — not a real problem", "TEST", {
+    note: "this row should stay white; the PAYMENT row above should be red"
+  });
+
+  var painted = ekHighlightPayments();
+  Logger.log("");
+  Logger.log("Wrote 2 test rows. %s row(s) painted red.", painted);
+  Logger.log("Open the sheet: error_log should now be visible, with a red row");
+  Logger.log("(the paid-order one) and a plain row (the test one).");
+  return { ok: true, redRows: painted };
+}
+
+
 /* ---------------------------------------------------------------------------
    HIGHLIGHT — red background, white bold text, on every paid-mail row.
    Re-runnable and idempotent: run it as often as you like.
