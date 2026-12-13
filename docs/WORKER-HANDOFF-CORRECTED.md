@@ -27,9 +27,12 @@ and this when it posted a report:
 
 Two facts settle it:
 
-1. The repository's health handler returns **five** keys — `ok`, `unified`,
-   `at`, `feed`, `intake`. Only two came back, so the code answering the URL is
-   **not** the code in this repository.
+1. `/exec` reports `unified: "2.2.0"`. The build that added the payment-mail
+   handler was already tagged 2.2.0 and **never bumped on that change**, so
+   the version string alone cannot prove which build is live. **Correction
+   from the reviewing agent: all five health keys are present, not two.** My
+   earlier claim of two keys was made from a partial capture and was wrong.
+   The version is the real blocker and it is unambiguous: 2.2.0 is stale.
 2. `"unknown kind"` is thrown at the end of `intakePost_`, which means
    `kind: "payment-mail"` fell all the way through — the handler that catches
    it did not exist in the deployed build.
@@ -268,6 +271,40 @@ Do not bundle the two. If the shop breaks after a combined deploy, nobody will
 know which change did it.
 
 ---
+
+## 7b. Corrections from the reviewing agent — folded into the receiver
+
+The agent found seven more gaps in this brief after reading the real Worker.
+All seven are now fixed on the Apps Script side, so the Worker side is simpler.
+
+| The agent said | What the receiver now does |
+|---|---|
+| D1 `success` alone is not enough; check `meta.changes` and already-paid | both accepted; send `no-record` with the row count in `detail` |
+| a thrown UPDATE must still report | yes — `no-record` covers the exception path too, not just 0 rows |
+| raw Resend responses leak secrets | `detail` is redacted server-side as well, so a leak in the Worker cannot reach the sheet |
+| temporary vs permanently-exhausted retry must differ | `pending` = `payment-info`, calm. `retries-exhausted` = red, needs action |
+| reporting failure needs HTTP status, JSON ack and timeout | the receiver answers `{"ok":true}` / `{"ok":false,"error":"unauthorized"}`; the Worker must check both and log stderr otherwise |
+| report the currency actually charged, in minor units | `charged_amount` + `charged_currency` preferred; rendered as `INR 49.00 (minor 4900)` so nobody reads paise as rupees |
+| stop fake reports and spreadsheet formula injection | **`EK_REPORT_SECRET`** now gates payment reports, and every cell is passed through a formula guard |
+
+### The secret — set this on both sides, once
+
+1. Generate a value: `openssl rand -hex 24`
+2. Apps Script → Project Settings → Script Properties →
+   `EK_REPORT_SECRET` = value
+3. Worker → `wrangler secret put EK_REPORT_SECRET` (same value)
+4. Send it in every report: `{ "kind": "payment-mail", "secret": "<value>", "fields": { … } }`
+
+**Until it is set**, payment reports are still accepted but stamped
+`UNVERIFIED: EK_REPORT_SECRET is not set` in `detail`, so a real failure is
+never hidden while the owner is mid-setup. Once set, an unsigned or
+wrongly-signed report gets `{"ok":false,"error":"unauthorized"}` and a
+`security` row is written instead of a payment row — so probing is visible but
+cannot be mistaken for a customer problem.
+
+Visitor `problem` reports stay open on purpose: a stranger reporting "the buy
+button did nothing" is the signal we want, they cannot write a payment row, and
+they cannot break out of the cell.
 
 ## 8. Report back
 

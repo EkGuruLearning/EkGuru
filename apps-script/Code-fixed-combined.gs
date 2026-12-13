@@ -2008,6 +2008,20 @@ var EK_ERROR_HEADER = ["logged_at", "level", "area", "what_failed",
 var EK_ERROR_MAX_ROWS = 2000;
 
 /* Strip anything that looks like a credential before it reaches a cell. */
+/* A cell whose text starts with = + - @ is executed by Sheets as a FORMULA.
+   This tab is fed by an UNAUTHENTICATED endpoint, so without this guard a
+   stranger could POST {detail: "=IMPORTXML(...)"} and make the owner's sheet
+   call out to an attacker-controlled URL on next recalculation. Prefix with a
+   single quote, which Sheets treats as "this is text, not a formula". */
+function ekFormulaSafe_(value) {
+  var s = String(value == null ? "" : value);
+  if (!s) return s;
+  /* Strip leading whitespace/control chars first: " =cmd" is still a formula. */
+  var lead = s.replace(/^[\s\u0000-\u001f]+/, "");
+  if (/^[=+\-@]/.test(lead)) return "'" + s;
+  return s;
+}
+
 function ekRedact_(text) {
   var s = String(text == null ? "" : text);
   s = s.replace(/([?&](?:token|key|api_key|secret|signature|access_token)=)[^&\s]+/gi, "$1[redacted]");
@@ -2048,14 +2062,14 @@ function ekLogProblem_(level, area, what, ref, detail) {
       } catch (e) { detailText = String(detail); }
     }
     tab.appendRow([
-      now + " IST",
-      String(level || "error").slice(0, 12),
-      String(area || "general").slice(0, 30),
-      ekRedact_(what).slice(0, 160),
-      ekRedact_(ref).slice(0, 40),
-      "",
-      ekRedact_(detailText).slice(0, 900),
-      ""
+      ekFormulaSafe_(now + " IST"),
+      ekFormulaSafe_(String(level || "error").slice(0, 12)),
+      ekFormulaSafe_(String(area || "general").slice(0, 30)),
+      ekFormulaSafe_(ekRedact_(what).slice(0, 160)),
+      ekFormulaSafe_(ekRedact_(ref).slice(0, 40)),
+      ekFormulaSafe_(""),
+      ekFormulaSafe_(ekRedact_(detailText).slice(0, 900)),
+      ekFormulaSafe_("")
     ]);
     /* Cap the tab so an error storm cannot grow it without bound. */
     var rows = tab.getLastRow();
@@ -2115,6 +2129,43 @@ function ekLogCrash_(area, what, err, ref) {
 var EK_PAY_LEVEL = "PAYMENT";
 var EK_PAY_AREA = "payment-mail";
 
+/* ---------------------------------------------------------------------------
+   AUTHENTICITY — added 13 Dec 2026 after review
+   ---------------------------------------------------------------------------
+   The endpoint is public by necessity (a stranger must be able to report "the
+   buy button did nothing"), but an unauthenticated endpoint that writes a row
+   saying "PAID, mail failed" can be used to bury a real failure in noise or to
+   make the owner chase a customer who does not exist.
+
+   So payment reports carry a shared secret. It lives in two places only: the
+   Worker secret and this project's Script Properties. It is NOT in Git.
+
+   If EK_REPORT_SECRET is unset, payment reports are ACCEPTED but marked
+   UNVERIFIED in the row, so the owner can still see a real failure during
+   setup instead of being locked out. The moment it is set, only signed
+   reports count. Visitor "problem" reports stay open — they are the signal we
+   want, and they are capped and redacted. */
+
+function ekReportSecret_() {
+  try { return String(PropertiesService.getScriptProperties().getProperty("EK_REPORT_SECRET") || ""); }
+  catch (e) { return ""; }
+}
+
+/* Constant-time-ish compare: avoids leaking length/prefix via timing. In Apps
+   Script this is belt-and-braces rather than a hard guarantee, but it costs
+   nothing and removes the obvious shortcut. */
+function ekSecretMatches_(given) {
+  var want = ekReportSecret_();
+  if (!want) return "unset";
+  given = String(given == null ? "" : given);
+  if (given.length !== want.length) return "rejected";
+  var diff = 0;
+  for (var i = 0; i < want.length; i++) {
+    diff |= (want.charCodeAt(i) ^ given.charCodeAt(i));
+  }
+  return diff === 0 ? "ok" : "rejected";
+}
+
 /* Called by the Worker (or by the site, or by hand) when a paid order's email
    did not go out. Kept deliberately dumb: it accepts a small, named payload,
    redacts it, and writes one highlighted row. */
@@ -2123,29 +2174,80 @@ function ekReportPaymentMail_(body) {
   var orderId = ekRedact_(f.order_id || f.orderId || "").slice(0, 60);
   var email = ekRedact_(f.email || f.buyer_email || "").slice(0, 120);
   var status = String(f.email_status || f.emailStatus || "unknown").slice(0, 40);
-  var amount = ekRedact_(f.amount == null ? "" : f.amount).slice(0, 20);
-  var currency = ekRedact_(f.currency || "").slice(0, 8);
+  /* The ONLY trustworthy amount is what the gateway actually charged, which
+     the Worker knows and the page does not. `charged_amount` /
+     `charged_currency` are preferred; `amount`/`currency` are accepted as a
+     fallback so an older Worker still reports something. Minor units
+     throughout: Rs 49 is 4900. Saying "INR 4900" in the sheet would be a
+     100x lie, so the unit is named in the row. */
+  var amountRaw = f.charged_amount != null ? f.charged_amount : (f.amount == null ? "" : f.amount);
+  var currency = ekRedact_(f.charged_currency || f.currency || "").slice(0, 8).toUpperCase();
+  var amount = ekRedact_(amountRaw).slice(0, 20);
+  var amountText = "";
+  if (amount !== "") {
+    var n = Number(String(amountRaw).replace(/[^0-9.\-]/g, ""));
+    if (isFinite(n)) {
+      /* Minor units -> the number a human expects, with the exact charge too. */
+      amountText = currency + " " + (n / 100).toFixed(2) + " (minor " + n + ")";
+    } else {
+      amountText = (currency ? currency + " " : "") + amount;
+    }
+  }
   var product = ekRedact_(f.product || f.product_title || "").slice(0, 120);
   var why = ekRedact_(f.detail || f.error || f.reason || "").slice(0, 500);
 
+  /* Authenticity gate. "unset" means the owner has not configured the secret
+     yet: accept, but stamp the row so an unverified claim is never mistaken
+     for a confirmed one. */
+  var auth = ekSecretMatches_(body && body.secret);
+  if (auth === "rejected") {
+    /* Do not tell the caller which check failed. Log the attempt instead, so
+       an owner who sees a flood of rejected reports knows someone is probing. */
+    ekLogProblem_("warning", "security", "payment report rejected (bad secret)", orderId, {
+      detail: "a payment-mail report arrived with a wrong or missing secret; it was not recorded as a payment failure"
+    });
+    return { ok: false, error: "unauthorized" };
+  }
+  if (auth === "unset") {
+    why = (why ? why + " | " : "") + "UNVERIFIED: EK_REPORT_SECRET is not set";
+  }
+
+  /* One wording per failure mode, because the OWNER's next action differs:
+     a pending retry needs nothing, an exhausted retry needs him to send the
+     book by hand, a missing row needs checking whether the buyer was charged. */
   var what;
+  var needsAction = true;
   if (status === "sent") {
-    /* The Worker says it sent. Still recorded, because "we think it went"
-       and "it arrived" are different claims and this is the money path. */
     what = "paid order — mail reported sent (verify it arrived)";
+    needsAction = false;
+  } else if (status === "pending") {
+    /* Retry is still in flight. NOT a failure: recording it as one would train
+       the owner to ignore red rows, which defeats the whole point. */
+    what = "paid order — mail retry in flight (not a failure yet)";
+    needsAction = false;
+  } else if (status === "retries-exhausted") {
+    what = "PAID — automatic mail retries gave up; send the book by hand";
   } else if (status === "unavailable") {
     what = "PAID — download mail could not be sent";
   } else if (!status || status === "unknown") {
     what = "PAID — page got no emailStatus from checkout";
+  } else if (status === "no-record") {
+    what = "PAID — order row was not updated after payment";
+  } else if (status === "webhook-orphan") {
+    what = "PAID — webhook arrived for an order that does not exist";
+  } else if (status === "config") {
+    what = "PAID — mail configuration is broken (key or domain)";
+  } else if (status === "worker-crash") {
+    what = "PAID — Worker crashed while handling a paid order";
   } else {
     what = "PAID — download mail failed (" + status + ")";
   }
 
-  ekLogProblem_(EK_PAY_LEVEL, EK_PAY_AREA, what, orderId, {
+  ekLogProblem_(needsAction ? EK_PAY_LEVEL : "payment-info", EK_PAY_AREA, what, orderId, {
     order_id: orderId,
     buyer_email: email,
     email_status: status,
-    amount: amount ? (currency ? currency + " " + amount : amount) : "",
+    amount: amountText,
     product: product,
     why: why
   });
@@ -2277,6 +2379,8 @@ function ekHighlightPayments() {
   var highlighted = 0;
 
   for (var i = 0; i < levels.length; i++) {
+    /* payment-info is a paid order that is FINE (sent, or retry in flight).
+       It must not be red, or red stops meaning "a customer got nothing". */
     if (String(levels[i][0]) !== EK_PAY_LEVEL) continue;
     var r = i + 2;                                          // sheet row
     var range = tab.getRange(r, 1, 1, last);
