@@ -18,11 +18,11 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/style.min.css">
-  <link rel="stylesheet" href="./shop.css?v=storefront-20261213-2">
+  <link rel="stylesheet" href="./shop.css?v=verified-gallery-20261213-3">
   <script defer src="../js/site-config.js"></script>
   <script defer src="../js/intake.js"></script>
-  <script defer src="./shop.js?v=storefront-20261213-2"></script>
-  <script defer src="./requests.js?v=storefront-20261213-2"></script>
+  <script defer src="./shop.js?v=verified-gallery-20261213-3"></script>
+  <script defer src="./requests.js?v=verified-gallery-20261213-3"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
@@ -194,19 +194,20 @@
       <div id="book-details-currency"></div>
       <div id="book-details-product" hidden>
         <div class="product-gallery" id="product-gallery" hidden>
-          <img id="product-main-image" alt="" width="438" height="620">
-          <div class="product-thumbs"><button id="product-cover-button" type="button" aria-pressed="true">Cover</button><button id="product-preview-button" type="button" aria-pressed="false">Sample pages</button></div>
+          <div id="product-thumbnails" class="product-thumbs" aria-label="Product images"></div>
+          <div class="gallery-stage"><button id="product-zoom" type="button" aria-label="Enlarge selected product image"><img id="product-main-image" alt="" width="438" height="620"></button>
+          <div class="gallery-controls"><button id="gallery-prev" type="button" aria-label="Previous image">‹</button><span id="gallery-position" aria-live="polite"></span><button id="gallery-next" type="button" aria-label="Next image">›</button></div><p id="gallery-caption"></p><p class="gallery-hint">Select an image to enlarge it.</p></div>
         </div>
         <div class="product-copy">
           <p class="eyebrow">EkGuru Hindi Learning Series</p>
           <p id="book-details-age" class="detail"></p>
-          <p id="product-rating-top" class="product-rating">Customer reviews</p>
-          <p id="book-details-description"></p>
+          <a href="#product-reviews" id="product-rating-top" class="product-rating">Customer reviews</a>
+          <h3 class="product-subheading">About this book</h3><p id="book-details-description"></p><ul id="product-highlights" class="product-highlights"></ul>
           <dl class="product-specs"><div><dt>Format</dt><dd>Digital PDF</dd></div><div><dt>Publisher</dt><dd>EkGuru</dd></div><div><dt>Delivery</dt><dd>Download after payment confirmation</dd></div></dl>
           <ul id="book-details-included" hidden></ul>
           <a id="book-details-preview" class="contents-preview" target="_blank" rel="noopener">Preview contents</a>
         </div>
-        <aside class="product-buybox"><p class="eyebrow">Digital edition</p><p id="book-details-price" class="price"></p><div id="product-buy-actions"></div><p>No physical book is shipped.</p><a href="/terms/#pdf-refunds">PDF refund policy</a><br><a href="/contact/">Order support</a></aside>
+        <aside class="product-buybox"><p class="eyebrow">Digital edition</p><p id="book-details-price" class="price"></p><div id="product-buy-actions"></div><p id="product-availability-text"></p><ul class="purchase-facts"><li>Digital PDF edition</li><li>Download after confirmed payment</li><li>No physical shipping</li></ul><a href="/terms/#pdf-refunds">PDF refund policy</a><br><a href="/contact/">Order support</a></aside>
       </div>
       <p id="book-payment-availability" class="request-note" hidden>Razorpay checkout is currently unavailable. You can send EkGuru a request for this book below.</p>
       <button class="button" id="pay-book-now" type="button" hidden>Pay now</button>
@@ -223,13 +224,14 @@
       </form>
       <p id="payment-link-status" role="status" aria-live="polite" tabindex="-1"></p>
       <section id="product-reviews" class="product-section" hidden aria-labelledby="product-reviews-heading">
-        <h3 id="product-reviews-heading">Customer reviews</h3><div id="product-review-summary" role="status"></div><div id="product-review-list"></div>
-        <details class="review-write"><summary>Write a review</summary>
-        <form id="product-review-form">
+        <h3 id="product-reviews-heading">Customer reviews</h3><div id="product-review-summary" role="status"></div><div class="review-filter" id="review-filter" hidden><label for="review-sort">Sort reviews</label><select id="review-sort"><option value="recent">Most recent</option><option value="high">Highest rating</option><option value="low">Lowest rating</option></select><label for="review-rating-filter">Rating</label><select id="review-rating-filter"><option value="all">All ratings</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></div><div id="product-review-list"></div>
+        <details class="review-write"><summary>Write a verified purchase review</summary>
+        <p>Only customers with a confirmed purchase of this book may review it. Verify your order first.</p>
+        <form id="review-verify-form"><label>Order reference<input name="order" maxlength="36" autocomplete="off" required></label><label>Purchase email<input name="email" type="email" maxlength="254" autocomplete="email"></label><label>Private PDF download link from your purchase email (required if your checkout session is unavailable)<input name="proof" type="url" maxlength="500" autocomplete="off"></label><button class="button" type="submit">Verify purchase</button></form>
+        <p id="review-verify-status" role="status"></p>
+        <form id="product-review-form" hidden>
           <fieldset><legend>Your rating</legend><div class="review-stars"><label><input type="radio" name="stars" value="1" required><span aria-hidden="true">★</span><span class="review-star-label">1 star</span></label><label><input type="radio" name="stars" value="2" required><span aria-hidden="true">★</span><span class="review-star-label">2 stars</span></label><label><input type="radio" name="stars" value="3" required><span aria-hidden="true">★</span><span class="review-star-label">3 stars</span></label><label><input type="radio" name="stars" value="4" required><span aria-hidden="true">★</span><span class="review-star-label">4 stars</span></label><label><input type="radio" name="stars" value="5" required><span aria-hidden="true">★</span><span class="review-star-label">5 stars</span></label></div></fieldset>
           <label>Public display name<input name="name" maxlength="60" autocomplete="nickname" required></label>
-          <label>Email (private, for verification)<input name="email" type="email" maxlength="120" autocomplete="email" required></label>
-          <label>Order reference (private)<input name="order" maxlength="80" required></label>
           <label>Review title<input name="title" maxlength="100" required></label>
           <label>Your experience<textarea name="review" maxlength="1500" rows="5" required></textarea></label>
           <div hidden><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -240,6 +242,7 @@
       <section id="product-related" class="product-section" hidden aria-labelledby="product-related-heading"><h3 id="product-related-heading">Explore more books</h3><div id="product-related-grid" class="book-grid"></div></section>
     </div>
   </dialog>
+  <dialog id="gallery-lightbox" aria-labelledby="gallery-lightbox-title"><div class="dialog-inner"><button class="close" type="button" id="gallery-close" aria-label="Close image viewer">×</button><h3 id="gallery-lightbox-title">Product preview</h3><img id="gallery-large-image" alt=""><div class="gallery-controls"><button id="gallery-large-prev" type="button" aria-label="Previous image">‹</button><span id="gallery-large-position"></span><button id="gallery-large-next" type="button" aria-label="Next image">›</button></div></div></dialog>
   <dialog id="checkout" aria-labelledby="checkout-heading">
     <div class="dialog-inner">
       <button id="close-checkout" class="close" type="button" aria-label="Close checkout">×</button>

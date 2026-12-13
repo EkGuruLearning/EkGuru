@@ -231,41 +231,70 @@ function openBookDetails(product) {
 
 function bookUrl(product) { return '/books/?book=' + encodeURIComponent(product.id); }
 
+let gallerySequence=0, galleryImages=[], galleryIndex=0, galleryProduct=null;
+function showGalleryImage(index) {
+  if(!galleryImages.length)return;
+  galleryIndex=(index+galleryImages.length)%galleryImages.length;
+  const item=galleryImages[galleryIndex];
+  for(const id of ['product-main-image','gallery-large-image']){const img=byId(id);img.src=item.src;img.alt=galleryProduct.title+' — '+item.label;}
+  const position=(galleryIndex+1)+' / '+galleryImages.length;
+  byId('gallery-position').textContent=position;byId('gallery-large-position').textContent=position;
+  byId('gallery-caption').textContent=item.label;
+  [...byId('product-thumbnails').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===galleryIndex)));
+}
+function buildGallery(product,extra=[]) {
+  const defaults=isCollection(product)
+    ? catalogue.filter(p=>Array.isArray(product.contents)&&product.contents.includes(p.title)&&!isCollection(p)).map(p=>({src:'./covers/'+encodeURIComponent(p.id)+'.jpg',label:p.title}))
+    : [{src:'./covers/'+encodeURIComponent(product.id)+'.jpg',label:'Front cover'},{src:'./previews/'+encodeURIComponent(product.id)+'.jpg',label:'Sample pages'}];
+  galleryImages=[...defaults,...extra].filter((v,i,all)=>all.findIndex(x=>x.src===v.src)===i).slice(0,40);
+  galleryProduct=product;
+  byId('product-gallery').hidden=!galleryImages.length;
+  byId('book-details-product').classList.toggle('product-is-bundle',!galleryImages.length);
+  const nodes=galleryImages.map((item,i)=>{const b=element('button',null,'gallery-thumb');b.type='button';b.setAttribute('aria-label',item.label);const img=element('img');img.src=item.src;img.alt='';img.loading='lazy';b.append(img);b.addEventListener('click',()=>showGalleryImage(i));return b;});
+  byId('product-thumbnails').replaceChildren(...nodes);
+  if(galleryImages.length)showGalleryImage(0);
+}
+async function loadGalleryExtras(product) {
+  const seq=++gallerySequence;
+  buildGallery(product);
+  try {
+    const response=await fetch('./product-media.json',{cache:'no-store'});if(!response.ok)return;
+    const manifest=await response.json();const entries=manifest[product.id];
+    if(seq!==gallerySequence||detailProduct?.id!==product.id||!Array.isArray(entries))return;
+    const extra=entries.filter(x=>x&&typeof x.src==='string'&&/^media\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+\.(jpg|jpeg|png|webp|avif)$/i.test(x.src)&&typeof x.label==='string'&&x.label.length<=100).map(x=>({src:'./'+x.src,label:x.label}));
+    if(extra.length)buildGallery(product,extra);
+  }catch{}
+}
+for(const id of ['gallery-prev','gallery-large-prev'])byId(id).addEventListener('click',()=>showGalleryImage(galleryIndex-1));
+for(const id of ['gallery-next','gallery-large-next'])byId(id).addEventListener('click',()=>showGalleryImage(galleryIndex+1));
+byId('product-zoom').addEventListener('click',()=>{if(galleryImages.length){showGalleryImage(galleryIndex);byId('gallery-lightbox').showModal();}});
+byId('gallery-close').addEventListener('click',()=>byId('gallery-lightbox').close());
+byId('gallery-lightbox').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();showGalleryImage(galleryIndex+(e.key==='ArrowLeft'?-1:1));}});
 function renderProductPage(product) {
   byId('product-crumb-title').textContent = product.title;
-  const gallery = byId('product-gallery');
-  gallery.hidden = isCollection(product);
-  byId('book-details-product').classList.toggle('product-is-bundle', gallery.hidden);
-  const image = byId('product-main-image');
-  const cover = byId('product-cover-button');
-  const sample = byId('product-preview-button');
-  function selectImage(preview) {
-    image.src = './' + (preview ? 'previews/' : 'covers/') + encodeURIComponent(product.id) + '.jpg';
-    image.alt = product.title + (preview ? ' sample pages' : ' cover');
-    cover.setAttribute('aria-pressed', String(!preview));
-    sample.setAttribute('aria-pressed', String(preview));
-  }
-  if (!gallery.hidden) { selectImage(false); cover.onclick = () => selectImage(false); sample.onclick = () => selectImage(true); }
+  void loadGalleryExtras(product);
+  const highlights=[isCollection(product)?product.bookCount+' individual PDF downloads':'Printable digital learning book','Preview available sample pages before purchase','Designed for '+product.age];
+  byId('product-highlights').replaceChildren(...highlights.map(t=>element('li',t)));
+  byId('product-availability-text').textContent=canPurchase(product)?(methods.length?'Available to purchase online':'Request a payment link'):'Preview only — not currently for sale';
   byId('product-buy-actions').append(payBookButton);
   const related = catalogue.filter(item => item.id !== product.id).sort((a,b) => Number(b.collection === product.collection)-Number(a.collection === product.collection)).slice(0,4);
   byId('product-related-grid').replaceChildren(...related.map(productCard));
   byId('product-related').hidden = !related.length;
-  byId('product-review-form').reset();
-  byId('product-review-status').textContent = '';
+  resetReviewVerification();
   void loadProductReviews(product);
 }
-let reviewRequest = 0;
+let reviewRequest = 0, publishedReviews = [];
 async function loadProductReviews(product) {
   const seq = ++reviewRequest;
   const summary = byId('product-review-summary'), list = byId('product-review-list'), top = byId('product-rating-top');
-  list.replaceChildren(); summary.textContent = 'Loading reviews…'; top.textContent = 'Customer reviews';
+  publishedReviews=[];byId('review-filter').hidden=true;list.replaceChildren(); summary.textContent = 'Loading reviews…'; top.textContent = 'Customer reviews';
   try {
     const response = await fetch('./approved-reviews.json', {cache:'no-store'});
     if (!response.ok) throw Error('reviews unavailable');
     const rows = await response.json();
     if (seq !== reviewRequest || detailProduct?.id !== product.id) return;
-    const reviews = Array.isArray(rows) ? rows.filter(r => r && r.productId === product.id && Number.isInteger(r.stars) && r.stars >= 1 && r.stars <= 5 && typeof r.name === 'string' && typeof r.text === 'string') : [];
-    if (!reviews.length) { summary.textContent = 'No published reviews yet. Be the first to share your experience.'; top.textContent = 'No reviews yet'; return; }
+    const reviews = Array.isArray(rows) ? rows.filter(r => r && r.verifiedPurchase === true && r.productId === product.id && Number.isInteger(r.stars) && r.stars >= 1 && r.stars <= 5 && typeof r.name === 'string' && typeof r.text === 'string') : [];
+    if (!reviews.length) { summary.textContent = 'No published reviews yet. Verified buyers can share their experience.'; top.textContent = 'No reviews yet'; return; }
     const average = reviews.reduce((sum,r)=>sum+r.stars,0)/reviews.length;
     const rating = average.toFixed(1)+' out of 5 · '+reviews.length+' review'+(reviews.length===1?'':'s');
     top.textContent = rating; summary.textContent = rating;
@@ -274,35 +303,64 @@ async function loadProductReviews(product) {
       meter.max=reviews.length; meter.value=reviews.filter(r=>r.stars===n).length;
       meter.setAttribute('aria-label',n+' star reviews'); row.append(element('span',n+' ★'),meter,element('span',String(meter.value))); summary.append(row);
     }
-    for (const r of reviews) {
-      const article=element('article',null,'customer-review');
-      const stars=element('p','★'.repeat(r.stars)+'☆'.repeat(5-r.stars),'review-rating');
-      stars.setAttribute('aria-label',r.stars+' out of 5 stars');
-      article.append(element('strong',r.name),stars,element('h4',r.title||'Customer review'),element('p',r.text));
-      if (typeof r.date==='string') article.append(element('small',r.date));
-      list.append(article);
-    }
+    publishedReviews=reviews;byId('review-filter').hidden=false;renderPublishedReviews();
   } catch { if(seq===reviewRequest) {summary.textContent='Reviews are temporarily unavailable.';top.textContent='Reviews unavailable';} }
 }
+function renderPublishedReviews(){
+  const list=byId('product-review-list'),rating=byId('review-rating-filter').value,sort=byId('review-sort').value;
+  const rows=publishedReviews.filter(r=>rating==='all'||r.stars===Number(rating)).sort((a,b)=>sort==='high'?b.stars-a.stars:sort==='low'?a.stars-b.stars:String(b.date||'').localeCompare(String(a.date||'')));
+  list.replaceChildren(...rows.map(r=>{
+    const article=element('article',null,'customer-review'),stars=element('p','★'.repeat(r.stars)+'☆'.repeat(5-r.stars),'review-rating');
+    stars.setAttribute('aria-label',r.stars+' out of 5 stars');
+    article.append(element('strong',r.name),element('p','Verified purchase','verified-review-label'),stars,element('h4',r.title||'Customer review'),element('p',r.text));
+    if(typeof r.date==='string')article.append(element('small',r.date));return article;
+  }));
+  if(!rows.length)list.textContent='No reviews match this filter.';
+}
+byId('review-sort').addEventListener('change',renderPublishedReviews);
+byId('review-rating-filter').addEventListener('change',renderPublishedReviews);
+let reviewProof=null;
+function resetReviewVerification(){
+  reviewProof=null;byId('product-review-form').reset();byId('product-review-form').hidden=true;
+  byId('review-verify-form').reset();byId('review-verify-form').hidden=false;
+  byId('review-verify-status').textContent='';byId('product-review-status').textContent='';
+  try {const keys=Object.keys(sessionStorage).filter(k=>k.startsWith('ekguru-pdf-')&&orderUuid.test(k.slice('ekguru-pdf-'.length)));if(keys.length===1)byId('review-verify-form').elements.namedItem('order').value=keys[0].slice('ekguru-pdf-'.length);}catch{}
+}
+function reviewError(error){
+  if(error.message==='purchase_required')return 'Purchase not verified for this book. Check your confirmed order and private download link.';
+  if(error.message==='review_already_submitted')return 'You have already submitted a review for this product.';
+  if(error.message==='too_many_requests')return 'Too many attempts. Try again later.';
+  if(error.message==='invalid_review')return 'Check your rating, title, review and publication consent.';
+  return 'Purchase verification or review service is temporarily unavailable. No review was accepted by this form.';
+}
+async function reviewRequestApi(path,auth,fields={}){
+  const headers={'Content-Type':'application/json'};
+  if(auth.token)headers.Authorization='Bearer '+auth.token;
+  return request(path,{method:'POST',headers,body:JSON.stringify({orderId:auth.orderId,productId:auth.productId,email:auth.email,proof:auth.proof,...fields})});
+}
+byId('review-verify-form').addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.currentTarget,p=detailProduct,status=byId('review-verify-status'),button=f.querySelector('[type=submit]');
+  if(!p||button.disabled)return;
+  const data=new FormData(f),orderId=String(data.get('order')).trim().toLowerCase(),email=String(data.get('email')).trim(),proof=String(data.get('proof')).trim();
+  const auth={orderId,productId:p.id,token:readOrderToken(orderId),email,proof};
+  if(!orderUuid.test(orderId)||(!auth.token&&(!email||!proof))){status.textContent='Enter a valid order reference and, if needed, the purchase email and private download link.';return;}
+  button.disabled=true;status.textContent='Verifying confirmed payment…';
+  try{const result=await reviewRequestApi('/book-reviews/verify',auth);if(result.eligible!==true||detailProduct?.id!==p.id)throw Error('purchase_required');reviewProof=auth;f.hidden=true;byId('product-review-form').hidden=false;status.textContent='Purchase verified. You may now write your review.';}
+  catch(err){reviewProof=null;byId('product-review-form').hidden=true;status.textContent=reviewError(err);}
+  finally{button.disabled=false;}
+});
 byId('product-review-form').addEventListener('submit',async event=>{
   event.preventDefault();
-  const form=event.currentTarget, product=detailProduct, status=byId('product-review-status'), button=form.querySelector('[type=submit]');
-  if(!product || button.disabled || !form.reportValidity()) return;
-  if(!window.EkGuruIntake?.ready()) {status.textContent='Review submission is temporarily unavailable.';return;}
-  const data=new FormData(form), stars=Number(data.get('stars'));
-  if(!Number.isInteger(stars)||stars<1||stars>5)return;
-  button.disabled=true; status.textContent='Submitting your review…';
-  try {
-    const result=await window.EkGuruIntake.submit('contact',{
-      name:String(data.get('name')).trim(),email:String(data.get('email')).trim(),
-      subject:'Book review: '+product.id,topic:'Book review',
-      message:['Product ID: '+product.id,'Rating: '+stars+'/5','Order reference: '+String(data.get('order')).trim(),'Review title: '+String(data.get('title')).trim(),'Review: '+String(data.get('review')).trim(),'Publication consent: yes'].join('\n'),
-      page:location.origin+bookUrl(product)
-    },data.get('consent')==='on',data.get('website'));
-    if(!result.ok) {status.textContent=result.error||'Review could not be saved. Please try again.';return;}
-    form.reset();status.textContent='Review received for moderation. Reference: '+result.reference+'.';
-  } catch {status.textContent='Review could not be submitted. Please try again.';}
-  finally {button.disabled=false;}
+  const form=event.currentTarget,auth=reviewProof,status=byId('product-review-status'),button=form.querySelector('[type=submit]');
+  if(!auth||auth.productId!==detailProduct?.id||button.disabled||!form.reportValidity())return;
+  const data=new FormData(form);if(data.get('website'))return;
+  button.disabled=true;status.textContent='Submitting verified review…';
+  try{
+    const result=await reviewRequestApi('/book-reviews',auth,{name:String(data.get('name')).trim(),title:String(data.get('title')).trim(),review:String(data.get('review')).trim(),stars:Number(data.get('stars')),consent:data.get('consent')==='on'});
+    if(result.accepted!==true)throw Error('review_unavailable');
+    reviewProof=null;form.reset();form.hidden=true;byId('review-verify-status').textContent='Verified review received. It will appear after moderation.';
+  }catch(err){status.textContent=reviewError(err);}
+  finally{button.disabled=false;}
 });
 byId('book-search').addEventListener('input',()=>{
   const term=byId('book-search').value.trim().toLowerCase();let count=0;
@@ -550,6 +608,7 @@ async function showReceipt() {
 }
 
 function recordOrder(order, title) {
+  if(detailsDialog.classList.contains('store-product-page')){detailsDialog.close();detailsDialog.classList.remove('store-product-page');document.querySelector('main.shop-wrap').hidden=false;}
   activeOrder = { id: order.id, token: order.access, title };
   byId('receipt').hidden = true;
   byId('receipt-downloads').hidden = true;
