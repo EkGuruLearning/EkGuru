@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>EkGuru — error_log test</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px;
+         font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+         background:#f4f3fb; color:#14162b; }
+  main { width:100%; max-width:720px; background:#fff; border-radius:18px; padding:30px;
+         box-shadow:0 18px 50px rgba(20,22,43,.12); }
+  h1 { margin:0 0 4px; font-size:21px; letter-spacing:-.2px; }
+  p.lede { margin:0 0 20px; color:#565a72; font-size:14.5px; }
+  label { display:block; font-size:13px; font-weight:600; color:#4632b8; margin:16px 0 6px; }
+  input, select { width:100%; padding:11px 13px; border:1px solid #ddd9f3; border-radius:9px;
+                  font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#faf9fe; color:#14162b; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:22px; }
+  button { font:inherit; font-weight:600; border:0; border-radius:10px; cursor:pointer;
+           padding:12px 20px; background:#5b3df5; color:#fff; }
+  button:hover { background:#4a2ee0; }
+  button:disabled { opacity:.5; cursor:default; }
+  button.ghost { background:#eeecfb; color:#4632b8; }
+  #out { margin-top:22px; padding:16px; border-radius:10px; font:13.5px ui-monospace,Menlo,monospace;
+         white-space:pre-wrap; word-break:break-word; background:#f6f5fd; border:1px solid #ddd9f3; min-height:54px; }
+  #out.ok { background:#e9f8f0; border-color:#a8e0c4; color:#0a7d52; }
+  #out.bad { background:#fdecec; border-color:#f3b8b8; color:#a11a1a; }
+  .note { margin-top:20px; padding:13px 15px; border-radius:10px; font-size:13px;
+          background:#fff8e6; border:1px solid #f0dca8; color:#6b5200; }
+  code { background:#f2f0fb; padding:2px 6px; border-radius:4px; font-size:12.5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>error_log test</h1>
+  <p class="lede">Writes <b>one test row</b> into your sheet's <code>error_log</code> tab. If a red bold row appears, the reporting channel works and the checkout Worker can use it.</p>
+
+  <label for="ep">Apps Script /exec URL</label>
+  <input id="ep" type="url" spellcheck="false">
+
+  <label for="kind">Which report to send</label>
+  <select id="kind">
+    <option value="payment-mail">payment-mail — paid order, download mail failed (RED row)</option>
+    <option value="problem">problem — a general visitor-reported fault</option>
+  </select>
+
+  <label for="oid">Order id (payment test only)</label>
+  <input id="oid" type="text" value="EK-PDF-TEST-1">
+
+  <div class="row">
+    <button id="go" type="button">Send test row</button>
+    <button id="save" class="ghost" type="button">Save URL in this browser</button>
+  </div>
+
+  <div id="out">Not run yet.</div>
+
+  <div class="note">
+    <b>Why a page and not curl?</b> On macOS, <code>curl -d</code> sends
+    <code>application/x-www-form-urlencoded</code>, not JSON, so Apps Script
+    reads it as a form post and answers with Google's HTML error page. This page
+    sends a real JSON body, which is exactly what the Worker will send.
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var ep = document.getElementById("ep");
+  var kind = document.getElementById("kind");
+  var oid = document.getElementById("oid");
+  var out = document.getElementById("out");
+  var go = document.getElementById("go");
+  var save = document.getElementById("save");
+  var KEY = "ekguru:exec-url";
+
+  try {
+    var saved = localStorage.getItem(KEY);
+    if (saved) ep.value = saved;
+    if (!saved) ep.value = "https://script.google.com/macros/s/AKfycbwWJiuuZ5rqyPyEVd71svw-ggqW_kzjyXVl-7hE2lo8hPcgbAdkLjLl7hvmciTV3LtN/exec";
+  } catch (e) {}
+
+  function show(cls, text) {
+    out.className = cls;
+    out.textContent = text;
+  }
+
+  function payload() {
+    var k = kind.value;
+    if (k === "payment-mail") {
+      return {
+        kind: "payment-mail",
+        fields: {
+          order_id: oid.value || "EK-PDF-TEST-1",
+          email: "test@example.com",
+          email_status: "unavailable",
+          amount: 49,
+          currency: "INR",
+          product: "Complete Hindi PDF Bundle",
+          detail: "manual test from admin-token style page"
+        }
+      };
+    }
+    return {
+      kind: "problem",
+      fields: {
+        page: location.href,
+        what: "manual test of the problem channel",
+        detail: "sent from the browser test page"
+      }
+    };
+  }
+
+  save.addEventListener("click", function () {
+    try { localStorage.setItem(KEY, ep.value.trim()); show("ok", "Saved in this browser only."); }
+    catch (e) { show("bad", "Could not save: " + e.message); }
+  });
+
+  go.addEventListener("click", function () {
+    var url = ep.value.trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)) {
+      show("bad", "That does not look like an /exec URL.\nIt must end in /exec.");
+      return;
+    }
+    go.disabled = true;
+    show("", "Sending…");
+
+    /* text/plain keeps this a CORS "simple request": no preflight, so Apps
+       Script answers without needing an OPTIONS handler. The body is still
+       JSON text, which is what doPost parses. */
+    fetch(url, {
+      method: "POST",
+      headers: { "content-type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload()),
+      redirect: "follow"
+    })
+      .then(function (r) { return r.text().then(function (t) { return { status: r.status, text: t }; }); })
+      .then(function (res) {
+        var text = res.text || "";
+        if (text.replace(/\s/g, "").charAt(0) === "{") {
+          show("ok",
+            "HTTP " + res.status + "\n" + text + "\n\n" +
+            "Now open the sheet → error_log tab.\n" +
+            "A red bold row means the channel works.");
+        } else if (/Page not found|unable to open the file/i.test(text)) {
+          show("bad",
+            "Google answered with an HTML error page, not JSON.\n\n" +
+            "The deployment is not reachable at that URL. Most likely causes:\n" +
+            "  1. This is not the deployment that owns the EkGuru DB sheet.\n" +
+            "  2. Access is not ANYONE_ANONYMOUS.\n" +
+            "  3. The deployment was deleted or replaced.\n\n" +
+            "Open the URL in a normal tab first: a working deployment\n" +
+            "answers with JSON, and a broken one shows this same page.");
+        } else {
+          show("bad", "HTTP " + res.status + "\n" + text.slice(0, 500));
+        }
+      })
+      .catch(function (err) {
+        show("bad",
+          "The request never completed: " + err.message + "\n\n" +
+          "That is usually a network or CORS problem. Open the /exec URL\n" +
+          "in a normal tab first to see what it answers.");
+      })
+      .then(function () { go.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>
