@@ -243,3 +243,29 @@ html[data-theme=dark] :is(.product-rating,.review-rating){color:#ffca70}
 #book-details.store-product-page #payment-link-request{max-width:680px;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--white)}
 #book-details.store-product-page #book-details-product.product-is-bundle:not([hidden]){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 @media(max-width:900px){#book-details.store-product-page #book-details-product.product-is-bundle:not([hidden]){grid-template-columns:1fr}.product-is-bundle .product-buybox{grid-column:auto}}
+
+/* Product detail gallery — scalable thumbnail rail, zoom and accessible controls. */
+#book-details.store-product-page #book-details-product:not([hidden]){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(220px,.72fr);gap:20px}
+#book-details.store-product-page .product-gallery{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;padding:14px}
+.product-thumbs{display:flex;flex-direction:column;justify-content:flex-start;gap:8px;max-height:540px;overflow:auto;margin:0;padding:3px}
+.product-thumbs .gallery-thumb{width:56px;height:70px;padding:4px;border:1px solid var(--line);border-radius:5px;background:var(--white)}
+.gallery-thumb img{width:100%;height:100%;object-fit:contain}
+.gallery-thumb[aria-pressed=true]{border:2px solid var(--green);box-shadow:none}
+.gallery-stage{min-width:0;text-align:center}
+#product-zoom{display:grid;place-items:center;min-height:300px;border:0;background:transparent;width:100%;cursor:zoom-in;padding:0}
+#product-main-image{width:100%;height:auto;max-height:510px;object-fit:contain}
+.gallery-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0}
+.gallery-controls button{border:1px solid var(--line);background:var(--white);color:var(--ink);border-radius:8px;min-width:44px;min-height:44px;font-size:1.5rem;cursor:pointer}
+.gallery-hint,#gallery-caption{font-size:.85rem;color:var(--muted);margin:6px 0}
+#gallery-lightbox{width:min(1000px,calc(100% - 24px));max-width:none}
+#gallery-lightbox img{display:block;margin:12px auto;max-width:100%;max-height:72vh;object-fit:contain}
+.product-subheading{font:700 1.08rem/1.3 system-ui,sans-serif;margin:18px 0 10px}
+.product-highlights,.purchase-facts{padding-left:1.2rem;line-height:1.55}
+.purchase-facts{font-size:.88rem;color:var(--muted)}
+#review-verify-form{display:grid;gap:12px}
+#review-verify-status{font-weight:650;line-height:1.5}
+.review-filter{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0}
+.review-filter select{width:auto;margin:0;background:var(--white);color:var(--ink)}
+.verified-review-label{font-size:.82rem;font-weight:700;color:var(--green);margin:4px 0}
+@media(max-width:950px){#book-details.store-product-page #book-details-product:not([hidden]){grid-template-columns:1fr 1fr}.product-buybox{grid-column:1/-1}}
+@media(max-width:600px){#book-details.store-product-page #book-details-product:not([hidden]){grid-template-columns:1fr}.product-buybox{grid-column:auto}#book-details.store-product-page .product-gallery{grid-template-columns:1fr}.product-thumbs{flex-direction:row;max-height:none;overflow-x:auto;order:2}.product-thumbs .gallery-thumb{flex:0 0 58px}#product-zoom{min-height:0}#product-main-image{max-height:380px}}
