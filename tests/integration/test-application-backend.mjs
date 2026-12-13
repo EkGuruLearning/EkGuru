@@ -923,6 +923,53 @@ function rowObject(ctx, at) {
     JSON.stringify(obj3.availability_meta));
 }
 
+/* =========================================================================
+   32. ekSelfTest() itself must run. Regression for the 13 Dec 2026 bug:
+   ekAvailabilityText_ received the JSON STRING that ekValidateApplication_
+   stores in values.availability_slots and died with
+   "TypeError: (slots || []).map is not a function" (Code.gs:785).
+   No test called ekSelfTest, so the crash shipped. This one calls it.
+   ========================================================================= */
+{
+  const ctx = createEnv({ tabs: [legacyTab()] });
+  let res, threw = null;
+  try { res = ctx.ekSelfTest(); } catch (e) { threw = e; }
+  check("32. ekSelfTest does not throw", threw === null, threw && threw.message);
+  check("32. ekSelfTest reports ok", res && res.ok === true, JSON.stringify(res && res.ok));
+  check("32. ekSelfTest filled a row", res && res.columns > 0, res && res.columns);
+  /* the exact value that used to crash it must now round-trip to text */
+  const stored = res && res.values && res.values.availability_slots;
+  check("32. availability_slots is the JSON string validation produces",
+    typeof stored === "string" && stored.charAt(0) === "[", typeof stored + " " + stored);
+  const asText = ctx.ekAvailabilityText_(stored);
+  check("32. ekAvailabilityText_ accepts that string", asText === "Mon 19:00-21:00", asText);
+}
+
+/* =========================================================================
+   33. ekAvailabilityText_ tolerates every shape a caller might hand it.
+   It is called from the live row builder (already unwrapped) and from the
+   self test (raw string), so it must be total rather than picky.
+   ========================================================================= */
+{
+  const ctx = createEnv({ tabs: [legacyTab()] });
+  const cases = [
+    ["a real array", [{ day: "Mon", from: "09:00", to: "10:00" }], "Mon 09:00-10:00"],
+    ["a JSON string", '[{"day":"Tue","from":"10:00","to":"11:00"}]', "Tue 10:00-11:00"],
+    ["null", null, ""],
+    ["undefined", undefined, ""],
+    ["an empty string", "", ""],
+    ["junk text", "not json at all", ""],
+    ["a JSON object, not array", '{"day":"Mon"}', ""],
+    ["an empty array", [], ""],
+  ];
+  cases.forEach(([label, input, want]) => {
+    let got, err = null;
+    try { got = ctx.ekAvailabilityText_(input); } catch (e) { err = e; }
+    check("33. ekAvailabilityText_ handles " + label, err === null && got === want,
+      err ? err.message : JSON.stringify(got) + " != " + JSON.stringify(want));
+  });
+}
+
 console.log("\n" + (failures ? failures + " FAILURE(S)" : "ALL APPLICATION BACKEND TESTS PASSED") +
   "  (" + passes + " checks)");
 process.exit(failures ? 1 : 0);

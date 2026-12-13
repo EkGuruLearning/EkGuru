@@ -331,7 +331,26 @@ function ekSlotsOf_(v) {
 }
 
 function ekAvailabilityText_(slots) {
-  return (slots || []).map(function (s) { return s.day + " " + s.from + "-" + s.to; }).join("; ");
+  /* Fixed 13 Dec 2026. This used to be `(slots || []).map(...)`, which only
+     survives null, undefined and a real array. ekValidateApplication_ stores
+     values.availability_slots as a JSON STRING (see its comment: "Stored as
+     ONE json string, not a live JS array"), and ekSelfTest passed exactly
+     that string straight in — so the self test died with
+     "TypeError: (slots || []).map is not a function" at Code.gs:785.
+
+     The live submission path was never broken: ekBuildRow_ calls
+     ekSlotsOf_() on the value before handing it over (Code.gs:1074). Only
+     the self test bypassed that, which is why the bug hid. Running the
+     same normaliser here makes the function total: array, JSON string,
+     null and junk all behave, and no caller has to remember to unwrap. */
+  var list = ekSlotsOf_(slots);
+  var out = [];
+  for (var i = 0; i < list.length; i++) {
+    var s = list[i];
+    if (!s) continue;
+    out.push(String(s.day == null ? "" : s.day) + " " + String(s.from == null ? "" : s.from) + "-" + String(s.to == null ? "" : s.to));
+  }
+  return out.join("; ");
 }
 
 /* The three legacy columns that a six-step client derives from chips and
@@ -1476,8 +1495,21 @@ function ekSelfTest() {
   var row = ekBuildRow_(map, check.values, { consent: true, consent_privacy: true });
   var empty = [];
   for (var i = 0; i < row.length; i++) if (row[i] === "" || row[i] === null) empty.push(i);
+  /* 13 Dec 2026: this line used to pass check.values.availability_slots
+     straight in as the JSON string that validation produces, which threw
+     "TypeError: (slots || []).map is not a function". ekAvailabilityText_
+     now normalises internally, but the self test is the one caller whose
+     job is to prove the stored shape round-trips — so it unwraps first and
+     prints the result. If the round-trip ever breaks, the test says so
+     instead of crashing the whole run. */
+  var avRoundTrip = ekAvailabilityText_(ekSlotsOf_(check.values.availability_slots));
   Logger.log("SELF TEST OK — %s columns filled, %s empty, availability text %s",
-    row.length - empty.length, empty.length, ekAvailabilityText_(check.values.availability_slots));
+    row.length - empty.length, empty.length, avRoundTrip);
+  if (!avRoundTrip) {
+    Logger.log("SELF TEST WARNING — availability_slots round-tripped to nothing: %s",
+      String(check.values.availability_slots).slice(0, 120));
+    return { ok: false, error: "availability did not round-trip", values: check.values };
+  }
   Logger.log("SELF TEST schema %s, applications tab %s/%s columns", EKGURU_SCHEMA_VERSION,
     ekColumnReport_(tab).present, EKGURU_APPLICATION_HEADER.length);
   return { ok: true, columns: row.length, values: check.values };
