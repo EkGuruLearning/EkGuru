@@ -8,21 +8,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Download a free printable Hindi picture book for babies, explore the 10-book PDF bundle for ages 0–3, or choose a Hindi alphabet workbook for ages 3–6.">
-  <title>Free Hindi Picture Book PDF &amp; Hindi Books for Kids | EkGuru</title>
+  <meta name="description" content="Browse printable Hindi books for beginners and families. Preview Hindi vowels and consonants, picture words, handwriting practice and early reading.">
+  <title>Hindi Books for Beginners | Swar, Vyanjan &amp; Printable PDFs | EkGuru</title>
   <link rel="canonical" href="https://ekguru.shop/books/">
-  <meta property="og:title" content="Printable Hindi Books for Kids and Free Picture Book | EkGuru">
-  <meta property="og:description" content="Get the free Hindi picture book, explore the 10-book bundle for ages 0–3, or preview Hindi alphabet workbooks for ages 3–6.">
+  <meta property="og:title" content="Printable Hindi Books for Beginners | EkGuru">
+  <meta property="og:description" content="Browse printable Hindi books for beginners and families. Preview Hindi vowels and consonants, picture words, handwriting practice and early reading.">
   <meta property="og:url" content="https://ekguru.shop/books/">
-  <meta property="og:image" content="https://ekguru.shop/books/covers/01.jpg">
+  <meta property="og:image" content="https://ekguru.shop/images/logo.svg">
   <meta property="og:type" content="website">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/style.min.css">
-  <link rel="stylesheet" href="./shop.css?v=order-download-1">
+  <link rel="stylesheet" href="./shop.css?v=hindi-letters-20261213-1">
   <script defer src="../js/site-config.js"></script>
   <script defer src="../js/intake.js"></script>
-  <script defer src="./shop.js?v=book-discovery-1"></script>
-  <script defer src="./requests.js?v=book-collections-1"></script>
+  <script defer src="./shop.js?v=hindi-letters-20261213-1"></script>
+  <script defer src="./requests.js?v=hindi-letters-20261213-1"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
@@ -66,33 +66,15 @@
     <section class="shop-hero" aria-labelledby="page-title">
       <div>
         <p class="eyebrow">EkGuru Hindi Learning Series</p>
-        <h1 id="page-title">Printable Hindi books for kids</h1>
-        <p class="lede">Printable A4 PDFs for learning Hindi at home, from first words and rhymes to reading with matras and barakhadi.</p>
+        <h1 id="page-title">Learn Hindi, one letter at a time</h1>
+        <p class="lede">Point to a picture, say the word and trace the letter. Printable A4 books bring Hindi, Roman Hindi and English together on the page.</p>
         <div class="hero-actions">
-          <a class="button" href="./my-first-hindi-photo-book.pdf" download>Download the free Hindi PDF</a>
-          <a href="./hindi-books-bundle/">10-book bundle · Ages 0–3</a>
-          <a id="browse-ages-3-6" href="./hindi-alphabet-books-for-kids/">Hindi alphabet books · Ages 3–6</a>
+          <a class="button" href="#catalogue">Explore the books</a>
+          <a href="#classic-set" data-listing="classic-16" hidden>16-book collection</a>
+          <a href="#free-hindi-book" data-listing="01" hidden>Free picture book</a>
         </div>
       </div>
-      <div class="hero-books" aria-hidden="true">
-        <img src="./covers/08.jpg" width="438" height="620" alt="Hindi Vyanjan and First Decoding cover">
-        <img src="./covers/01.jpg" width="438" height="620" alt="My First Hindi Photo Book cover">
-        <img src="./covers/05.jpg" width="438" height="620" alt="My First Hindi Stories and Rhymes cover">
-      </div>
-    </section>
-    <section class="bundle free-book" id="free-hindi-book" aria-labelledby="free-book-title">
-      <div class="bundle-meta">
-        <p class="eyebrow">Free Hindi PDF · Ages 0–12 months</p>
-        <h2 id="free-book-title">My First Hindi Photo Book</h2>
-        <p>Read the full 17-page picture book. A caregiver guide and photo cards introduce family words, food, animals and familiar objects in Hindi, with Roman pronunciation and English meanings.</p>
-        <p>For parents, caregivers and Hindi tutors, try pointing to a photo, saying the word aloud, and repeating it in a familiar daily routine. You can use it for home practice alongside a Hindi lesson on Preply or with any tutor. The book is made by EkGuru.</p>
-        <h3>A short read-aloud routine</h3>
-        <p>Spend a few minutes together: point to a picture, say the Hindi word, then pause and let your child look or respond. The book shows the word in Devanagari, a Roman pronunciation guide and its English meaning. Follow your child's interest and stop when they have had enough.</p>
-        <p>Try more <a href="../learn/hindi-family-words/">Hindi family words</a> or explore <a href="../learn/hindi/practice/worksheets/">printable Hindi practice</a> for a learner who is ready.</p>
-        <p>If this format works for your family, see what’s included in the <a href="./hindi-books-bundle/">10-book Hindi PDF bundle</a>.</p>
-        <a class="contents-preview" href="./previews/01.jpg">Preview the contents</a>
-      </div>
-      <a class="button" href="./my-first-hindi-photo-book.pdf" download>Download free PDF</a>
+      <div class="hero-books" aria-hidden="true" id="book-covers"></div>
     </section>
     <section id="catalogue" aria-labelledby="catalogue-heading">
       <div class="section-header">
@@ -111,10 +93,29 @@
       </div>
       <p id="catalogue-status" role="status">Loading books…</p>
       <button class="button" type="button" id="retry-catalogue" hidden>Reload books</button>
+      <section id="hindi-letters" class="book-collection" aria-labelledby="letters-heading" hidden>
+        <div class="section-header"><h3 id="letters-heading">Hindi letters</h3><p>Look, listen and write · For beginners of all ages</p></div>
+        <div class="book-grid" id="letter-books"></div>
+      </section>
+      <section id="classic-set" class="book-collection" aria-label="Classic Hindi collection" hidden></section>
+    <section class="bundle free-book" data-listing="01" hidden id="free-hindi-book" aria-labelledby="free-book-title">
+      <div class="bundle-meta">
+        <p class="eyebrow">Free Hindi PDF · Ages 0–12 months</p>
+        <h2 id="free-book-title">My First Hindi Photo Book</h2>
+        <p>Read the full 17-page picture book. A caregiver guide and photo cards introduce family words, food, animals and familiar objects in Hindi, with Roman pronunciation and English meanings.</p>
+        <p>For parents, caregivers and Hindi tutors, try pointing to a photo, saying the word aloud, and repeating it in a familiar daily routine. You can use it for home practice alongside a Hindi lesson on Preply or with any tutor. The book is made by EkGuru.</p>
+        <h3>A short read-aloud routine</h3>
+        <p>Spend a few minutes together: point to a picture, say the Hindi word, then pause and let your child look or respond. The book shows the word in Devanagari, a Roman pronunciation guide and its English meaning. Follow your child's interest and stop when they have had enough.</p>
+        <p>Try more <a href="../learn/hindi-family-words/">Hindi family words</a> or explore <a href="../learn/hindi/practice/worksheets/">printable Hindi practice</a> for a learner who is ready.</p>
+        <p data-listing="bundle" hidden>If this format works for your family, see what’s included in the <a href="./hindi-books-bundle/">10-book Hindi PDF bundle</a>.</p>
+        <a class="contents-preview" href="./previews/01.jpg">Preview the contents</a>
+      </div>
+      <a class="button" href="./my-first-hindi-photo-book.pdf" download>Download free PDF</a>
+    </section>
       <section id="ages-0-3" class="book-collection" aria-labelledby="ages-0-3-heading" hidden>
         <div class="section-header">
           <h3 id="ages-0-3-heading">Ages 0–3</h3>
-          <p>The 10-book bundle includes the free photo book above.</p>
+          <p data-listing="bundle" hidden><a href="./hindi-books-bundle/">Explore the original ten-book bundle</a></p>
         </div>
         <div id="bundle"></div>
         <div id="books" class="book-grid"></div>
@@ -122,7 +123,7 @@
       <section id="ages-3-6" class="book-collection" aria-labelledby="ages-3-6-heading" hidden>
         <div class="section-header">
           <h3 id="ages-3-6-heading">Ages 3–6</h3>
-          <p>Practise Hindi vowels, consonants and reading with six individual PDFs. <a href="./hindi-alphabet-books-for-kids/">Compare the books and previews</a>.</p>
+          <p><a id="browse-ages-3-6" href="./hindi-alphabet-books-for-kids/">Compare the books and previews</a>.</p>
         </div>
         <div id="books-ages-3-6" class="book-grid"></div>
       </section>
@@ -146,7 +147,6 @@
           <label id="request-book-field">Which book or bundle?
             <select id="request-book" name="book">
               <option value="Any Hindi PDF or unsure">Any book or I’m still deciding</option>
-              <option value="Complete Hindi PDF Bundle">Complete Hindi PDF Bundle</option>
             </select>
           </label>
           <label>Child’s age group
@@ -193,7 +193,7 @@
         <p id="book-details-age" class="detail"></p>
         <p id="book-details-description"></p>
         <p id="book-details-price" class="price"></p>
-        <a id="book-details-preview" class="contents-preview" target="_blank" rel="noopener">View watermarked contents</a>
+        <a id="book-details-preview" class="contents-preview" target="_blank" rel="noopener">Preview contents</a>
         <ul id="book-details-included" hidden></ul>
       </div>
       <p id="book-payment-availability" class="request-note" hidden>Razorpay checkout is currently unavailable. You can send EkGuru a request for this book below.</p>

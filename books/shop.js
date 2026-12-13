@@ -30,27 +30,13 @@ const descriptions = {
   '306-04': 'Build and read Hindi words as you practise vowel marks (matras).',
   '306-05': 'Read barakhadi and practise the sounds made by consonants and vowel signs.',
   '306-06': 'Recognize half letters and joined consonants in everyday Hindi words.',
-  bundle: 'Get the complete collection of 10 printable Hindi PDFs, including the free photo book.',
+  bundle: 'The original ten printable PDFs, from a first photo book to early reading.',
+  swar: 'Meet 11 Hindi vowels with picture words, sound comparisons and guided writing. Includes a read-aloud story, answer key and links to online pronunciation.',
+  vyanjan: 'Learn 33 consonants in picture-led lessons. Practise hearing similar sounds, recognising letters and writing them. Includes a story and answers.',
+  'classic-16': 'One purchase includes the original ten PDFs and all six ages 3–6 titles, including the first photo book. You get 16 individual downloads. The two new Hindi letter books are sold separately.',
 };
-// Keep requestable details available if the live pricing sheet is temporarily unreachable.
-const printables = [
-  ['bundle', 'Complete Hindi PDF Bundle', '10 PDF books', 10],
-  ['02', 'My First Hindi Words', '12–24 months', 1],
-  ['03', 'My First Hindi Conversations', '18–36 months', 1],
-  ['04', 'My First Hindi Actions and Opposites', '24–36 months', 1],
-  ['05', 'My First Hindi Stories and Rhymes', '12–36 months', 1],
-  ['06', 'Hindi Sound Play: Swar', 'Vowel sounds', 1],
-  ['07', 'Pre-Writing and Swar Companion', 'Pre-writing', 1],
-  ['08', 'Hindi Vyanjan and First Decoding', 'First reading skills', 1],
-  ['09', 'Hindi Matras and Barakhadi', 'Vowel signs and combinations', 1],
-  ['10', 'Hindi Advanced Reading', 'Early reading practice', 1],
-  ['306-01', 'Meri Pehli Hindi Swar Kitaab', '3–6 years', 1, 'ages-3-6'],
-  ['306-02', 'Hindi Swar Practice', '3–6 years', 1, 'ages-3-6'],
-  ['306-03', 'Meri Pehli Hindi Vyanjan Kitaab', '3–6 years', 1, 'ages-3-6'],
-  ['306-04', 'Meri Pehli Hindi Shabd Aur Matra Kitaab', '3–6 years', 1, 'ages-3-6'],
-  ['306-05', 'Meri Pehli Hindi Barakhadi Kitaab', '3–6 years', 1, 'ages-3-6'],
-  ['306-06', 'Meri Pehli Hindi Aadhe Akshar Kitaab', '3–6 years', 1, 'ages-3-6'],
-].map(([id, title, age, bookCount, collection]) => ({id, title, age, bookCount, collection}));
+const canPurchase = item => Boolean(item && !item.previewOnly && Number.isSafeInteger(item.amountMinor) && item.amountMinor >= 100);
+const isCollection = item => item.bookCount > 1;
 const form = byId('payment-form');
 const submit = form.querySelector('[type="submit"]');
 const gatewayField = form.elements.namedItem('gateway');
@@ -103,7 +89,7 @@ function renderPrice(node, {amountMinor, baseMinor}) {
   if (!Number.isSafeInteger(amountMinor)) {
     delete node.dataset.amountMinor;
     delete node.dataset.baseMinor;
-    node.textContent = 'Price confirmed by email';
+    node.textContent = 'Price coming soon';
     return;
   }
   node.dataset.amountMinor = amountMinor;
@@ -169,6 +155,7 @@ async function request(path, options) {
 }
 
 function openCheckout(product) {
+  if (!canPurchase(product)) return;
   selected = product;
   byId('checkout-status').textContent = '';
   gatewayField.replaceChildren(...methods.map(method => new Option(names[method], method)));
@@ -194,28 +181,27 @@ function renderBookDetails(product, resetForm = false) {
   detailProduct = product;
   byId('book-details-title').textContent = product?.title || 'Request a payment link';
   byId('book-details-product').hidden = !product;
-  payBookButton.hidden = !product || !methods.length;
-  byId('book-payment-availability').hidden = !product || !razorpayLink || Boolean(methods.length);
+  payBookButton.hidden = !canPurchase(product) || !methods.length;
+  byId('book-payment-availability').hidden = !canPurchase(product) || !razorpayLink || Boolean(methods.length);
   payBookButton.textContent = razorpayLink ? 'Pay with Razorpay' : 'Pay now';
   document.dispatchEvent(new CustomEvent('ekguru:payment-link-selection', {
-    detail: { product, resetForm },
+    detail: { product: canPurchase(product) ? product : undefined, resetForm },
   }));
+  byId('book-details-currency').hidden = Boolean(product && !canPurchase(product));
   if (!product) return;
   byId('book-details-age').textContent = product.age;
   byId('book-details-description').textContent = descriptions[product.id] || 'Printable Hindi learning PDF.';
   renderPrice(byId('book-details-price'), product);
-  const bundle = product.id === 'bundle';
+  const bundle = isCollection(product);
   const preview = byId('book-details-preview');
   preview.hidden = bundle;
+  preview.textContent = product.collection === 'hindi-letters' ? 'Open two sample pages' : 'View watermarked contents';
   if (!bundle) preview.href = './previews/' + product.id + '.jpg';
   else preview.removeAttribute('href');
   const included = byId('book-details-included');
-  const listedBooks = catalogue.filter(item => /^0[2-9]$|^10$/.test(item.id));
-  included.hidden = !bundle || listedBooks.length + 1 !== product.bookCount;
-  included.replaceChildren(...(!included.hidden
-    ? [element('li', 'My First Hindi Photo Book (also free)'), ...listedBooks
-        .map(item => element('li', item.title))]
-    : []));
+  const contents = bundle && Array.isArray(product.contents) ? product.contents : [];
+  included.hidden = !contents.length;
+  included.replaceChildren(...contents.map(title => element('li', title)));
 }
 
 function openBookDetails(product) {
@@ -229,8 +215,9 @@ function openBookDetails(product) {
 }
 
 function productCard(product) {
-  const bundle = product.id === 'bundle';
+  const bundle = isCollection(product);
   const card = element('article', null, bundle ? 'bundle' : 'book-card');
+  card.dataset.book = product.id;
   const description = element('div', null, bundle ? 'bundle-meta' : 'book-meta');
   const price = element('span', null, 'price');
   renderPrice(price, product);
@@ -239,13 +226,22 @@ function productCard(product) {
   action.setAttribute('aria-label', action.textContent + ' · ' + product.title);
   action.addEventListener('click', () => openBookDetails(product));
   const purchase = element('div', null, 'purchase');
+  if (!canPurchase(product)) price.classList.add('pending-price');
   purchase.append(price, action);
   const heading = element('h4');
   const title = element('button', product.title, 'book-title-button');
   title.type = 'button';
   title.addEventListener('click', () => openBookDetails(product));
   heading.append(title);
+  if (product.collection === 'hindi-letters') {
+    const label = element('p', product.id === 'swar' ? 'हिंदी के स्वर' : 'हिंदी के व्यंजन', 'hindi-name');
+    label.lang = 'hi';
+    description.append(label);
+  }
   description.append(heading, element('p', product.age, 'detail'));
+  if (['hindi-letters', 'classics'].includes(product.collection)) {
+    description.append(element('p', descriptions[product.id], 'synopsis'));
+  }
   if (bundle) {
     card.append(description, purchase);
   } else {
@@ -260,7 +256,7 @@ function productCard(product) {
     image.loading = 'lazy';
     image.alt = '';
     art.append(image);
-    const preview = element('a', 'Preview contents', 'contents-preview');
+    const preview = element('a', product.collection === 'hindi-letters' ? 'Preview two pages' : 'Preview contents', 'contents-preview');
     preview.href = './previews/' + product.id + '.jpg';
     preview.target = '_blank';
     preview.rel = 'noopener';
@@ -271,13 +267,33 @@ function productCard(product) {
   return card;
 }
 
-function renderCatalogue(products) {
+function renderCatalogue(products, sampleVisible = false) {
+  const visible = id => id === '01' ? sampleVisible : products.some(item => item.id === id);
+  for (const node of document.querySelectorAll('[data-listing]')) node.hidden = !visible(node.dataset.listing);
+  const letters = products.filter(p => p.collection === 'hindi-letters');
+  const classics = products.find(p => p.id === 'classic-16');
+  byId('letter-books').replaceChildren(...letters.map(productCard));
+  byId('hindi-letters').hidden = !letters.length;
+  byId('classic-set').replaceChildren(...(classics ? [productCard(classics)] : []));
+  byId('classic-set').hidden = !classics;
+  const hero = byId('book-covers');
+  const art = [...letters, ...products.filter(p => !isCollection(p) && !letters.includes(p))].slice(0, 2);
+  hero.replaceChildren(...art.map(p => {
+    const img = element('img');
+    img.src = './covers/' + p.id + '.jpg';
+    img.alt = '';
+    img.width = 438;
+    img.height = 620;
+    return img;
+  }));
+  hero.hidden = !art.length;
   catalogue = products;
   document.dispatchEvent(new CustomEvent('ekguru:book-catalogue', { detail: products }));
   const bundle = products.find(product => product.id === 'bundle');
   const books = products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01');
   const olderBooks = products.filter(product => product.collection === 'ages-3-6');
-  const requestable = [...books, ...(bundle ? [bundle] : []), ...olderBooks];
+  byId('browse-ages-3-6').hidden = !olderBooks.length;
+  const requestable = products.filter(canPurchase);
   productPicker.replaceChildren(new Option('Choose a book or bundle', ''),
     ...requestable.map(product => new Option(product.title, product.id)));
   requestButton.hidden = !requestable.length;
@@ -286,12 +302,14 @@ function renderCatalogue(products) {
   byId('ages-0-3').hidden = !bundle && !books.length;
   byId('books-ages-3-6').replaceChildren(...olderBooks.map(productCard));
   byId('ages-3-6').hidden = !olderBooks.length;
+  if (!activeOrder && location.hash === '#classic-set' && classics) byId('classic-set').scrollIntoView();
+  if (!activeOrder && location.hash === '#hindi-letters' && letters.length) byId('hindi-letters').scrollIntoView();
   if (scrollToOlderBooks && olderBooks.length) {
     scrollToOlderBooks = false;
     byId('ages-3-6').scrollIntoView();
   }
-  if (requestable.length && (openBookOnLoad || openRequestOnLoad)) {
-    const linkedProduct = openBookOnLoad && requestable.find(product => product.id === linkedBook);
+  if (products.length && (openBookOnLoad || (openRequestOnLoad && requestable.length))) {
+    const linkedProduct = openBookOnLoad && products.find(product => product.id === linkedBook);
     if (linkedProduct || openRequestOnLoad) openBookDetails(linkedProduct || undefined);
     openBookOnLoad = false;
     openRequestOnLoad = false;
@@ -303,16 +321,16 @@ async function loadCatalogue() {
   message.textContent = 'Loading books…';
   byId('retry-catalogue').hidden = true;
   try {
-    const { products, gateways, fx } = await request('/catalog');
+    const { products, gateways, fx, sampleVisible } = await request('/catalog', { cache: 'no-store' });
     methods = gateways.filter(gateway => Object.hasOwn(names, gateway) && (!razorpayLink || gateway === 'razorpay'));
     loadCurrencies(fx);
-    renderCatalogue(products);
+    renderCatalogue(products, sampleVisible === true);
     message.textContent = products.length ? '' : 'There are no books available right now.';
   } catch {
     methods = [];
     loadCurrencies();
-    renderCatalogue(printables);
-    message.textContent = 'Live prices are temporarily unavailable. You can still request a book and confirm the price by email.';
+    renderCatalogue([]);
+    message.textContent = 'The bookshop could not load. Please reload to see available titles.';
     byId('retry-catalogue').hidden = false;
   }
 }
@@ -484,10 +502,10 @@ form.addEventListener('submit', async event => {
     }
   } catch (error) {
     if (!dialog.open) dialog.showModal();
-    if (['price_changed', 'quote_changed', 'currency_unavailable', 'unsupported_currency'].includes(error.message)) {
+    if (['product_unavailable', 'price_changed', 'quote_changed', 'currency_unavailable', 'unsupported_currency'].includes(error.message)) {
       dialog.close();
       await loadCatalogue();
-      byId('catalogue-status').textContent = 'The price or currency availability changed. Choose your book again to see the current total.';
+      byId('catalogue-status').textContent = 'Availability or pricing has changed. Choose an available book to see its current total.';
       byId('catalogue-heading').scrollIntoView();
     } else if (error.message === 'invalid_customer') {
       message.textContent = 'Check your name, email and phone number, then try again.';
@@ -522,7 +540,7 @@ function restoreCatalogueCurrency() {
 detailsDialog.addEventListener('close', restoreCatalogueCurrency);
 dialog.addEventListener('close', restoreCatalogueCurrency);
 payBookButton.addEventListener('click', () => {
-  if (!detailProduct || !methods.length || byId('payment-link-request').hasAttribute('aria-busy')) return;
+  if (!canPurchase(detailProduct) || !methods.length || byId('payment-link-request').hasAttribute('aria-busy')) return;
   detailsDialog.close();
   openCheckout(detailProduct);
 });

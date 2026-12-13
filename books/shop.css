@@ -153,3 +153,30 @@ html[data-theme="contrast"] :is(.bundle, .book-art, .hero-books::before) { backg
   font-weight: 650;
   text-underline-offset: 0.2em;
 }
+
+/* New books keep the look of the printed series. */
+#book-covers img:first-child { transform:translateX(-43%) rotate(-9deg) }
+#book-covers img:nth-child(2) { transform:translateX(43%) rotate(8deg) }
+#book-covers img:only-child { transform:rotate(-5deg) }
+#letter-books { grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px }
+#letter-books .book-art { padding:32px 16px; background:#fae6ea }
+#letter-books [data-book="vyanjan"] .book-art { background:#dbefea }
+#letter-books .book-art img { height:clamp(210px,23vw,300px); border-radius:2px 5px 5px 2px;box-shadow:0 12px 20px #2823342b }
+#letter-books .book-meta { padding:clamp(16px,2.5vw,28px) }
+#letter-books .hindi-name {font-size:clamp(24px,2.7vw,32px);line-height:1.4;margin:0;color:var(--ink);font-weight:720}
+#letter-books .book-title-button {font-size:1.12rem;font-family:system-ui,sans-serif;font-weight:650;text-decoration:none}
+#letter-books .book-title-button:hover {text-decoration:underline}
+.synopsis {font-size:.98rem;line-height:1.6;margin:4px 0 8px;max-width:58ch;color:var(--muted)}
+.pending-price {font-size:.94rem;font-weight:600;color:var(--muted);white-space:normal}
+#classic-set .bundle {padding:clamp(18px,3vw,32px);border:1px solid var(--line)}
+#classic-set .purchase {min-width:150px;flex-direction:column;align-items:flex-start}
+#classic-set, #hindi-letters {scroll-margin-top:80px}
+#book-details-included {line-height:1.55;padding-left:1.45rem}
+#free-hindi-book {margin-bottom:38px}
+@media(max-width:690px) {
+  #letter-books {grid-template-columns:1fr;gap:18px}
+  #letter-books .book-art {padding:24px 14px}
+  #classic-set .bundle {display:block}
+  #classic-set .purchase {flex-direction:row;align-items:center;margin-top:18px}
+  #letter-books .purchase {flex-wrap:wrap}
+}

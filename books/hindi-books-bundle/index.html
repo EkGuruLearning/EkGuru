@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
 <!-- ekguru:ultra-assets:end -->
+  <script defer src="../listing-visibility.js?v=letters-1"></script>
 </head>
 <body>
 <!-- ekguru:shell-header:start -->
@@ -49,6 +50,8 @@
 <script src="../../js/copywatch.js" defer></script>
 <!-- ekguru:shell-header:end -->
   <main id="main" class="shop-wrap">
+    <p id="list-status" class="shop-policies"><a href="/books/">Browse the bookshop</a></p>
+    <div id="published-list" hidden data-kind="bundle">
     <section class="shop-hero" aria-labelledby="page-title">
       <div>
         <p class="eyebrow">Ages 0–3 · 10 printable A4 PDFs</p>
@@ -56,7 +59,7 @@
         <p class="lede">Start with familiar photos, first words and rhymes. When your child is ready, explore Hindi sounds, letter shapes and early reading together.</p>
         <div class="hero-actions">
           <a class="button" href="/books/?book=bundle&amp;gateway=razorpay">See bundle price and buy</a>
-          <a href="#free-sample">Try the free picture book</a>
+          <a href="#free-sample" data-sample hidden>Try the free picture book</a>
         </div>
       </div>
       <div class="hero-books" aria-hidden="true">
@@ -65,7 +68,7 @@
         <img src="../covers/02.jpg" width="439" height="620" alt="">
       </div>
     </section>
-    <section class="bundle free-book" id="free-sample" aria-labelledby="sample-title">
+    <section class="bundle free-book" id="free-sample" data-sample hidden aria-labelledby="sample-title">
       <div class="bundle-meta">
         <h2 id="sample-title">Try the full Hindi photo book for free</h2>
         <p><cite>My First Hindi Photo Book</cite> has 17 pages for babies aged 0–12 months. See family, food, animal and home photos alongside the Hindi words, pronunciation in Roman letters and English meanings.</p>
@@ -122,7 +125,7 @@
       <a class="button" href="/books/?book=bundle&amp;gateway=razorpay">Open the bundle</a>
     </section>
     <p class="shop-policies"><a href="/books/">Browse all Hindi books</a><a href="/contact/">Order support</a><a href="/terms/#pdf-refunds">PDF refund policy</a></p>
-  </main>
+  </div></main>
 <!-- ekguru:ultra-appearance:start -->
 <section class="eg-appearance" lang="en" dir="ltr" data-eg-chrome="appearance"><label>Appearance <select data-eg-theme><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label> · <a href="/editorial-policy/" hreflang="en">Editorial policy</a> · <a href="/learn/progress/" hreflang="en">Learning journal</a></section>
 <!-- ekguru:ultra-appearance:end -->

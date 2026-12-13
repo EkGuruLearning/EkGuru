@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
 <!-- ekguru:ultra-assets:end -->
+  <script defer src="../listing-visibility.js?v=letters-1"></script>
 </head>
 <body>
 <!-- ekguru:shell-header:start -->
@@ -48,21 +49,23 @@
 <script src="../../js/site-shell.js" defer></script>
 <script src="../../js/copywatch.js" defer></script>
 <!-- ekguru:shell-header:end -->
-  <main class="shop-wrap" id="main">
+  <main id="main" class="shop-wrap">
+    <p id="list-status" class="shop-policies"><a href="/books/">Browse the bookshop</a></p>
+    <div id="published-list" hidden data-kind="ages-3-6">
     <section class="shop-hero" aria-labelledby="page-title">
       <div>
         <p class="eyebrow">Printable Hindi PDFs · Ages 3–6</p>
         <h1 id="page-title">Hindi alphabet books for kids</h1>
-        <p class="lede">Start with vowel sounds and pictures, then move on to writing, consonants and reading when your child is ready. Compare six individual A4 PDFs and open the contents preview for each book.</p>
+        <p class="lede">Start with vowel sounds and pictures, then move on to writing, consonants and reading when your child is ready. Compare printable A4 PDFs and open the contents preview for each book.</p>
         <div class="hero-actions">
-          <a class="button" href="#compare-books">Compare the six books</a>
+          <a class="button" href="#compare-books">Compare the books</a>
           <a href="/learn/hindi-how-to-write-vowels/#free-swar-worksheet">Try the free Hindi swar tracing PDF</a>
         </div>
       </div>
       <div class="hero-books" aria-hidden="true">
-        <img src="../covers/306-02.jpg" width="438" height="620" alt="">
-        <img src="../covers/306-03.jpg" width="438" height="620" alt="">
-        <img src="../covers/306-01.jpg" width="438" height="620" alt="" fetchpriority="high">
+        <img src="../covers/306-02.jpg" width="438" height="620" alt="" data-id="306-02" hidden>
+        <img src="../covers/306-03.jpg" width="438" height="620" alt="" data-id="306-03" hidden>
+        <img src="../covers/306-01.jpg" width="438" height="620" alt="" fetchpriority="high" data-id="306-01" hidden>
       </div>
     </section>
     <section class="free-book" id="compare-books" aria-labelledby="books-heading">
@@ -71,7 +74,7 @@
         <p>Choose the book that fits what your child can already say, recognize or read.</p>
       </div>
       <div class="book-grid">
-      <article class="book-card">
+      <article class="book-card" data-id="306-01" hidden>
         <div class="book-art"><img src="../covers/306-01.jpg" width="438" height="620" alt="" loading="lazy"></div>
         <div class="book-meta">
           <h3>Meri Pehli Hindi Swar Kitaab</h3>
@@ -80,7 +83,7 @@
           <div class="purchase"><a class="button" href="../?book=306-01&amp;gateway=razorpay" aria-label="View price and checkout for Meri Pehli Hindi Swar Kitaab">Price &amp; checkout</a></div>
         </div>
       </article>
-      <article class="book-card">
+      <article class="book-card" data-id="306-02" hidden>
         <div class="book-art"><img src="../covers/306-02.jpg" width="438" height="620" alt="" loading="lazy"></div>
         <div class="book-meta">
           <h3>Hindi Swar Practice</h3>
@@ -89,7 +92,7 @@
           <div class="purchase"><a class="button" href="../?book=306-02&amp;gateway=razorpay" aria-label="View price and checkout for Hindi Swar Practice">Price &amp; checkout</a></div>
         </div>
       </article>
-      <article class="book-card">
+      <article class="book-card" data-id="306-03" hidden>
         <div class="book-art"><img src="../covers/306-03.jpg" width="438" height="620" alt="" loading="lazy"></div>
         <div class="book-meta">
           <h3>Meri Pehli Hindi Vyanjan Kitaab</h3>
@@ -98,7 +101,7 @@
           <div class="purchase"><a class="button" href="../?book=306-03&amp;gateway=razorpay" aria-label="View price and checkout for Meri Pehli Hindi Vyanjan Kitaab">Price &amp; checkout</a></div>
         </div>
       </article>
-      <article class="book-card">
+      <article class="book-card" data-id="306-04" hidden>
         <div class="book-art"><img src="../covers/306-04.jpg" width="438" height="620" alt="" loading="lazy"></div>
         <div class="book-meta">
           <h3>Meri Pehli Hindi Shabd Aur Matra Kitaab</h3>
@@ -107,7 +110,7 @@
           <div class="purchase"><a class="button" href="../?book=306-04&amp;gateway=razorpay" aria-label="View price and checkout for Meri Pehli Hindi Shabd Aur Matra Kitaab">Price &amp; checkout</a></div>
         </div>
       </article>
-      <article class="book-card">
+      <article class="book-card" data-id="306-05" hidden>
         <div class="book-art"><img src="../covers/306-05.jpg" width="438" height="620" alt="" loading="lazy"></div>
         <div class="book-meta">
           <h3>Meri Pehli Hindi Barakhadi Kitaab</h3>
@@ -116,7 +119,7 @@
           <div class="purchase"><a class="button" href="../?book=306-05&amp;gateway=razorpay" aria-label="View price and checkout for Meri Pehli Hindi Barakhadi Kitaab">Price &amp; checkout</a></div>
         </div>
       </article>
-      <article class="book-card">
+      <article class="book-card" data-id="306-06" hidden>
         <div class="book-art"><img src="../covers/306-06.jpg" width="438" height="620" alt="" loading="lazy"></div>
         <div class="book-meta">
           <h3>Meri Pehli Hindi Aadhe Akshar Kitaab</h3>
@@ -138,8 +141,8 @@
         <p>The checkout shows the current price and available currencies. After payment confirmation, your PDF is available on the order page and the download link goes to your checkout email.</p>
       </div>
     </section>
-    <p class="shop-policies"><a href="../hindi-books-bundle/">Hindi books for ages 0–3</a><a href="/contact/">Order support</a><a href="/terms/#pdf-refunds">PDF refund policy</a></p>
-  </main>
+    <p class="shop-policies"><a href="../hindi-books-bundle/" data-bundle hidden>Hindi books for ages 0–3</a><a href="/contact/">Order support</a><a href="/terms/#pdf-refunds">PDF refund policy</a></p>
+  </div></main>
 <!-- ekguru:ultra-appearance:start -->
 <section class="eg-appearance" lang="en" dir="ltr" data-eg-chrome="appearance"><label>Appearance <select data-eg-theme><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label> · <a href="/editorial-policy/" hreflang="en">Editorial policy</a> · <a href="/learn/progress/" hreflang="en">Learning journal</a></section>
 <!-- ekguru:ultra-appearance:end -->
