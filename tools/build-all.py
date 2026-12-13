@@ -23,7 +23,12 @@ deploys:
      /courses/ + the home teaser)
  12  tutor layer (script tags, profile pages + sitemaps + feed, home cards,
      the six market pages, every other page that lists tutors)
- 13  legal pages (terms/privacy/disclaimer/copyright get ids + a contents
+ 13  performance: every <script src> gets defer (tools/defer-normalize.py),
+     then each page's first-paint CSS is inlined and the rest is promoted
+     from preload by onload with a <noscript> fallback
+     (tools/build-critical-css.py). Both run after every other injector so
+     no later step can re-introduce a blocking tag.
+ 13b legal pages (terms/privacy/disclaimer/copyright get ids + a contents
      card), courses by country, the reading layer (969 hand-written pages onto
      one stylesheet, plus the support band and each page's next step), the page
      layer (the other 555 hand-written pages onto the same one), the A1–C2 level
@@ -372,6 +377,9 @@ def main():
     run("site shell (one header + one footer, every page)", ["node", "tools/build-shell.js"])
     run("sitemap publication gate", ["python3", "tools/build-sitemaps.py"])
     run("search index (published pages only)", ["python3", "tools/build-search-index.py"])
+    run("defer (no script blocks the first paint)", ["python3", "tools/defer-normalize.py"])
+    run("critical CSS (first screen inlined, the rest non-blocking)",
+        ["python3", "tools/build-critical-css.py"])
     run("copy index (ownership fingerprints)", ["node", "tools/build-copy-index.js"])
     run("truthful editorial dates", ["python3", "tools/update-editorial-metadata.py"])
     run("site features on every page (theme, voice, journal, bylines, honest notices)", ["python3", "tools/apply-ultra.py"])
