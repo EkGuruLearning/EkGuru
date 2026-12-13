@@ -64,7 +64,6 @@ END = "<!-- ekguru:critical:end -->"
 # would fight their generators (build-*-critical.py) and the regression
 # test that guards the contact pattern, so they are left alone.
 HAND_WRITTEN = {
-    "index.html",
     "contact/index.html",
     "materials/index.html",
     "learn/index.html",
@@ -251,6 +250,42 @@ def page_lang(html: str) -> str:
     return (m.group(1) if m else "en").strip().lower()[:2]
 
 
+def drop_inactive_theme_rules(css: str, html: str) -> str:
+    """Keep only the palette for the theme this page actually starts in.
+
+    :root defines the light palette; the dark and contrast overrides sit
+    behind `html[data-theme="dark"]`. A visitor arriving on a cold load
+    gets light unless a script has already written data-theme into <html>,
+    which none of these pages do before first paint. So those blocks are
+    weight a first paint cannot use, and they arrive with the deferred
+    sheet — exactly when a theme switch could first be needed.
+    """
+    start = "light"
+    m = re.search(r'<html\b[^>]*\bdata-theme\s*=\s*"([^"]*)"', html, re.I)
+    if m:
+        start = m.group(1).strip().lower()
+
+    def keep(sel: str) -> bool:
+        found = re.findall(r'html\[data-theme\s*=\s*["\']?([a-z]+)', sel, re.I)
+        return all(f.lower() == start for f in found) if found else True
+
+    out = []
+    for prelude, body in split_rules(css):
+        prelude = prelude.strip()
+        if prelude.startswith("@media"):
+            inner = [f"{q.strip()}{{{b.strip()}}}" for q, b in split_rules(body)
+                     if q.strip() and not q.strip().startswith("@") and keep(q)]
+            if inner:
+                out.append(f"{prelude}{{{''.join(inner)}}}")
+            continue
+        if prelude.startswith("@"):
+            out.append(f"{prelude}{{{body.strip()}}}")
+            continue
+        if keep(prelude):
+            out.append(f"{prelude}{{{body.strip()}}}")
+    return "".join(out)
+
+
 def drop_other_lang_rules(css: str, lang: str) -> str:
     """Keep only the palette rules for the page's own language.
 
@@ -374,6 +409,7 @@ def block_for(page_rel: Path, head_sheets: list[str], html: str) -> str | None:
     inv = build_inventory(html)
     css = critical_css(sheets, inv)
     css = drop_other_lang_rules(css, page_lang(html))
+    css = drop_inactive_theme_rules(css, html)
     if "</style" in css.lower():
         return None              # never allow an early close
     if len(css) > 60_000:
@@ -392,7 +428,20 @@ def block_for(page_rel: Path, head_sheets: list[str], html: str) -> str | None:
             f'<noscript>{noscript}</noscript>\n{END}')
 
 
-def process(path: Path, write: bool, explain: bool) -> str:
+
+def _prev_noscript_links(path: Path) -> list[str]:
+    """The stylesheet hrefs the existing critical block still declares."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return []
+    m = re.search(re.escape(START) + r"(.*?)" + re.escape(END), text, re.S)
+    if not m:
+        return []
+    return re.findall(r'<link rel="stylesheet" href="([^"]+)">', m.group(1))
+
+
+def process(path: Path, write: bool, explain: bool, force: bool = False) -> str:
     rel = path.relative_to(ROOT).as_posix()
     if LEVEL_PAGE.match(rel):
         return "course-level"
@@ -400,7 +449,17 @@ def process(path: Path, write: bool, explain: bool) -> str:
         return "skipped-dir"
     html = path.read_text(encoding="utf-8", errors="ignore")
     if START in html:
-        return "already"
+        if not force:
+            return "already"
+        # Drop only the <style> and the preload lines; the <noscript> links
+        # are the page's own stylesheet declarations and must survive so we
+        # can re-derive from them.
+        html = re.sub(re.escape(START) + r".*?" + re.escape(END), "", html, flags=re.S)
+        # put the stylesheet declarations back so the block can be rebuilt
+        html = html.replace(
+            "</head>",
+            "".join(f'<link rel="stylesheet" href="{h}">'
+                    for h in _prev_noscript_links(path)) + "</head>", 1)
     head_m = re.search(r"<head\b[^>]*>(.*?)</head>", html, re.I | re.S)
     if not head_m:
         return "no-head"
@@ -447,6 +506,8 @@ def main() -> int:
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--explain")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--force", action="store_true",
+                    help="re-derive blocks that already exist (after a filter change)")
     args = ap.parse_args()
 
     if args.explain:
@@ -462,7 +523,7 @@ def main() -> int:
         if done and args.limit and done >= args.limit:
             break
         try:
-            st = process(path, write=not args.check, explain=False)
+            st = process(path, write=not args.check, explain=False, force=args.force)
         except Exception as exc:                       # never die mid-tree
             st = f"error:{type(exc).__name__}"
         counts[st] = counts.get(st, 0) + 1
