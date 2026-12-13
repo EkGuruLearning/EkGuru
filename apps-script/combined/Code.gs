@@ -1410,11 +1410,25 @@ function ekUpdateExisting_(tab, map, prior, values, submissionId) {
 
 function ekMailSent_(to, subject, html, text, replyTo) {
   var name = ekFromName_();
+  /* Fixed 13 Dec 2026. GmailApp was called with NO try/catch, so any throw
+     from it skipped the MailApp fallback entirely and surfaced as "failed".
+     Unified.gs gmailSend_ has always wrapped both legs; this is now the same
+     shape, so a transport that is unavailable degrades instead of aborting.
+
+     NOTE on what the live sheet actually shows: the bookings tab records
+     "You do not have permission to call MailApp.sendEmail. Required
+     permissions: .../script.send_mail" — MailApp itself, not GmailApp. That
+     means the deployed project had NEITHER mail scope authorised, so this
+     guard alone does not fix the live failures. The manifest plus a fresh
+     re-authorisation is what fixes them (SCOPE-FIX-STEPS.md §2-§3). This
+     change just stops one unavailable transport from masking the other. */
   if (typeof GmailApp !== "undefined" && GmailApp.sendEmail) {
-    var opts = { htmlBody: html, name: name };
-    if (replyTo) opts.replyTo = replyTo;
-    GmailApp.sendEmail(to, subject, text, opts);
-    return;
+    try {
+      var opts = { htmlBody: html, name: name };
+      if (replyTo) opts.replyTo = replyTo;
+      GmailApp.sendEmail(to, subject, text, opts);
+      return;
+    } catch (e1) { /* fall through to MailApp */ }
   }
   if (typeof MailApp !== "undefined" && MailApp.sendEmail) {
     MailApp.sendEmail({ to: to, subject: subject, body: text, htmlBody: html, name: name });

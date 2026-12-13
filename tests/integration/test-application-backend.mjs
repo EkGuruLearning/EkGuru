@@ -604,8 +604,15 @@ function submit(ctx, overrides) {
 {
   const ctx = createEnv({ tabs: [legacyTab()], opts: {}, properties: {} });
   ctx.__props.APPLICATION_MAIL_ENABLED = "true";
-  /* make Gmail throw by swapping the object in the context */
-  vm.runInContext("GmailApp = { sendEmail: function () { throw new Error('quota'); } };", ctx);
+  /* BOTH transports must fail for the application to record a failure.
+     13 Dec 2026: ekMailSent_ gained the same GmailApp→MailApp fallback that
+     Unified.gs gmailSend_ always had. Failing only GmailApp now correctly
+     delivers through MailApp — which needs just script.send_mail — so a
+     project authorised without the full mail.google.com scope can still
+     send. Failing both is the real "no mail service" case this test means. */
+  vm.runInContext(
+    "GmailApp = { sendEmail: function () { throw new Error('quota'); } };" +
+    "MailApp = { sendEmail: function () { throw new Error('quota'); } };", ctx);
   const res = submit(ctx);
   check("12b. a mail failure still saves the application", res.ok === true, JSON.stringify(res));
   check("12b. the row records the failure, not a lie",

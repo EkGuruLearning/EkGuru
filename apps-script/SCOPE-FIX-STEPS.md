@@ -231,10 +231,11 @@ anyone a lesson yet.
 Two corrections to what the dashboard tells you, so the numbers do not
 mislead you later:
 
-- The dashboard says **"9 booking requests open"**. Only **6** rows are
-  actually `status = requested`; the other three are `status = test`.
-  I counted `requested` exactly and got 6. Treat the 9 as a formula to
-  revisit, not a queue of people.
+- The dashboard says **"9 booking requests open"**. Read row by row on
+  13 Dec 2026, the real split of those 9 is **8 `requested` + 1 `test`**,
+  not 6 + 3. Only `EK-QZC64X` is `test`; `EK-SZ226E` and `EK-BU64QR` say
+  `requested` even though the student is `test` at your own address. Either
+  way treat the 9 as a formula to revisit, not a queue of people.
 - `bookingMail_` does **not** skip the owner's own address. When it cannot
   reach the tutor it sends a `[FORWARD TO …]` fallback to the owner
   (`Unified.gs:1187`–`1191`). So those rows failed on *both* legs — the
