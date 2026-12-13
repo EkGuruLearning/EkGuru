@@ -23,7 +23,12 @@ deploys:
      /courses/ + the home teaser)
  12  tutor layer (script tags, profile pages + sitemaps + feed, home cards,
      the six market pages, every other page that lists tutors)
- 13  legal pages (terms/privacy/disclaimer/copyright get ids + a contents
+ 13  performance: every <script src> gets defer (tools/defer-normalize.py),
+     then each page's first-paint CSS is inlined and the rest is promoted
+     from preload by onload with a <noscript> fallback
+     (tools/build-critical-css.py). Both run after every other injector so
+     no later step can re-introduce a blocking tag.
+ 13b legal pages (terms/privacy/disclaimer/copyright get ids + a contents
      card), courses by country, the reading layer (969 hand-written pages onto
      one stylesheet, plus the support band and each page's next step), the page
      layer (the other 555 hand-written pages onto the same one), the A1–C2 level
@@ -286,8 +291,6 @@ def main():
             run("page skeleton test (one main, skip link lands)", ["node", "tests/regression/test-page-skeleton.mjs"])
             run("sheet-apply test (sheet row -> site)", ["node", "tests/integration/test-sheet-apply.js"])
             run("live-feed test (apps script feed, loaders, privacy)", ["node", "tests/integration/test-live-feed.js"])
-            run("public surface gate (deploy set = website only; no contact data, no secrets)",
-                ["node", "tests/regression/test-public-surface.mjs"])
             run("intake test (online forms: pending-only, honeypot, caps)", ["node", "tests/integration/test-intake.js"])
             run("sheetsync policy test (build side refuses marketplace values)",
                 ["node", "tests/integration/test-sheetsync-policy.js"])
@@ -301,6 +304,15 @@ def main():
         finally:
             subprocess.run(["python3", "tools/apply-ultra.py"], check=False)
         # These tests verify decorated output and must run after ultra is restored.
+        #
+        # The public surface gate builds the deploy set, and tools/build-public-dist.py
+        # injects the A1 practice-preview link into `eg-lesson-controls` — a section
+        # that lives in the ultra decoration. Running it inside the stripped block made
+        # it die with "Missing lesson controls anchor" on pages that were perfectly fine
+        # in their real, decorated state. It belongs here, next to the other tests that
+        # read published output.
+        run("public surface gate (deploy set = website only; no contact data, no secrets)",
+            ["node", "tests/regression/test-public-surface.mjs"])
         run("Learn index critical CSS and schema ordering regression", ["python3", "tests/regression/test-learn-index-first-paint.py"])
         run("Hindi alphabet guide integrity", ["python3", "tests/regression/test-hindi-alphabet-landing.py"])
         run("Hindi vowel guide integrity", ["python3", "tests/regression/test-hindi-vowel-guide.py"])
@@ -354,7 +366,6 @@ def main():
     run("language publication quarantine", ["python3", "tools/quarantine-language-surfaces.py"])
     run("courses by country (published + sourced)", ["python3", "tools/build-course-countries.py"])
     run("Hindi learning pages (learn/hindi/**)", ["python3", "tools/build-hindi-pages.py"])
-    run("Hindi teacher guide and original worksheet print view", ["python3", "tools/build-hindi-resources.py"])
     run("the one Hindi hub (/learn/hindi/ — every Hindi page from one door)", ["python3", "tools/build-hindi-hub.py"])
     run("the learn index (/learn/ — every language from one page)", ["python3", "tools/build-learn-index.py"])
     run("country visuals (one plate per country, on both country page sets)",
@@ -370,8 +381,21 @@ def main():
     run("duplicate external scripts", ["python3", "tools/dedupe-script-tags.py"])
     run("country SEO copy (titles, descriptions, roster honesty)", ["python3", "tools/apply-country-seo.py"])
     run("site shell (one header + one footer, every page)", ["node", "tools/build-shell.js"])
+    # The worksheet hub and print view are generated AFTER the shell, on purpose:
+    # build-hindi-resources.py writes its own <header class="eg-resource-header">
+    # and the shell then replaces it with the site header. Running it earlier (as
+    # it did) left two pages the shell had to rewrite, so `build-shell --check`
+    # and `build-hindi-resources --check` could never both pass on the same tree.
+    # Order: generator first, shell second.
+    run("Hindi teacher guide and original worksheet print view (before the shell)",
+        ["python3", "tools/build-hindi-resources.py"])
+    run("site shell, second pass (the generated worksheet pages)",
+        ["node", "tools/build-shell.js"])
     run("sitemap publication gate", ["python3", "tools/build-sitemaps.py"])
     run("search index (published pages only)", ["python3", "tools/build-search-index.py"])
+    run("defer (no script blocks the first paint)", ["python3", "tools/defer-normalize.py"])
+    run("critical CSS (first screen inlined, the rest non-blocking)",
+        ["python3", "tools/build-critical-css.py"])
     run("copy index (ownership fingerprints)", ["node", "tools/build-copy-index.js"])
     run("truthful editorial dates", ["python3", "tools/update-editorial-metadata.py"])
     run("site features on every page (theme, voice, journal, bylines, honest notices)", ["python3", "tools/apply-ultra.py"])

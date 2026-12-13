@@ -1,0 +1,16 @@
+{
+  "_readme": [
+    "Book reviews. Same rule as js/reviews.js: NEVER INVENT A REVIEW.",
+    "Fake reviews are deceptive content under Google's review spam policy,",
+    "illegal in the UK under the DMCC Act 2024, and actionable by the FTC.",
+    "One invented row risks every page on this site, not just this book.",
+    "",
+    "This file only matters for the BUILD-TIME static pages. At runtime,",
+    "js/reviews.js already reads the live Google Sheet, and that is where",
+    "a review should be added: one row per review, with a `product` column",
+    "holding the book id (bundle, 01, 02 ... 306-06).",
+    "",
+    "Columns: product | name | date (YYYY-MM-DD) | stars (1-5) | text | source | status"
+  ],
+  "reviews": []
+}

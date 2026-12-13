@@ -29,7 +29,7 @@
   "use strict";
 
   var S = (window.EKGURU_SITE || {});
-  var KINDS = { application: 1, review: 1, signup: 1, booking: 1, contact: 1 };
+  var KINDS = { application: 1, review: 1, signup: 1, booking: 1, contact: 1, book_review: 1 };
   var TIMEOUT_MS = 15000;
 
   function intakeUrl() {
@@ -51,6 +51,7 @@
     var rules = {
       application: { name: 80, email: 120, subject: 60, bio: 1500 },
       review:      { tutor_id: 60, reviewer_name: 60, text: 800 },
+      book_review: { product: 20, reviewer_name: 60, text: 800, order_id: 60 },
       signup:      { email: 120 },
       booking:     { student_name: 60, student_email: 120, preferred_times_ist: 120,
                      student_whatsapp: 30, lesson: 60, price_usd: 12,
@@ -61,6 +62,7 @@
     var required = {
       application: ["name", "email", "subject", "bio"],
       review:      ["tutor_id", "reviewer_name", "stars", "text", "booking_id"],
+      book_review: ["product", "reviewer_name", "stars", "text", "order_id"],
       signup:      ["email", "goal"],
       booking:     ["booking_ref", "tutor_id", "student_name", "student_email", "preferred_times_ist"],
       contact:     ["name", "email", "message"]
@@ -85,6 +87,7 @@
     var emailFields = {
       application: [["email", true]],
       review:      [["contact_email", false]],
+      book_review: [["contact_email", false]],
       signup:      [["email", true]],
       booking:     [["student_email", true], ["tutor_email", false]],
       contact:     [["email", true]]

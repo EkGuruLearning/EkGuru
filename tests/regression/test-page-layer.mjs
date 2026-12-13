@@ -56,10 +56,21 @@ console.log(`\n1. the pages themselves (${members.length} on the layer)\n`);
 const notMarked = members.filter((p) => !ON_LAYER.test(read(p)));
 ok("every page-layer page carries .pw-legacy", notMarked.length === 0, notMarked.slice(0, 4).join(", "));
 
-const doubled = members.filter((p) => (read(p).match(/pw-legacy/g) || []).length > 1);
+/* Everything below judges the PAGE BODY, not its stylesheet. The inlined
+   critical CSS legitimately contains `.pw-legacy::selection{…}` and a
+   `hs-card` rule as selectors — that is the same stylesheet expressed for
+   the first paint, not a second copy of it in the markup. Counting the
+   <style> blocks here made all three checks below fail on 692 pages that
+   were doing exactly what tools/build-critical-css.py tells them to do. */
+const bodyOnly = (h) => h.replace(/<style[^>]*>[\s\S]*?<\/style>/g, "");
+
+const doubled = members.filter((p) => (bodyOnly(read(p)).match(/pw-legacy/g) || []).length > 1);
 ok("no page was marked twice", doubled.length === 0, doubled.slice(0, 4).join(", "));
 
-const withCss = members.filter((p) => /<style[^>]*>[\s\S]*?\{/.test(read(p)));
+const withCss = members.filter((p) => {
+  const own = bodyOnly(read(p));
+  return /<style[^>]*>[\s\S]*?\{/.test(own);
+});
 /* The residual is deliberate: a handful of pages have a component that exists
    on no other page (.cc-* on the two contexts pages, one #xx-srs-card prompt
    per review page). It is reported by the tool and kept here as a ceiling —
@@ -67,7 +78,8 @@ const withCss = members.filter((p) => /<style[^>]*>[\s\S]*?\{/.test(read(p)));
 ok(`at most 20 pages keep page-only CSS (found ${withCss.length})`, withCss.length <= 20,
   withCss.slice(0, 5).join(", "));
 
-const grew = members.filter((p) => /<style[^>]*>[\s\S]*?\b(hs-card|lang-cell|pg-note|prevnext|linklist)\b[\s\S]*?\{/.test(read(p)));
+const grew = members.filter((p) =>
+  /<style[^>]*>[\s\S]*?\b(hs-card|lang-cell|pg-note|prevnext|linklist)\b[\s\S]*?\{/.test(bodyOnly(read(p))));
 ok("no page re-grew its own copy of the layer's rules", grew.length === 0, grew.slice(0, 4).join(", "));
 
 console.log("\n2. the two bands\n");

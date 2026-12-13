@@ -49,6 +49,12 @@ const SRC = {
   reviewsPending: `${BASE}?gid=176535552&single=true&output=csv`,
   settings: `${BASE}?gid=1658518385&single=true&output=csv`,
   support:  `${BASE}?gid=1041390059&single=true&output=csv`,
+  /* OPTIONAL. A `books` tab with id / title / enabled / price_minor lets the
+     bake carry "this book is switched off" into the static fallback. Leave
+     blank and the Worker's /catalog remains the only source of truth — the
+     site already handles that. Paste the published-CSV URL here to turn the
+     bake on. */
+  books:    "",
 };
 
 /* The deployed Apps Script /exec from js/site-config.js (feed.url), or ""
@@ -447,6 +453,49 @@ if (require.main === module) (async function main() {
     if (k && !have.has(k.toLowerCase())) {
       settings.push({ key: k, value: s.value }); have.add(k.toLowerCase());
     }
+  }
+
+  /* ---------------------------------------------------------------
+     BOOKS. The shop reads /catalog from the Worker at runtime, and that
+     is still the price authority. This bake exists for the two cases the
+     Worker cannot cover: the first paint (before /catalog answers) and a
+     visitor whose browser cannot reach the Worker at all.
+
+     The `book` rows come from the same workbook — a tab with `id` plus
+     any of title/enabled/status/price. A book the owner switched off is
+     carried through with enabled:false so the fallback list and the
+     product page both know, instead of rediscovering a sale that is not
+     there. NOTHING IS INVENTED: a book with no row is left to the
+     Worker, which is the only other place that can price it.
+     --------------------------------------------------------------- */
+  const books = [];
+  /* SRC.books is optional: add a published `books` tab URL to js/site-config.js
+     (or a BOOKS_CSV env var) and it is picked up. With no URL the bake is
+     skipped — which is the honest state, not a guess. */
+  const bookRows = SRC.books ? await fetchCSV(SRC.books).catch(e => {
+    console.warn(`  !! books tab not read (${e.message}) — books/_sheet.json left alone.`);
+    return [];
+  }) : [];
+  for (const row of bookRows) {
+    const id = String(row.id || row.book_id || row.product || "").trim();
+    if (!id || !/^(bundle|\d\d|306-\d\d)$/.test(id)) continue;
+    const off = /^(no|false|0|n|off|disabled|paused|draft|hidden)$/i
+      .test(String(row.enabled || row.status || "").trim());
+    const minor = Number(String(row.price_minor || row.amount_minor || "").replace(/[^0-9.-]/g, ""));
+    books.push({
+      id,
+      title: String(row.title || "").trim(),
+      enabled: !off && !(isFinite(minor) && minor === 0),
+      priceMinor: isFinite(minor) ? minor : null
+    });
+  }
+  if (books.length) {
+    fs.writeFileSync(path.join(__dirname, "..", "books", "_sheet.json"),
+      JSON.stringify({ generated: new Date().toISOString(), books }, null, 2) + "\n");
+    const off = books.filter(b => !b.enabled).length;
+    console.log(`  books: ${books.length} row(s) baked, ${off} switched off`);
+  } else {
+    console.log("  books: no rows in the sheet — books/_sheet.json left as it was");
   }
 
   const reviewMap = buildReviews(reviews);

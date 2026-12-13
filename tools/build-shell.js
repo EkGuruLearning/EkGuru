@@ -122,6 +122,7 @@ const NAV = [
   ["Home", "nav.home", "home"],
   ["Learn", "nav.learn", "learn"],
   ["Tutors", "nav.tutors", "findTutors"],
+  ["Books", "nav.books", "books"],
   ["About", "nav.about", "about"],
   ["Contact", "nav.contact", "contact"],
 ];
@@ -130,6 +131,7 @@ const COLUMNS = [
   ["Site", "ftr.site", [
     ["Home", "nav.home", "home"],
     ["Find Tutors", "nav.tutors", "findTutors"],
+    ["Hindi books — printable PDFs", "nav.books", "books"],
     ["Become a tutor", "nav.join", "join"],
     ["All tutors — text directory", "ftr.tutors", "tutorDir"],
     ["Hindi tutors by location", "ftr.locations", "locations"],
@@ -173,6 +175,7 @@ const SOCIALS = [
 
 const TARGETS = {
   home: "index.html", findTutors: "find-tutors.html", join: "join.html",
+  books: "books/index.html",
   courses: "courses/index.html", byCountry: "courses/by-country/index.html", learn: "learn/", support: "support/index.html",
   search: "search/", tutorDir: "tutor/", locations: "hindi-tutor/",
   guides: "learn/",

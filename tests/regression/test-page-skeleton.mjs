@@ -25,8 +25,15 @@ const ok = (name, cond, detail = "") => {
 };
 const read = (p) => fs.readFileSync(p, "utf8");
 
+/* `src/` is a BUILD INPUT, not a page. tools/build-public-dist.py copies the
+   website into _site/ from the root and never publishes src/ — a standalone
+   course preview lives there, keeps its own <main id="lesson">, and has no
+   skip link because it is not part of the site's navigation. Judging it by
+   the public skeleton rules was a false positive that could never be fixed
+   without editing a file that is by design outside the site. */
 const SKIP = new Set([".git", "node_modules", "images", "css", "js", "data",
-                      "reports", "docs", "templates", "research", "tools", "A-Manually"]);
+                      "reports", "docs", "templates", "research", "tools",
+                      "A-Manually", "src"]);
 const pages = [];
 (function walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

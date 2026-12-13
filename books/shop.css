@@ -269,3 +269,25 @@ html[data-theme=dark] :is(.product-rating,.review-rating){color:#ffca70}
 .verified-review-label{font-size:.82rem;font-weight:700;color:var(--green);margin:4px 0}
 @media(max-width:950px){#book-details.store-product-page #book-details-product:not([hidden]){grid-template-columns:1fr 1fr}.product-buybox{grid-column:1/-1}}
 @media(max-width:600px){#book-details.store-product-page #book-details-product:not([hidden]){grid-template-columns:1fr}.product-buybox{grid-column:auto}#book-details.store-product-page .product-gallery{grid-template-columns:1fr}.product-thumbs{flex-direction:row;max-height:none;overflow-x:auto;order:2}.product-thumbs .gallery-thumb{flex:0 0 58px}#product-zoom{min-height:0}#product-main-image{max-height:380px}}
+
+/* ---------------------------------------------------------------------------
+   A book the owner has taken off sale in the pricing sheet.
+   It keeps its card, cover, sample and description — a withdrawn book is
+   still a real book — but the card says "Not for sale right now" and there is
+   no buy button. Visible rather than invisible on purpose: a card that
+   vanishes reads as a broken shop; a card that says it is not for sale reads
+   as a decision. books/shop.js adds `.is-off-sale` to those cards.
+   --------------------------------------------------------------------------- */
+.book-card.is-off-sale .book-art,
+.bundle.is-off-sale .book-art { opacity: .55; filter: grayscale(.45); }
+.book-card.is-off-sale .price,
+.bundle.is-off-sale .price,
+.pending-price { color: var(--muted); font-weight: 600; font-style: italic; letter-spacing: 0; }
+.book-card.is-off-sale .button,
+.bundle.is-off-sale .button { background: transparent; border: 1px solid var(--line); box-shadow: none; }
+.book-card.is-off-sale .button:hover,
+.bundle.is-off-sale .button:hover { transform: none; box-shadow: none; border-color: var(--ink-2); }
+.is-off-sale #pay-book-now,
+.is-off-sale #book-payment-availability,
+.is-off-sale #book-details-currency { display: none !important; }
+.is-off-sale #book-details-price { color: var(--muted); font-style: italic; font-weight: 600; }

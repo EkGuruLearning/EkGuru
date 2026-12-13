@@ -177,6 +177,8 @@ function createEnv(opts) {
         return dt.toISOString();
       },
     },
+    /* ekMailSelfTest reads the project timezone to stamp the subject line. */
+    Session: { getScriptTimeZone: () => "Asia/Kolkata", getActiveUser: () => ({ getEmail: () => "owner@example.com" }) },
     ContentService: {
       MimeType: { JSON: "application/json" },
       createTextOutput: (s) => ({ getContent: () => s, setMimeType: () => ({ getContent: () => s }) }),
@@ -604,8 +606,15 @@ function submit(ctx, overrides) {
 {
   const ctx = createEnv({ tabs: [legacyTab()], opts: {}, properties: {} });
   ctx.__props.APPLICATION_MAIL_ENABLED = "true";
-  /* make Gmail throw by swapping the object in the context */
-  vm.runInContext("GmailApp = { sendEmail: function () { throw new Error('quota'); } };", ctx);
+  /* BOTH transports must fail for the application to record a failure.
+     13 Dec 2026: ekMailSent_ gained the same GmailApp→MailApp fallback that
+     Unified.gs gmailSend_ always had. Failing only GmailApp now correctly
+     delivers through MailApp — which needs just script.send_mail — so a
+     project authorised without the full mail.google.com scope can still
+     send. Failing both is the real "no mail service" case this test means. */
+  vm.runInContext(
+    "GmailApp = { sendEmail: function () { throw new Error('quota'); } };" +
+    "MailApp = { sendEmail: function () { throw new Error('quota'); } };", ctx);
   const res = submit(ctx);
   check("12b. a mail failure still saves the application", res.ok === true, JSON.stringify(res));
   check("12b. the row records the failure, not a lie",
@@ -914,6 +923,77 @@ function rowObject(ctx, at) {
   const obj3 = rowObject(ctx3);
   check("31. no slots means no invented meta", String(obj3.availability_meta || "") === "",
     JSON.stringify(obj3.availability_meta));
+}
+
+/* =========================================================================
+   32. ekSelfTest() itself must run. Regression for the 13 Dec 2026 bug:
+   ekAvailabilityText_ received the JSON STRING that ekValidateApplication_
+   stores in values.availability_slots and died with
+   "TypeError: (slots || []).map is not a function" (Code.gs:785).
+   No test called ekSelfTest, so the crash shipped. This one calls it.
+   ========================================================================= */
+{
+  const ctx = createEnv({ tabs: [legacyTab()] });
+  let res, threw = null;
+  try { res = ctx.ekSelfTest(); } catch (e) { threw = e; }
+  check("32. ekSelfTest does not throw", threw === null, threw && threw.message);
+  check("32. ekSelfTest reports ok", res && res.ok === true, JSON.stringify(res && res.ok));
+  check("32. ekSelfTest filled a row", res && res.columns > 0, res && res.columns);
+  /* the exact value that used to crash it must now round-trip to text */
+  const stored = res && res.values && res.values.availability_slots;
+  check("32. availability_slots is the JSON string validation produces",
+    typeof stored === "string" && stored.charAt(0) === "[", typeof stored + " " + stored);
+  const asText = ctx.ekAvailabilityText_(stored);
+  check("32. ekAvailabilityText_ accepts that string", asText === "Mon 19:00-21:00", asText);
+}
+
+/* =========================================================================
+   33. ekAvailabilityText_ tolerates every shape a caller might hand it.
+   It is called from the live row builder (already unwrapped) and from the
+   self test (raw string), so it must be total rather than picky.
+   ========================================================================= */
+{
+  const ctx = createEnv({ tabs: [legacyTab()] });
+  const cases = [
+    ["a real array", [{ day: "Mon", from: "09:00", to: "10:00" }], "Mon 09:00-10:00"],
+    ["a JSON string", '[{"day":"Tue","from":"10:00","to":"11:00"}]', "Tue 10:00-11:00"],
+    ["null", null, ""],
+    ["undefined", undefined, ""],
+    ["an empty string", "", ""],
+    ["junk text", "not json at all", ""],
+    ["a JSON object, not array", '{"day":"Mon"}', ""],
+    ["an empty array", [], ""],
+  ];
+  cases.forEach(([label, input, want]) => {
+    let got, err = null;
+    try { got = ctx.ekAvailabilityText_(input); } catch (e) { err = e; }
+    check("33. ekAvailabilityText_ handles " + label, err === null && got === want,
+      err ? err.message : JSON.stringify(got) + " != " + JSON.stringify(want));
+  });
+}
+
+/* =========================================================================
+   34. ekMailSelfTest must report WHICH transport answered, so a broken
+   mail scope is visible from the editor instead of only showing up as
+   "failed" in a bookings row days later.
+   ========================================================================= */
+{
+  const ctx = createEnv({ tabs: [legacyTab()] });
+  let res, threw = null;
+  try { res = ctx.ekMailSelfTest(); } catch (e) { threw = e; }
+  check("34. ekMailSelfTest does not throw when mail works", threw === null, threw && threw.message);
+  check("34. ekMailSelfTest reports ok", res && res.ok === true, JSON.stringify(res));
+  check("34. ekMailSelfTest names the transport", res && (res.transport === "gmail" || res.transport === "mailapp"), res && res.transport);
+  check("34. ekMailSelfTest sends to the owner inbox, never a student", res && /@/.test(res.to), res && res.to);
+
+  /* both transports down: the error must surface, not be swallowed */
+  const broken = createEnv({ tabs: [legacyTab()] });
+  vm.runInContext(
+    "GmailApp = { sendEmail: function () { throw new Error('no gmail'); } };" +
+    "MailApp = { sendEmail: function () { throw new Error('no mailapp'); } };", broken);
+  let broke = null;
+  try { broken.ekMailSelfTest(); } catch (e) { broke = e; }
+  check("34. ekMailSelfTest surfaces a dead mail service", broke !== null, "it returned happily");
 }
 
 console.log("\n" + (failures ? failures + " FAILURE(S)" : "ALL APPLICATION BACKEND TESTS PASSED") +

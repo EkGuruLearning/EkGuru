@@ -331,7 +331,26 @@ function ekSlotsOf_(v) {
 }
 
 function ekAvailabilityText_(slots) {
-  return (slots || []).map(function (s) { return s.day + " " + s.from + "-" + s.to; }).join("; ");
+  /* Fixed 13 Dec 2026. This used to be `(slots || []).map(...)`, which only
+     survives null, undefined and a real array. ekValidateApplication_ stores
+     values.availability_slots as a JSON STRING (see its comment: "Stored as
+     ONE json string, not a live JS array"), and ekSelfTest passed exactly
+     that string straight in — so the self test died with
+     "TypeError: (slots || []).map is not a function" at Code.gs:785.
+
+     The live submission path was never broken: ekBuildRow_ calls
+     ekSlotsOf_() on the value before handing it over (Code.gs:1074). Only
+     the self test bypassed that, which is why the bug hid. Running the
+     same normaliser here makes the function total: array, JSON string,
+     null and junk all behave, and no caller has to remember to unwrap. */
+  var list = ekSlotsOf_(slots);
+  var out = [];
+  for (var i = 0; i < list.length; i++) {
+    var s = list[i];
+    if (!s) continue;
+    out.push(String(s.day == null ? "" : s.day) + " " + String(s.from == null ? "" : s.from) + "-" + String(s.to == null ? "" : s.to));
+  }
+  return out.join("; ");
 }
 
 /* The three legacy columns that a six-step client derives from chips and
@@ -959,17 +978,83 @@ function ekUpdateExisting_(tab, map, prior, values, submissionId) {
 
 function ekMailSent_(to, subject, html, text, replyTo) {
   var name = ekFromName_();
+  /* Fixed 13 Dec 2026. GmailApp was called with NO try/catch, so any throw
+     from it skipped the MailApp fallback entirely and surfaced as "failed".
+     Unified.gs gmailSend_ has always wrapped both legs; this is now the same
+     shape, so a transport that is unavailable degrades instead of aborting.
+
+     NOTE on what the live sheet actually shows: the bookings tab records
+     "You do not have permission to call MailApp.sendEmail. Required
+     permissions: .../script.send_mail" — MailApp itself, not GmailApp. That
+     means the deployed project had NEITHER mail scope authorised, so this
+     guard alone does not fix the live failures. The manifest plus a fresh
+     re-authorisation is what fixes them (SCOPE-FIX-STEPS.md §2-§3). This
+     change just stops one unavailable transport from masking the other. */
   if (typeof GmailApp !== "undefined" && GmailApp.sendEmail) {
-    var opts = { htmlBody: html, name: name };
-    if (replyTo) opts.replyTo = replyTo;
-    GmailApp.sendEmail(to, subject, text, opts);
-    return;
+    try {
+      var opts = { htmlBody: html, name: name };
+      if (replyTo) opts.replyTo = replyTo;
+      GmailApp.sendEmail(to, subject, text, opts);
+      return;
+    } catch (e1) { /* fall through to MailApp */ }
   }
   if (typeof MailApp !== "undefined" && MailApp.sendEmail) {
     MailApp.sendEmail({ to: to, subject: subject, body: text, htmlBody: html, name: name });
     return;
   }
   throw new Error("no mail service");
+}
+
+/* ---------------------------------------------------------------------------
+   MAIL SELF TEST — added 13 Dec 2026.
+   ---------------------------------------------------------------------------
+   ekSelfTest() proves the sheet and the schema, but it never touches mail,
+   so it passed while "Required permissions: .../script.send_mail" was still
+   being written into the bookings tab. This sends ONE real mail to the owner
+   inbox through ekMailSent_ and reports which transport answered.
+
+     { ok:true, transport:"gmail"|"mailapp" }          -> mail works
+     throws, error names the missing scope             -> mail is blocked
+
+   Writes nothing to any sheet. The recipient is ekOwnerInbox_(), i.e. your
+   own address, so it cannot reach a student or applicant. */
+function ekMailSelfTest() {
+  var to = ekOwnerInbox_();
+  var when = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
+  var subject = "EkGuru mail self test — " + when + " IST";
+  var html = "<p>If you are reading this, application and booking mail can " +
+    "send as <b>" + ekEscape_(ekFromName_()) + "</b>.</p>" +
+    "<p>Time: " + ekEscape_(when) + " IST</p>";
+  var text = "If you are reading this, application and booking mail can send.\n" + when + " IST";
+
+  var transport = "unknown";
+  var originalGmail = (typeof GmailApp !== "undefined" && GmailApp.sendEmail) ? GmailApp.sendEmail : null;
+  var originalMail = (typeof MailApp !== "undefined" && MailApp.sendEmail) ? MailApp.sendEmail : null;
+  /* Wrap both transports so ekMailSent_ can tell us WHICH one answered.
+     Restored in the finally block, whatever happens. */
+  try {
+    if (originalGmail) {
+      GmailApp.sendEmail = function () {
+        originalGmail.apply(GmailApp, arguments);
+        transport = "gmail";
+      };
+    }
+    if (originalMail) {
+      MailApp.sendEmail = function () {
+        originalMail.apply(MailApp, arguments);
+        if (transport === "unknown") transport = "mailapp";
+      };
+    }
+    ekMailSent_(to, subject, html, text, to);
+  } finally {
+    if (originalGmail) GmailApp.sendEmail = originalGmail;
+    if (originalMail) MailApp.sendEmail = originalMail;
+  }
+
+  var result = { ok: true, transport: transport, to: to, when: when + " IST" };
+  Logger.log("MAIL SELF TEST OK — sent to %s via %s at %s IST", to, transport, when);
+  Logger.log("Check the inbox for: %s", subject);
+  return result;
 }
 
 function ekEscape_(s) {
@@ -1462,8 +1547,21 @@ function ekSelfTest() {
   var row = ekBuildRow_(map, check.values, { consent: true, consent_privacy: true });
   var empty = [];
   for (var i = 0; i < row.length; i++) if (row[i] === "" || row[i] === null) empty.push(i);
+  /* 13 Dec 2026: this line used to pass check.values.availability_slots
+     straight in as the JSON string that validation produces, which threw
+     "TypeError: (slots || []).map is not a function". ekAvailabilityText_
+     now normalises internally, but the self test is the one caller whose
+     job is to prove the stored shape round-trips — so it unwraps first and
+     prints the result. If the round-trip ever breaks, the test says so
+     instead of crashing the whole run. */
+  var avRoundTrip = ekAvailabilityText_(ekSlotsOf_(check.values.availability_slots));
   Logger.log("SELF TEST OK — %s columns filled, %s empty, availability text %s",
-    row.length - empty.length, empty.length, ekAvailabilityText_(check.values.availability_slots));
+    row.length - empty.length, empty.length, avRoundTrip);
+  if (!avRoundTrip) {
+    Logger.log("SELF TEST WARNING — availability_slots round-tripped to nothing: %s",
+      String(check.values.availability_slots).slice(0, 120));
+    return { ok: false, error: "availability did not round-trip", values: check.values };
+  }
   Logger.log("SELF TEST schema %s, applications tab %s/%s columns", EKGURU_SCHEMA_VERSION,
     ekColumnReport_(tab).present, EKGURU_APPLICATION_HEADER.length);
   return { ok: true, columns: row.length, values: check.values };

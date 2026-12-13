@@ -51,8 +51,17 @@ class RepositoryLayoutTests(unittest.TestCase):
                 file = source / relative
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text('public fixture')
+            # build() also publishes the A1 practice previews, whose sources live in
+            # the internal src/ tree. Without a fixture there, build() dies on a
+            # missing file before this test can check that src/ never reaches out/.
+            previews = source / 'src/course-practice-previews'
+            previews.mkdir(parents=True)
+            extra = 0
+            for code, slug, stem in DEPLOY.preview_files():
+                (previews / (stem + '.html')).write_text('preview fixture')
+                extra += 1
             with patch.object(DEPLOY, 'ROOT', str(source)):
-                self.assertEqual(DEPLOY.build(str(output)), len(public))
+                self.assertEqual(DEPLOY.build(str(output)), len(public) + extra)
             for directory in internal:
                 self.assertFalse((output / directory).exists(), directory)
             for relative in public:

@@ -110,7 +110,7 @@
    Edit → New version → Deploy). No other edit is ever needed: each flag
    below is read live on every request.
    ========================================================================== */
-var EK_UNIFIED_VERSION = "2.2.0";
+var EK_UNIFIED_VERSION = "2.4.1";
 
 var EK_ = {
   /* Whole-backend maintenance switch. While true, EVERY GET and POST
@@ -498,7 +498,7 @@ function readTab_(tab) {
    -------------------------------------------------------------------------- */
 function reviewsFeed_(tab) {
   var sheet = findSheet_(tab);
-  var out = { header: ["tutor", "name", "date", "stars", "text", "source", "status"],
+  var out = { header: ["tutor", "name", "date", "stars", "text", "source", "status", "product"],
               rows: [], dropped: ["contact_email", "booking_id", "reference", "timestamp", "notes"] };
   if (!sheet) { out.missing = true; return out; }
   var range = sheet.getDataRange();
@@ -510,6 +510,7 @@ function reviewsFeed_(tab) {
   if (values.length < 2) return out;
   var header = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
   function col(name) { return header.indexOf(name); }
+  var cProduct = col("product");
   var cStatus = col("status"), cApproved = col("approved"), cTutor = col("tutor_id"),
       cName = col("reviewer_name"), cStars = col("stars"), cText = col("text"),
       cDate = col("lesson_date"), cTs = col("timestamp");
@@ -540,7 +541,8 @@ function reviewsFeed_(tab) {
       cStars !== -1 ? String(row[cStars] || "").trim() : "",
       cText !== -1 ? String(row[cText] || "").trim() : "",
       "ekguru",
-      "live"
+      "live",
+      cProduct !== -1 ? String(row[cProduct] || "").trim().toLowerCase() : ""
     ]);
   }
   return out;
@@ -614,7 +616,7 @@ function jsonOut_(obj) {
    intakeGet_ and doPost is now intakePost_ (the router in Section 2 calls
    them). Everything else is verbatim.
    ========================================================================== */
-var INTAKE_VERSION = "1.3.1";
+var INTAKE_VERSION = "1.4.0";
 var INTAKE_MAX_BYTES = 12000;
 var INTAKE_HOURLY_CAP = 30;   /* per kind, whole site */
 var INTAKE_DAILY_CAP = 150;   /* per kind, whole site */
@@ -660,6 +662,22 @@ var INTAKE_KINDS = {
          A review without a matching booking is refused: it keeps the review
          list a record of real students, not of strangers. */
       booking_id:    { type: "text",  max: 20,  required: true }
+    }
+  },
+  /* BOOK reviews (2.4.1). A book has no booking row, so the genuine-review
+     gate uses the paid ORDER ID the buyer was mailed. Checked against the
+     `paid_orders` ledger the Worker fills before it touches D1. */
+  book_review: {
+    tab: "book_reviews_pending",
+    header: ["timestamp", "reference", "status", "product", "reviewer_name", "stars",
+             "text", "contact_email", "order_id", "notes"],
+    fields: {
+      product:       { type: "slug",  max: 20,  required: true },
+      reviewer_name: { type: "text",  max: 60,  required: true },
+      stars:         { type: "int",   min: 1, max: 5, required: true },
+      text:          { type: "text",  max: 800, required: true },
+      contact_email: { type: "email", max: 120 },
+      order_id:      { type: "text",  max: 60,  required: true }
     }
   },
   /* Contact-form messages (v1.2.0). Same contract as the other kinds:
@@ -784,6 +802,13 @@ function intakePost_(e) {
       clean.values.booking_id = intakeNormRef_(clean.values.booking_id);
     }
 
+    /* Same idea for books: the order id from the receipt, checked against
+       the paid_orders ledger. */
+    if (kind === "book_review") {
+      var bgate = intakeBookReviewGate_(clean.values.order_id, clean.values.product);
+      if (!bgate.ok) return intakeJson_({ ok: false, error: bgate.error });
+    }
+
     var quota = intakeQuota_(kind);
     if (!quota.ok) return intakeJson_({ ok: false, error: quota.error });
 
@@ -847,6 +872,149 @@ function intakeValidate_(spec, fields) {
     out[name] = s;
   }
   return { values: out };
+}
+
+var EK_PAID_TAB = "paid_orders";
+var EK_PAID_HEADER = ["order_id", "paid_at", "buyer_email", "product",
+                      "amount", "gateway", "provider_id"];
+
+function ekPaidOrdersTab_() {
+  var ss = intakeSpreadsheet_();
+  var tab = ss.getSheetByName(EK_PAID_TAB);
+  if (!tab) {
+    tab = ss.insertSheet(EK_PAID_TAB);
+    tab.appendRow(EK_PAID_HEADER);
+    try { tab.setFrozenRows(1); } catch (e) {}
+    try { tab.setColumnWidth(1, 250); tab.setColumnWidth(3, 210); tab.setColumnWidth(4, 200); } catch (e) {}
+  } else if (tab.getLastRow() === 0) {
+    tab.appendRow(EK_PAID_HEADER);
+  }
+  return tab;
+}
+
+/* NEVER THROWS. Called from ekRecordPaidOrder_, which must not fail. */
+function ekAppendPaidOrder_(orderId, email, product, amountText, gateway, provider) {
+  if (!orderId) return false;
+  var tab = ekPaidOrdersTab_();
+
+  /* An order id is a v4 UUID; compare lowercased so a Worker that upper-
+     cased it on one retry and not the other does not create two rows. */
+  var key = String(orderId).trim().toLowerCase();
+  var last = tab.getLastRow();
+  if (last >= 2) {
+    var seen = tab.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = 0; i < seen.length; i++) {
+      if (String(seen[i][0]).trim().toLowerCase() === key) return false;   /* already logged */
+    }
+  }
+
+  var now = Utilities.formatDate(new Date(),
+    Session.getScriptTimeZone() || "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
+  tab.appendRow([
+    ekFormulaSafe_(String(orderId).slice(0, 60)),
+    ekFormulaSafe_(now + " IST"),
+    ekFormulaSafe_(String(email || "").slice(0, 120)),
+    ekFormulaSafe_(String(product || "").slice(0, 120)),
+    ekFormulaSafe_(String(amountText || "").slice(0, 40)),
+    ekFormulaSafe_(String(gateway || "").slice(0, 20)),
+    ekFormulaSafe_(String(provider || "").slice(0, 80))
+  ]);
+  return true;
+}
+
+/* ----------------------------------------------------------------------------
+   Genuine-review gate for BOOKS (2.4.1)
+   The order id must exist in paid_orders. Read-only: never writes.
+   Mirrors intakeReviewGate_ line for line, so there is one shape to learn.
+   -------------------------------------------------------------------------- */
+function intakeBookReviewGate_(orderId, productId) {
+  var id = String(orderId == null ? "" : orderId).trim().toLowerCase();
+  if (!id) return { ok: false, error: "the order number from your receipt is needed to verify this review" };
+  /* A v4 UUID, which is what the Worker mints. Refusing the shape here means
+     a typo is answered clearly instead of "not found". */
+  if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id)) {
+    return { ok: false, error: "that does not look like an order number — it is on your receipt and in your email, in the form 3f2a1b4c-…" };
+  }
+  try {
+    var tab = intakeSpreadsheet_().getSheetByName(EK_PAID_TAB);
+    if (!tab) return { ok: false, error: "we could not find that order, so the review was not saved" };
+    var last = tab.getLastRow();
+    if (last < 2) return { ok: false, error: "we could not find that order, so the review was not saved" };
+
+    /* One paired read, not a per-row getValue. */
+    var rows = tab.getRange(2, 1, last - 1, 4).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]).trim().toLowerCase() !== id) continue;
+      var bought = String(rows[i][3] || "").trim();   /* column D = product */
+      if (!bought) return { ok: true };               /* order known, product not recorded */
+      /* The buyer may review the book they bought. Match on the product
+         title OR its id, because the Worker records whichever the checkout
+         sent: "Hindi Vyanjan and First Decoding" or "08". Matching loosely
+         on a lowercase substring would let "10" match "110", so this
+         compares whole tokens. */
+      var want = String(productId || "").trim().toLowerCase();
+      var got = bought.toLowerCase();
+      if (got === want || got.split(/[^a-z0-9]+/).indexOf(want) !== -1) return { ok: true };
+      return { ok: false, error: "that order is for a different book, so this review was not saved" };
+    }
+    return { ok: false, error: "we could not find that order, so the review was not saved" };
+  } catch (err) {
+    /* Fail closed: no write when the gate cannot answer. */
+    return { ok: false, error: "we could not verify that order just now, so the review was not saved" };
+  }
+}
+
+/* ===========================================================================
+   ekSetupBookReviews — run this ONCE from the editor  (2.4.1)
+   ===========================================================================
+   Two tabs have to exist before a single book review can be saved or
+   published, and both are created lazily on first use — which means the
+   first reviewer discovers whether the plumbing works. This creates them
+   now and prints what to do next.
+
+   Safe to run any number of times: an existing tab with data is left alone.
+   ========================================================================== */
+function ekSetupBookReviews() {
+  var ss = intakeSpreadsheet_();
+  var notes = [];
+
+  var pending = ss.getSheetByName("book_reviews_pending");
+  if (!pending) {
+    pending = ss.insertSheet("book_reviews_pending");
+    pending.appendRow(INTAKE_KINDS.book_review.header);
+    try { pending.setFrozenRows(1); } catch (e) {}
+    notes.push("created book_reviews_pending");
+  } else {
+    notes.push("book_reviews_pending already exists — left alone");
+  }
+
+  /* The reviews tab must now carry a `product` column. Adding it here means
+     the owner does not have to remember the exact spelling or position. */
+  var reviews = ss.getSheetByName("reviews_pending");
+  if (!reviews) {
+    notes.push("reviews_pending does not exist — publish one approved book review first, then run this again");
+  } else {
+    var lastCol = Math.max(1, reviews.getLastColumn());
+    var head = reviews.getRange(1, 1, 1, lastCol).getDisplayValues()[0]
+      .map(function (h) { return String(h).trim().toLowerCase(); });
+    if (head.indexOf("product") === -1) {
+      reviews.getRange(1, lastCol + 1).setValue("product");
+      reviews.getRange(1, 1, 1, lastCol + 1).setFontWeight("bold");
+      notes.push("added the product column to reviews_pending (column " + (lastCol + 1) + ")");
+    } else {
+      notes.push("reviews_pending already has a product column");
+    }
+  }
+
+  var ledger = ekPaidOrdersTab_();
+  notes.push("paid_orders ready (" + Math.max(0, ledger.getLastRow() - 1) + " paid order(s) on file)");
+
+  notes.push("");
+  notes.push("NEXT: approve a book review by setting its status to `live` in");
+  notes.push("book_reviews_pending, and copy that row to reviews_pending with");
+  notes.push("the same product id. The page reads reviews_pending only.");
+  try { Logger.log(notes.join("\n")); } catch (e) {}
+  return notes.join("\n");
 }
 
 /* ----------------------------------------------------------------------------

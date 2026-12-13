@@ -37,7 +37,33 @@ const descriptions = {
   vyanjan: 'Learn 33 consonants in picture-led lessons. Practise hearing similar sounds, recognising letters and writing them. Includes a story and answers.',
   'classic-16': 'One purchase includes the original ten PDFs and all six ages 3–6 titles, including the first photo book. You get 16 individual downloads. The two new Hindi letter books are sold separately.',
 };
-const canPurchase = item => Boolean(item && !item.previewOnly && Number.isSafeInteger(item.amountMinor) && item.amountMinor >= 100);
+/* WHAT THE SHEET SAYS ABOUT A BOOK IT NO LONGER SELLS.
+   The owner takes a book off sale in the pricing sheet by clearing its price,
+   setting `enabled`/`purchasable` to false, or giving it a status that is not
+   "live". The Worker answers /catalog honouring all of those — but it may also
+   simply leave the row out. Every one of those must mean the SAME thing on
+   screen: the book is still readable, and it cannot be bought. The old code
+   only looked at the price, so a withdrawn book kept a live buy button.
+   `isOnSale` decides, `SHEET_ANSWERED` remembers which ids the sheet actually
+   answered about, so one it has answered "no" for is never painted as buyable
+   again — not by a later render, not by the static fallback. */
+const SALE_STATUSES = ['live', 'active', 'published', 'on', 'yes', 'true', '1'];
+const isOnSale = (item) => {
+  if (!item) return false;
+  if (item.enabled === false) return false;
+  if (item.priceEnabled === false || item.purchasable === false) return false;
+  const status = String(item.status == null ? '' : item.status).trim().toLowerCase();
+  if (status && !SALE_STATUSES.includes(status)) return false;
+  if (item.amountMinor === 0) return false;          /* price zeroed in the sheet */
+  if (item.soldOut === true || item.withdrawn === true) return false;
+  return true;
+};
+/* Ids the pricing sheet has answered about at least once. A book that is not in
+   here has never been seen, so the static pricing may still describe it. A book
+   that IS in here and is not on sale must never be painted as buyable again. */
+const SHEET_ANSWERED = new Set();
+const canPurchase = (item) => Boolean(isOnSale(item) && !item.previewOnly
+  && Number.isSafeInteger(item.amountMinor) && item.amountMinor >= 100);
 const isCollection = item => item.bookCount > 1;
 const form = byId('payment-form');
 const submit = form.querySelector('[type="submit"]');
@@ -196,7 +222,19 @@ function renderBookDetails(product, resetForm = false) {
   if (!product) return;
   byId('book-details-age').textContent = product.age;
   byId('book-details-description').textContent = descriptions[product.id] || 'Printable Hindi learning PDF.';
-  renderPrice(byId('book-details-price'), product);
+  /* A withdrawn book keeps its description, its sample and its page — with an
+     honest line where the price was, instead of a buy box for something the
+     owner has taken off sale. */
+  const detailsPrice = byId('book-details-price');
+  if (isOnSale(product)) {
+    renderPrice(detailsPrice, product);
+    detailsDialog.classList.remove('is-off-sale');
+  } else {
+    detailsPrice.textContent = 'Not for sale right now';
+    detailsPrice.classList.add('pending-price');
+    detailsPrice.removeAttribute('data-amount-minor');
+    detailsDialog.classList.add('is-off-sale');
+  }
   const bundle = isCollection(product);
   renderProductPage(product);
   const preview = byId('book-details-preview');
@@ -376,13 +414,24 @@ function productCard(product) {
   card.dataset.book = product.id;
   const description = element('div', null, bundle ? 'bundle-meta' : 'book-meta');
   const price = element('span', null, 'price');
-  renderPrice(price, product);
+  const onSale = isOnSale(product);
   const action = element('a', bundle ? 'View bundle' : 'View book', 'button');
   action.href = bookUrl(product);
   action.setAttribute('aria-label', action.textContent + ' · ' + product.title);
 
+  if (onSale) {
+    renderPrice(price, product);
+  } else {
+    /* Say it plainly: a card that disappears looks like a broken shop, a card
+       that says "not for sale right now" looks like a decision. */
+    price.textContent = 'Not for sale right now';
+    price.classList.add('pending-price');
+    card.classList.add('is-off-sale');
+    card.dataset.offSale = 'true';
+  }
+
   const purchase = element('div', null, 'purchase');
-  if (!canPurchase(product)) price.classList.add('pending-price');
+  if (!canPurchase(product) && onSale) price.classList.add('pending-price');
   purchase.append(price, action);
   const heading = element('h4');
   const title = element('a', product.title, 'book-title-button');
@@ -423,6 +472,12 @@ function productCard(product) {
 }
 
 function renderCatalogue(products, sampleVisible = false) {
+  /* A book the sheet has answered about stays on the shelf even when it cannot
+     be bought: silently dropping it reads as a broken shop. `enabled: false`
+     here is this file's own marker for "render it, but show it as withdrawn". */
+  products = products.map(product => SHEET_ANSWERED.has(product.id) && !isOnSale(product)
+    ? Object.assign({}, product, {enabled: false})
+    : product);
   const visible = id => id === '01' ? sampleVisible : products.some(item => item.id === id);
   for (const node of document.querySelectorAll('[data-listing]')) node.hidden = !visible(node.dataset.listing);
   const letters = products.filter(p => p.collection === 'hindi-letters');
@@ -480,6 +535,7 @@ async function loadCatalogue() {
     const { products, gateways, fx, sampleVisible } = await request('/catalog', { cache: 'no-store' });
     methods = gateways.filter(gateway => Object.hasOwn(names, gateway) && (!razorpayLink || gateway === 'razorpay'));
     loadCurrencies(fx);
+    for (const product of products) SHEET_ANSWERED.add(product.id);
     renderCatalogue(products, sampleVisible === true);
     message.textContent = products.length ? '' : 'There are no books available right now.';
   } catch {

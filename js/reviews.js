@@ -160,7 +160,10 @@
     var cells = first.split(fmt === "tsv" ? "\t" : ",").map(function (h) {
       return h.replace(/^"|"$/g, "").trim().toLowerCase();
     });
-    return cells.indexOf("tutor") !== -1 && cells.indexOf("stars") !== -1 && cells.indexOf("text") !== -1;
+    /* A book row keys on `product` instead of `tutor`; either header
+       makes the tab a reviews tab, so accepts both shapes. */
+    var keyed = cells.indexOf("tutor") !== -1 || cells.indexOf("product") !== -1;
+    return keyed && cells.indexOf("stars") !== -1 && cells.indexOf("text") !== -1;
   }
 
   function tsvVariant(u) {
@@ -178,7 +181,7 @@
      --------------------------------------------------------- */
   function validate(r) {
     var why = [];
-    if (!r.tutor) why.push("no tutor id");
+    if (!r.tutor && !r.product) why.push("no tutor id and no product id");
     if (!r.name) why.push("no student name");
 
     var stars = Number(r.stars);
@@ -290,9 +293,109 @@
      tutor-file data is left alone (see the FILES section in apply). */
   var APPLIED_FILES = {};
 
+  /* ---------------------------------------------------------
+     BOOK REVIEWS. The shop's product pages (books/<id>/) ask the
+     same sheet for a different key: a row's `product` column holds
+     a book id (01, 02 … 306-06, bundle) instead of a tutor id.
+     Same validation, same refusals, same "never invent a row" rule
+     — only the bucket changes. A sheet with no `product` column
+     simply yields an empty map, which is the honest default.
+     --------------------------------------------------------- */
+  var PRODUCTS = {};
+
+  function applyProducts(recs) {
+    var out = {};
+    (recs || []).forEach(function (r) {
+      var id = String(r.product || "").trim().toLowerCase();
+      if (!id) return;                       /* tutor row, not a book row */
+      r.__book = 1;                          /* the tutor pass skips these */
+      var why = validate(r);
+      if (why.length) {
+        if (root.console && console.warn) {
+          console.warn("[EkGuru] book review skipped — " + id + "/" +
+            (r.name || "?") + ": " + why.join("; "));
+        }
+        return;
+      }
+      var src = String(r.source || "").trim().toLowerCase();
+      if (src === "preply" || src === "italki") return;
+      (out[id] = out[id] || []).push({
+        name: String(r.name).trim(),
+        date: r.date || "",
+        stars: Number(r.stars),
+        text: String(r.text).trim()
+      });
+    });
+    Object.keys(out).forEach(function (id) {
+      out[id].sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); });
+    });
+    PRODUCTS = out;
+    paintProducts();
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function paintProducts() {
+    var doc = root.document;
+    if (!doc) return;
+    var hosts = doc.querySelectorAll("[data-eg-product-reviews]");
+    Array.prototype.forEach.call(hosts, function (host) {
+      var id = String(host.getAttribute("data-eg-product-reviews") || "").toLowerCase();
+      var list = PRODUCTS[id] || [];
+      if (!list.length) {
+        /* The sheet answered and this book has no live rows. If the page
+           was painted by an earlier snapshot, put the honest state back
+           rather than leaving stale reviews on screen. */
+        if (host.getAttribute("data-reviews-loaded") === "1") {
+          host.removeAttribute("data-reviews-loaded");
+          if (host.getAttribute("data-eg-empty")) host.innerHTML = host.getAttribute("data-eg-empty");
+        }
+        return;
+      }
+      var sum = list.reduce(function (n, r) { return n + r.stars; }, 0);
+      var avg = Math.round((sum / list.length) * 10) / 10;
+      var counts = [0, 0, 0, 0, 0];
+      list.forEach(function (r) { counts[r.stars - 1]++; });
+      var bars = [5, 4, 3, 2, 1].map(function (n) {
+        var pc = Math.round((counts[n - 1] / list.length) * 100);
+        return '<div class="rv-bar-row"><span class="rv-bar-n">' + n + "★</span>" +
+          '<span class="rv-bar-track"><span class="rv-bar-fill" style="width:' + pc + '%"></span></span>' +
+          '<span class="rv-bar-c">' + counts[n - 1] + "</span></div>";
+      }).join("");
+      var items = list.map(function (r) {
+        var h = "";
+        for (var i = 1; i <= 5; i++) h += i <= r.stars ? "★" : "☆";
+        return '<li class="rv"><p class="rv-meta"><strong>' + esc(r.name) + "</strong>" +
+          (r.date ? ' <span class="rv-date">' + esc(r.date) + "</span>" : "") +
+          '</p><p class="rv-stars" aria-label="' + r.stars + ' out of 5">' + h + "</p>" +
+          '<p class="rv-text">' + esc(r.text) + "</p></li>";
+      }).join("");
+      host.innerHTML =
+        '<div class="rv-sum"><p class="rv-avg"><strong>' + avg.toFixed(1) + "</strong> out of 5</p>" +
+        '<p class="rv-count">' + list.length + (list.length === 1 ? " review" : " reviews") + "</p>" +
+        '<div class="rv-bars">' + bars + "</div></div>" +
+        '<ul class="rv-list">' + items + "</ul>";
+      host.setAttribute("data-reviews-loaded", "1");
+    });
+    try { root.dispatchEvent(new CustomEvent("ekguru:product-reviews")); } catch (e) {}
+  }
+
   function apply(recs) {
     if (recs) LAST_RECS = recs;
     recs = recs || LAST_RECS || [];
+
+    /* Book rows ride in the same feed; split them off first so the
+       tutor path below never sees a row it cannot bucket — without
+       this the tutor pass logged "unknown tutor id" for every book
+       row, which reads like a broken sheet when it is normal. */
+    try { applyProducts(recs); } catch (e) {}
+    if (recs.some(function (r) { return r && r.product; })) {
+      recs = recs.filter(function (r) { return !r || !r.product; });
+    }
 
     var T = root.EKGURU_TUTORS || [];
     var byTutor = {}, unknown = [], skipped = [];
@@ -684,7 +787,11 @@
       return (url || feedUrl("reviews")) ? fetchSheet() : Promise.resolve();
     },
     validate: validate,
-    MIN_TEXT: MIN_TEXT
+    MIN_TEXT: MIN_TEXT,
+    /* Test/admin hook: run the sheet rows through the same pipeline the
+       feed uses. Exposed so the product-review test can prove a bad row
+       is refused without standing up a CSV server. */
+    applyRows: function (recs) { apply(recs); }
   };
 
   if (!url && !fallbackUrl && !feedUrl("reviews")) return;

@@ -121,7 +121,14 @@ test('book detail submits the selected title and contact details with the USD pr
     const currency = document.getElementById('display-currency');
     currency.value = 'INR';
     currency.dispatchEvent(new document.defaultView.Event('change'));
-    document.querySelector('#books .book-title-button').click();
+    /* Every book has its own page, so the card links to it. The dialog is
+       still the fallback for an id with no page; that path is covered by
+       the picker test below. */
+    const cardLink = document.querySelector('#books .book-title-button');
+    assert.equal(cardLink.getAttribute('href'), './02/');
+    document.getElementById('open-payment-request').click();
+    document.getElementById('payment-link-product').value = '02';
+    document.getElementById('payment-link-product').dispatchEvent(new document.defaultView.Event('change'));
     assert.ok(document.getElementById('book-details').open);
     assert.equal(document.getElementById('book-details-title').textContent, 'My First Hindi Words');
     assert.match(document.getElementById('book-details-price').textContent, /270.*INR/);
@@ -191,7 +198,14 @@ test('both age collections stay requestable if live prices and rates are unavail
   try {
     assert.equal(document.querySelectorAll('#books .book-card').length, 9);
     assert.equal(document.querySelectorAll('#books-ages-3-6 .book-card').length, 6);
-    document.querySelector('#books .book-art').click();
+    const art = document.querySelector('#books .book-art');
+    assert.equal(art.getAttribute('href'), './02/');
+    /* The request path is what matters when the catalogue is down, so drive
+       it the way a buyer reaches it now: the picker in the dialog. */
+    document.getElementById('open-payment-request').click();
+    const pick = document.getElementById('payment-link-product');
+    pick.value = '02';
+    pick.dispatchEvent(new document.defaultView.Event('change'));
     assert.equal(document.getElementById('book-details-price').textContent, 'Price confirmed by email');
     assert.ok(!document.getElementById('payment-link-request').querySelector('[type="submit"]').disabled);
     assert.ok(document.getElementById('pay-book-now').hidden);
@@ -223,7 +237,11 @@ test('the ages 3–6 PDFs are separate from the ages 0–3 bundle and can open d
     assert.equal(document.querySelector('#request-book option[value="Hindi practice 6"]').textContent, 'Hindi practice 6');
     document.getElementById('close-book-details').click();
     await turn();
-    document.querySelector('#bundle .book-title-button').click();
+    const bundleLink = document.querySelector('#bundle .book-title-button');
+    assert.equal(bundleLink.getAttribute('href'), './bundle/');
+    document.getElementById('open-payment-request').click();
+    document.getElementById('payment-link-product').value = 'bundle';
+    document.getElementById('payment-link-product').dispatchEvent(new document.defaultView.Event('change'));
     assert.equal(document.querySelectorAll('#book-details-included li').length, 10);
     assert.doesNotMatch(document.getElementById('book-details-included').textContent, /Hindi practice/);
   } finally {
@@ -237,7 +255,12 @@ test('checkout persists currency, requires a compatible gateway, and uses the Ra
     const currency = document.getElementById('display-currency');
     const change = node => node.dispatchEvent(new document.defaultView.Event('change'));
     assert.equal(currency.value, 'INR');
-    document.querySelector('#books-ages-3-6 .book-art').click();
+    const art36 = document.querySelector('#books-ages-3-6 .book-art');
+    assert.match(art36.getAttribute('href'), /^\.\/306-0\d\/$/);
+    document.getElementById('open-payment-request').click();
+    const p6 = document.getElementById('payment-link-product');
+    p6.value = '306-01';
+    p6.dispatchEvent(new document.defaultView.Event('change'));
     assert.equal(currency.parentElement.parentElement.id, 'book-details-currency');
     document.getElementById('pay-book-now').click();
     await turn();
@@ -282,7 +305,10 @@ test('an old catalogue stays in USD and checkout keeps a previously selected una
     assert.equal(old.document.getElementById('display-currency').value, 'USD');
     const {document} = returning;
     assert.equal(document.getElementById('display-currency').value, 'INR');
-    document.querySelector('#books .book-title-button').click();
+    document.getElementById('open-payment-request').click();
+    const picker3 = document.getElementById('payment-link-product');
+    picker3.value = '02';
+    picker3.dispatchEvent(new document.defaultView.Event('change'));
     assert.match(document.getElementById('book-details-price').textContent, /3\.00 USD/);
     document.getElementById('pay-book-now').click();
     assert.ok(document.querySelector('#payment-form button[type="submit"]').disabled);
@@ -343,6 +369,49 @@ test('Razorpay checks the saved order and unlocks only the verified book, even a
     const links = [...document.querySelectorAll('#downloads a')];
     assert.deepEqual(links.map(link => link.href), [bookDownload.url]);
     assert.match(links[0].textContent, /Download PDF/);
+  } finally {
+    result.close();
+  }
+});
+
+test('a queued order says so honestly instead of claiming the links vanished', async () => {
+  /* D1 full / D1 down: the payment is real, the Worker could not finish its
+     own bookkeeping, and a human is now in the loop. The buyer must not be
+     told their order disappeared — it did not. */
+  const result = await page({gateways: ['razorpay'], query: '?book=02',
+    getOrderStatus: () => ({productTitle: bookDownload.title, paid: true, emailStatus: 'queued', downloads: []})});
+  try {
+    const {document, checkouts} = result;
+    submitCheckout(document);
+    await waitFor(() => checkouts.length === 1);
+    checkouts[0].handler();
+    await waitFor(() => !document.getElementById('receipt').hidden
+      && /being prepared|preparing/.test(document.getElementById('receipt-message').textContent));
+    const message = document.getElementById('receipt-message').textContent;
+    assert.match(message, /Payment received/);
+    assert.match(message, /within a few minutes/);
+    assert.match(message, /order reference/);
+    assert.doesNotMatch(message, /unavailable/);
+    assert.ok(document.getElementById('receipt-downloads').hidden);
+  } finally {
+    result.close();
+  }
+});
+
+test('a queued order that did get its links says both true things at once', async () => {
+  const result = await page({gateways: ['razorpay'], query: '?book=02',
+    getOrderStatus: () => ({productTitle: bookDownload.title, paid: true, emailStatus: 'queued', downloads: [bookDownload]})});
+  try {
+    const {document, checkouts} = result;
+    submitCheckout(document);
+    await waitFor(() => checkouts.length === 1);
+    checkouts[0].handler();
+    await waitFor(() => !document.getElementById('receipt-downloads').hidden);
+    const message = document.getElementById('receipt-message').textContent;
+    assert.match(message, /Payment confirmed/);
+    assert.match(message, /Download below/);
+    assert.match(message, /preparing an email copy/);
+    assert.deepEqual([...document.querySelectorAll('#downloads a')].map(a => a.href), [bookDownload.url]);
   } finally {
     result.close();
   }
