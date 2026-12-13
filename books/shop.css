@@ -239,3 +239,7 @@ html[data-theme=dark] :is(.product-rating,.review-rating){color:#ffca70}
 #product-review-form input:not([type=radio]):not([type=checkbox]){background:var(--white);color:var(--ink)}
 @media(max-width:900px){#book-details-product:not([hidden]){grid-template-columns:1fr 1fr}.product-buybox{position:static;grid-column:1/-1}#product-related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){#book-details-product:not([hidden]){grid-template-columns:1fr}.product-gallery>img{max-height:350px}.product-buybox{grid-column:auto}.product-breadcrumb{padding-right:110px}.store-search input{max-width:100%}#book-details.store-product-page[open]{width:calc(100% - 28px)}}
+
+#book-details.store-product-page #payment-link-request{max-width:680px;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--white)}
+#book-details.store-product-page #book-details-product.product-is-bundle:not([hidden]){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+@media(max-width:900px){#book-details.store-product-page #book-details-product.product-is-bundle:not([hidden]){grid-template-columns:1fr}.product-is-bundle .product-buybox{grid-column:auto}}
