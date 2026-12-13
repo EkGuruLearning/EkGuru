@@ -386,18 +386,10 @@ def main():
     # and the shell then replaces it with the site header. Running it earlier (as
     # it did) left two pages the shell had to rewrite, so `build-shell --check`
     # and `build-hindi-resources --check` could never both pass on the same tree.
-    # Order: generator first, shell second, exactly like the book pages below.
+    # Order: generator first, shell second.
     run("Hindi teacher guide and original worksheet print view (before the shell)",
         ["python3", "tools/build-hindi-resources.py"])
-    run("book spreads (sample pages for the product pages)",
-        ["python3", "tools/build-book-spreads.py"])
-    # The product pages are generated, so they must be written BEFORE the
-    # shell is applied and BEFORE the sitemap decides what is indexable —
-    # otherwise the shell finds 17 pages with no header and the sitemap is
-    # built from a set that does not include them yet.
-    run("book pages (one Amazon-shaped page per book)",
-        ["python3", "tools/build-book-pages.py"])
-    run("site shell, second pass (the generated book pages and worksheet pages)",
+    run("site shell, second pass (the generated worksheet pages)",
         ["node", "tools/build-shell.js"])
     run("sitemap publication gate", ["python3", "tools/build-sitemaps.py"])
     run("search index (published pages only)", ["python3", "tools/build-search-index.py"])

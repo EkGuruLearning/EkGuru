@@ -19,11 +19,12 @@
   syncFields();
   document.addEventListener('ekguru:book-catalogue', event => {
     const previous = book.value;
+    book.replaceChildren(book.options[0]);
     for (const product of event.detail) {
-      if (product.id === 'bundle') continue;
       if (![...book.options].some(option => option.value === product.title)) book.add(new Option(product.title, product.title));
     }
-    book.value = previous;
+    if ([...book.options].some(opt => opt.value === previous)) book.value = previous;
+    else book.selectedIndex = 0;
   });
 
   form.addEventListener('submit', async event => {

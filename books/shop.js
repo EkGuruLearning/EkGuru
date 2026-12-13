@@ -30,64 +30,45 @@ const descriptions = {
   '306-04': 'Build and read Hindi words as you practise vowel marks (matras).',
   '306-05': 'Read barakhadi and practise the sounds made by consonants and vowel signs.',
   '306-06': 'Recognize half letters and joined consonants in everyday Hindi words.',
-  bundle: 'Get the complete collection of 10 printable Hindi PDFs, including the free photo book.',
+  bundle: 'The original ten printable PDFs, from a first photo book to early reading.',
+  barakhadi: 'Practise Hindi consonant and vowel-sign combinations to build reading confidence.',
+  ginti: 'Explore Hindi numbers and counting practice.',
+  swar: 'Meet 11 Hindi vowels with picture words, sound comparisons and guided writing. Includes a read-aloud story, answer key and links to online pronunciation.',
+  vyanjan: 'Learn 33 consonants in picture-led lessons. Practise hearing similar sounds, recognising letters and writing them. Includes a story and answers.',
+  'classic-16': 'One purchase includes the original ten PDFs and all six ages 3–6 titles, including the first photo book. You get 16 individual downloads. The two new Hindi letter books are sold separately.',
 };
-// Keep requestable details available if the live pricing sheet is temporarily unreachable.
-const printables = [
-  ['bundle', 'Complete Hindi PDF Bundle', '10 PDF books', 10],
-  ['02', 'My First Hindi Words', '12–24 months', 1],
-  ['03', 'My First Hindi Conversations', '18–36 months', 1],
-  ['04', 'My First Hindi Actions and Opposites', '24–36 months', 1],
-  ['05', 'My First Hindi Stories and Rhymes', '12–36 months', 1],
-  ['06', 'Hindi Sound Play: Swar', 'Vowel sounds', 1],
-  ['07', 'Pre-Writing and Swar Companion', 'Pre-writing', 1],
-  ['08', 'Hindi Vyanjan and First Decoding', 'First reading skills', 1],
-  ['09', 'Hindi Matras and Barakhadi', 'Vowel signs and combinations', 1],
-  ['10', 'Hindi Advanced Reading', 'Early reading practice', 1],
-  ['306-01', 'Meri Pehli Hindi Swar Kitaab', '3–6 years', 1, 'ages-3-6'],
-  ['306-02', 'Hindi Swar Practice', '3–6 years', 1, 'ages-3-6'],
-  ['306-03', 'Meri Pehli Hindi Vyanjan Kitaab', '3–6 years', 1, 'ages-3-6'],
-  ['306-04', 'Meri Pehli Hindi Shabd Aur Matra Kitaab', '3–6 years', 1, 'ages-3-6'],
-  ['306-05', 'Meri Pehli Hindi Barakhadi Kitaab', '3–6 years', 1, 'ages-3-6'],
-  ['306-06', 'Meri Pehli Hindi Aadhe Akshar Kitaab', '3–6 years', 1, 'ages-3-6'],
-].map(([id, title, age, bookCount, collection]) => ({id, title, age, bookCount, collection}));
-/* What the sheet says about a book it no longer sells.
-   The owner disables a book by setting its price to 0 or blank, or its
-   status to anything that is not "live". The Worker answers /catalog with
-   either `enabled: false` on the row or leaves the book out entirely.
-   Both must mean the SAME thing on screen: this book is readable, and it
-   cannot be bought. The old code treated "missing from the feed" as "the
-   feed is broken" and painted the whole static fallback back in — which is
-   why a book switched off in the sheet kept a live buy button. */
-const OFF_SALE = new Set();
-
-function isOnSale(product) {
-  if (!product) return false;
-  if (product.enabled === false) return false;
-  if (product.priceEnabled === false || product.purchasable === false) return false;
-  const status = String(product.status || '').trim().toLowerCase();
-  if (status && !['live', 'active', 'published', 'on', 'yes', 'true', '1'].includes(status)) return false;
-  if (product.amountMinor === 0) return false;      /* price zeroed in the sheet */
+/* WHAT THE SHEET SAYS ABOUT A BOOK IT NO LONGER SELLS.
+   The owner takes a book off sale in the pricing sheet by clearing its price,
+   setting `enabled`/`purchasable` to false, or giving it a status that is not
+   "live". The Worker answers /catalog honouring all of those — but it may also
+   simply leave the row out. Every one of those must mean the SAME thing on
+   screen: the book is still readable, and it cannot be bought. The old code
+   only looked at the price, so a withdrawn book kept a live buy button.
+   `isOnSale` decides, `SHEET_ANSWERED` remembers which ids the sheet actually
+   answered about, so one it has answered "no" for is never painted as buyable
+   again — not by a later render, not by the static fallback. */
+const SALE_STATUSES = ['live', 'active', 'published', 'on', 'yes', 'true', '1'];
+const isOnSale = (item) => {
+  if (!item) return false;
+  if (item.enabled === false) return false;
+  if (item.priceEnabled === false || item.purchasable === false) return false;
+  const status = String(item.status == null ? '' : item.status).trim().toLowerCase();
+  if (status && !SALE_STATUSES.includes(status)) return false;
+  if (item.amountMinor === 0) return false;          /* price zeroed in the sheet */
+  if (item.soldOut === true || item.withdrawn === true) return false;
   return true;
-}
-
-/* Ids that have a generated page under /books/<id>/. Kept in sync with
-   tools/build-book-pages.py; a row added to the sheet with a new id simply
-   opens the dialog until its page exists. */
-const PRODUCT_PAGES = new Set([
-  'bundle', '01', '02', '03', '04', '05', '06', '07', '08', '09', '10',
-  '306-01', '306-02', '306-03', '306-04', '306-05', '306-06',
-]);
-
-/* The checkout form lives on the shop hub only. A product page
-   (/books/<id>/) has a buy button and no form, so every use of `form`
-   below is guarded. Reading `.querySelector` off null used to throw on
-   line 63 and stop the whole file — the gallery, the price fetch and
-   the buy button all died with it. */
+};
+/* Ids the pricing sheet has answered about at least once. A book that is not in
+   here has never been seen, so the static pricing may still describe it. A book
+   that IS in here and is not on sale must never be painted as buyable again. */
+const SHEET_ANSWERED = new Set();
+const canPurchase = (item) => Boolean(isOnSale(item) && !item.previewOnly
+  && Number.isSafeInteger(item.amountMinor) && item.amountMinor >= 100);
+const isCollection = item => item.bookCount > 1;
 const form = byId('payment-form');
-const submit = form ? form.querySelector('[type="submit"]') : null;
-const gatewayField = form ? form.elements.namedItem('gateway') : null;
-const phoneField = form ? form.elements.namedItem('phone') : null;
+const submit = form.querySelector('[type="submit"]');
+const gatewayField = form.elements.namedItem('gateway');
+const phoneField = form.elements.namedItem('phone');
 let selected;
 let detailProduct;
 let catalogue = [];
@@ -110,15 +91,6 @@ let openBookOnLoad = !activeOrder && Boolean(linkedBook);
 let openRequestOnLoad = !activeOrder && pageParams.get('request') === 'payment';
 let scrollToOlderBooks = !activeOrder && location.hash === '#ages-3-6' && !openBookOnLoad && !openRequestOnLoad;
 
-/* A listener that does not need its node to exist. Product pages carry
-   only the buy button and the gallery, so most of the hub's controls
-   are absent there — that must not stop the file from running. */
-function optionalListener(id, type, handler) {
-  const node = byId(id);
-  if (node) node.addEventListener(type, handler);
-  return node;
-}
-
 function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text) node.textContent = text;
@@ -126,13 +98,7 @@ function element(tag, text, className) {
   return node;
 }
 
-/* The currency picker is hub furniture. Product pages still price in the
-   visitor's saved currency, so every read of the select goes through here. */
-function currentCurrency() {
-  return displayCurrency ? displayCurrency.value : (preferredCurrency || 'USD');
-}
-
-function quote(cents, currency = currentCurrency()) {
+function quote(cents, currency = displayCurrency.value) {
   const rate = rates.get(currency);
   if (rate === undefined || !Number.isSafeInteger(cents)) return;
   const format = new Intl.NumberFormat(undefined, { style: 'currency', currency });
@@ -151,7 +117,7 @@ function renderPrice(node, {amountMinor, baseMinor}) {
   if (!Number.isSafeInteger(amountMinor)) {
     delete node.dataset.amountMinor;
     delete node.dataset.baseMinor;
-    node.textContent = 'Price confirmed by email';
+    node.textContent = 'Price coming soon';
     return;
   }
   node.dataset.amountMinor = amountMinor;
@@ -175,26 +141,20 @@ function loadCurrencies(fx) {
   }
   const labels = new Intl.DisplayNames(undefined, {type: 'currency'});
   const codes = ['USD', ...[...rates.keys()].filter(code => code !== 'USD').sort()];
-  /* A product page has no currency select: the price still renders in the
-     visitor's saved currency, but there is no picker to fill in. Guarded
-     rather than assumed, for the same reason as loadCatalogue above. */
-  if (displayCurrency) {
-    displayCurrency.replaceChildren(...codes.map(code => new Option(code + ' · ' + labels.of(code), code)));
-    if (preferredCurrency && !rates.has(preferredCurrency)) {
-      displayCurrency.add(new Option(preferredCurrency + ' · temporarily unavailable', preferredCurrency));
-    }
-    displayCurrency.value = preferredCurrency || (rates.has(fx?.defaultCurrency) ? fx.defaultCurrency : 'USD');
+  displayCurrency.replaceChildren(...codes.map(code => new Option(code + ' · ' + labels.of(code), code)));
+  if (preferredCurrency && !rates.has(preferredCurrency)) {
+    displayCurrency.add(new Option(preferredCurrency + ' · temporarily unavailable', preferredCurrency));
   }
+  displayCurrency.value = preferredCurrency || (rates.has(fx?.defaultCurrency) ? fx.defaultCurrency : 'USD');
   renderCurrencyStatus();
 }
 
 function renderCurrencyStatus() {
-  const currency = currentCurrency();
+  const currency = displayCurrency.value;
   const note = byId('currency-status');
-  if (!note) return;                     /* product pages have no status line */
   if (!rates.has(currency)) {
     note.textContent = currency + ' is temporarily unavailable. Prices are shown in USD. Choose an available currency to check out.';
-  } else if (dialog && dialog.open && gatewayField && !supportsCurrency(gatewayField.value, currency)) {
+  } else if (dialog.open && !supportsCurrency(gatewayField.value, currency)) {
     note.textContent = 'Cashfree accepts USD. Choose USD or select Razorpay if available.';
   } else if (!methods.some(method => supportsCurrency(method, currency))) {
     note.textContent = 'Your payment link will confirm the amount and currency.';
@@ -203,15 +163,15 @@ function renderCurrencyStatus() {
   }
 }
 
-if (displayCurrency) displayCurrency.addEventListener('change', () => {
+displayCurrency.addEventListener('change', () => {
   preferredCurrency = displayCurrency.value;
   try { localStorage.setItem(currencyPreferenceKey, preferredCurrency); } catch {
     // Currency selection still works for the current page when storage is blocked.
   }
-  for (const node of document.querySelectorAll('#catalogue .price[data-amount-minor], #book-details-price[data-amount-minor]')) {
+  for (const node of document.querySelectorAll('#catalogue .price[data-amount-minor], #product-related .price[data-amount-minor], #book-details-price[data-amount-minor]')) {
     renderPrice(node, { amountMinor: Number(node.dataset.amountMinor), baseMinor: Number(node.dataset.baseMinor) });
   }
-  if (dialog && dialog.open) renderCheckout();
+  if (dialog.open) renderCheckout();
   else renderCurrencyStatus();
 });
 
@@ -223,17 +183,11 @@ async function request(path, options) {
 }
 
 function openCheckout(product) {
-  /* The buy button on a product page calls this. Without a dialog there is
-     nothing to show, so send the buyer to the hub with the book preselected
-     rather than doing nothing at all. */
-  if (!dialog) {
-    location.href = './?book=' + encodeURIComponent(product && product.id ? product.id : '');
-    return;
-  }
+  if (!canPurchase(product)) return;
   selected = product;
   byId('checkout-status').textContent = '';
   gatewayField.replaceChildren(...methods.map(method => new Option(names[method], method)));
-  const compatible = methods.find(method => supportsCurrency(method, currentCurrency()));
+  const compatible = methods.find(method => supportsCurrency(method, displayCurrency.value));
   if (compatible) gatewayField.value = compatible;
   byId('checkout-currency').append(byId('currency-options'));
   dialog.showModal();
@@ -241,10 +195,10 @@ function openCheckout(product) {
 }
 
 function renderCheckout() {
-  const currency = currentCurrency();
+  const currency = displayCurrency.value;
   const checkoutQuote = supportsCurrency(gatewayField.value, currency) && quote(selected.amountMinor);
   byId('checkout-summary').textContent = selected.title + (checkoutQuote ? ' · ' + checkoutQuote.text : '');
-  if (submit) submit.disabled = submitting || !checkoutQuote;
+  submit.disabled = submitting || !checkoutQuote;
   gatewayField.disabled = submitting;
   displayCurrency.disabled = submitting;
   showPhone();
@@ -255,28 +209,43 @@ function renderBookDetails(product, resetForm = false) {
   detailProduct = product;
   byId('book-details-title').textContent = product?.title || 'Request a payment link';
   byId('book-details-product').hidden = !product;
-  payBookButton.hidden = !product || !methods.length;
-  byId('book-payment-availability').hidden = !product || !razorpayLink || Boolean(methods.length);
+  byId('product-breadcrumb').hidden = !product;
+  byId('product-reviews').hidden = !product;
+  byId('product-related').hidden = !product;
+  payBookButton.hidden = !canPurchase(product) || !methods.length;
+  byId('book-payment-availability').hidden = !canPurchase(product) || !razorpayLink || Boolean(methods.length);
   payBookButton.textContent = razorpayLink ? 'Pay with Razorpay' : 'Pay now';
   document.dispatchEvent(new CustomEvent('ekguru:payment-link-selection', {
-    detail: { product, resetForm },
+    detail: { product: canPurchase(product) ? product : undefined, resetForm },
   }));
+  byId('book-details-currency').hidden = Boolean(product && !canPurchase(product));
   if (!product) return;
   byId('book-details-age').textContent = product.age;
   byId('book-details-description').textContent = descriptions[product.id] || 'Printable Hindi learning PDF.';
-  renderPrice(byId('book-details-price'), product);
-  const bundle = product.id === 'bundle';
+  /* A withdrawn book keeps its description, its sample and its page — with an
+     honest line where the price was, instead of a buy box for something the
+     owner has taken off sale. */
+  const detailsPrice = byId('book-details-price');
+  if (isOnSale(product)) {
+    renderPrice(detailsPrice, product);
+    detailsDialog.classList.remove('is-off-sale');
+  } else {
+    detailsPrice.textContent = 'Not for sale right now';
+    detailsPrice.classList.add('pending-price');
+    detailsPrice.removeAttribute('data-amount-minor');
+    detailsDialog.classList.add('is-off-sale');
+  }
+  const bundle = isCollection(product);
+  renderProductPage(product);
   const preview = byId('book-details-preview');
   preview.hidden = bundle;
+  preview.textContent = product.collection === 'hindi-letters' ? 'Open two sample pages' : 'View watermarked contents';
   if (!bundle) preview.href = './previews/' + product.id + '.jpg';
   else preview.removeAttribute('href');
   const included = byId('book-details-included');
-  const listedBooks = catalogue.filter(item => /^0[2-9]$|^10$/.test(item.id));
-  included.hidden = !bundle || listedBooks.length + 1 !== product.bookCount;
-  included.replaceChildren(...(!included.hidden
-    ? [element('li', 'My First Hindi Photo Book (also free)'), ...listedBooks
-        .map(item => element('li', item.title))]
-    : []));
+  const contents = bundle && Array.isArray(product.contents) ? product.contents : [];
+  included.hidden = !contents.length;
+  included.replaceChildren(...contents.map(title => element('li', title)));
 }
 
 function openBookDetails(product) {
@@ -285,69 +254,205 @@ function openBookDetails(product) {
   byId('book-details-currency').append(byId('currency-options'));
   if (chooseProduct) productPicker.value = '';
   renderBookDetails(product, true);
-  detailsDialog.showModal();
-  if (chooseProduct) productPicker.focus();
+  if (chooseProduct) {
+    detailsDialog.showModal();
+    productPicker.focus();
+  } else {
+    detailsDialog.classList.add('store-product-page');
+    document.querySelector('main.shop-wrap').hidden = true;
+    detailsDialog.show();
+    document.title = product.title + ' | EkGuru Books';
+    window.scrollTo(0, 0);
+    byId('book-details-title').focus({preventScroll:true});
+  }
 }
 
+function bookUrl(product) { return '/books/?book=' + encodeURIComponent(product.id); }
+
+let gallerySequence=0, galleryImages=[], galleryIndex=0, galleryProduct=null;
+function showGalleryImage(index) {
+  if(!galleryImages.length)return;
+  galleryIndex=(index+galleryImages.length)%galleryImages.length;
+  const item=galleryImages[galleryIndex];
+  for(const id of ['product-main-image','gallery-large-image']){const img=byId(id);img.src=item.src;img.alt=galleryProduct.title+' — '+item.label;}
+  const position=(galleryIndex+1)+' / '+galleryImages.length;
+  byId('gallery-position').textContent=position;byId('gallery-large-position').textContent=position;
+  byId('gallery-caption').textContent=item.label;
+  [...byId('product-thumbnails').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===galleryIndex)));
+}
+function buildGallery(product,extra=[]) {
+  const defaults=isCollection(product)
+    ? catalogue.filter(p=>Array.isArray(product.contents)&&product.contents.includes(p.title)&&!isCollection(p)).map(p=>({src:'./covers/'+encodeURIComponent(p.id)+'.jpg',label:p.title}))
+    : [{src:'./covers/'+encodeURIComponent(product.id)+'.jpg',label:'Front cover'},{src:'./previews/'+encodeURIComponent(product.id)+'.jpg',label:'Sample pages'}];
+  galleryImages=[...defaults,...extra].filter((v,i,all)=>all.findIndex(x=>x.src===v.src)===i).slice(0,40);
+  galleryProduct=product;
+  byId('product-gallery').hidden=!galleryImages.length;
+  byId('book-details-product').classList.toggle('product-is-bundle',!galleryImages.length);
+  const nodes=galleryImages.map((item,i)=>{const b=element('button',null,'gallery-thumb');b.type='button';b.setAttribute('aria-label',item.label);const img=element('img');img.src=item.src;img.alt='';img.loading='lazy';b.append(img);b.addEventListener('click',()=>showGalleryImage(i));return b;});
+  byId('product-thumbnails').replaceChildren(...nodes);
+  if(galleryImages.length)showGalleryImage(0);
+}
+async function loadGalleryExtras(product) {
+  const seq=++gallerySequence;
+  buildGallery(product);
+  try {
+    const response=await fetch('./product-media.json',{cache:'no-store'});if(!response.ok)return;
+    const manifest=await response.json();const entries=manifest[product.id];
+    if(seq!==gallerySequence||detailProduct?.id!==product.id||!Array.isArray(entries))return;
+    const extra=entries.filter(x=>x&&typeof x.src==='string'&&/^media\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+\.(jpg|jpeg|png|webp|avif)$/i.test(x.src)&&typeof x.label==='string'&&x.label.length<=100).map(x=>({src:'./'+x.src,label:x.label}));
+    if(extra.length)buildGallery(product,extra);
+  }catch{}
+}
+for(const id of ['gallery-prev','gallery-large-prev'])byId(id).addEventListener('click',()=>showGalleryImage(galleryIndex-1));
+for(const id of ['gallery-next','gallery-large-next'])byId(id).addEventListener('click',()=>showGalleryImage(galleryIndex+1));
+byId('product-zoom').addEventListener('click',()=>{if(galleryImages.length){showGalleryImage(galleryIndex);byId('gallery-lightbox').showModal();}});
+byId('gallery-close').addEventListener('click',()=>byId('gallery-lightbox').close());
+byId('gallery-lightbox').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();showGalleryImage(galleryIndex+(e.key==='ArrowLeft'?-1:1));}});
+function renderProductPage(product) {
+  byId('product-crumb-title').textContent = product.title;
+  void loadGalleryExtras(product);
+  const highlights=[isCollection(product)?product.bookCount+' individual PDF downloads':'Printable digital learning book','Preview available sample pages before purchase','Designed for '+product.age];
+  byId('product-highlights').replaceChildren(...highlights.map(t=>element('li',t)));
+  byId('product-availability-text').textContent=canPurchase(product)?(methods.length?'Available to purchase online':'Request a payment link'):'Preview only — not currently for sale';
+  byId('product-buy-actions').append(payBookButton);
+  const related = catalogue.filter(item => item.id !== product.id).sort((a,b) => Number(b.collection === product.collection)-Number(a.collection === product.collection)).slice(0,4);
+  byId('product-related-grid').replaceChildren(...related.map(productCard));
+  byId('product-related').hidden = !related.length;
+  resetReviewVerification();
+  void loadProductReviews(product);
+}
+let reviewRequest = 0, publishedReviews = [];
+async function loadProductReviews(product) {
+  const seq = ++reviewRequest;
+  const summary = byId('product-review-summary'), list = byId('product-review-list'), top = byId('product-rating-top');
+  publishedReviews=[];byId('review-filter').hidden=true;list.replaceChildren(); summary.textContent = 'Loading reviews…'; top.textContent = 'Customer reviews';
+  try {
+    const response = await fetch('./approved-reviews.json', {cache:'no-store'});
+    if (!response.ok) throw Error('reviews unavailable');
+    const rows = await response.json();
+    if (seq !== reviewRequest || detailProduct?.id !== product.id) return;
+    const reviews = Array.isArray(rows) ? rows.filter(r => r && r.verifiedPurchase === true && r.productId === product.id && Number.isInteger(r.stars) && r.stars >= 1 && r.stars <= 5 && typeof r.name === 'string' && typeof r.text === 'string') : [];
+    if (!reviews.length) { summary.textContent = 'No published reviews yet. Verified buyers can share their experience.'; top.textContent = 'No reviews yet'; return; }
+    const average = reviews.reduce((sum,r)=>sum+r.stars,0)/reviews.length;
+    const rating = average.toFixed(1)+' out of 5 · '+reviews.length+' review'+(reviews.length===1?'':'s');
+    top.textContent = rating; summary.textContent = rating;
+    for (let n=5;n>=1;n--) {
+      const row=element('div',null,'rating-breakdown'), meter=element('progress');
+      meter.max=reviews.length; meter.value=reviews.filter(r=>r.stars===n).length;
+      meter.setAttribute('aria-label',n+' star reviews'); row.append(element('span',n+' ★'),meter,element('span',String(meter.value))); summary.append(row);
+    }
+    publishedReviews=reviews;byId('review-filter').hidden=false;renderPublishedReviews();
+  } catch { if(seq===reviewRequest) {summary.textContent='Reviews are temporarily unavailable.';top.textContent='Reviews unavailable';} }
+}
+function renderPublishedReviews(){
+  const list=byId('product-review-list'),rating=byId('review-rating-filter').value,sort=byId('review-sort').value;
+  const rows=publishedReviews.filter(r=>rating==='all'||r.stars===Number(rating)).sort((a,b)=>sort==='high'?b.stars-a.stars:sort==='low'?a.stars-b.stars:String(b.date||'').localeCompare(String(a.date||'')));
+  list.replaceChildren(...rows.map(r=>{
+    const article=element('article',null,'customer-review'),stars=element('p','★'.repeat(r.stars)+'☆'.repeat(5-r.stars),'review-rating');
+    stars.setAttribute('aria-label',r.stars+' out of 5 stars');
+    article.append(element('strong',r.name),element('p','Verified purchase','verified-review-label'),stars,element('h4',r.title||'Customer review'),element('p',r.text));
+    if(typeof r.date==='string')article.append(element('small',r.date));return article;
+  }));
+  if(!rows.length)list.textContent='No reviews match this filter.';
+}
+byId('review-sort').addEventListener('change',renderPublishedReviews);
+byId('review-rating-filter').addEventListener('change',renderPublishedReviews);
+let reviewProof=null;
+function resetReviewVerification(){
+  reviewProof=null;byId('product-review-form').reset();byId('product-review-form').hidden=true;
+  byId('review-verify-form').reset();byId('review-verify-form').hidden=false;
+  byId('review-verify-status').textContent='';byId('product-review-status').textContent='';
+  try {const keys=Object.keys(sessionStorage).filter(k=>k.startsWith('ekguru-pdf-')&&orderUuid.test(k.slice('ekguru-pdf-'.length)));if(keys.length===1)byId('review-verify-form').elements.namedItem('order').value=keys[0].slice('ekguru-pdf-'.length);}catch{}
+}
+function reviewError(error){
+  if(error.message==='purchase_required')return 'Purchase not verified for this book. Check your confirmed order and private download link.';
+  if(error.message==='review_already_submitted')return 'You have already submitted a review for this product.';
+  if(error.message==='too_many_requests')return 'Too many attempts. Try again later.';
+  if(error.message==='invalid_review')return 'Check your rating, title, review and publication consent.';
+  return 'Purchase verification or review service is temporarily unavailable. No review was accepted by this form.';
+}
+async function reviewRequestApi(path,auth,fields={}){
+  const headers={'Content-Type':'application/json'};
+  if(auth.token)headers.Authorization='Bearer '+auth.token;
+  return request(path,{method:'POST',headers,body:JSON.stringify({orderId:auth.orderId,productId:auth.productId,email:auth.email,proof:auth.proof,...fields})});
+}
+byId('review-verify-form').addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.currentTarget,p=detailProduct,status=byId('review-verify-status'),button=f.querySelector('[type=submit]');
+  if(!p||button.disabled)return;
+  const data=new FormData(f),orderId=String(data.get('order')).trim().toLowerCase(),email=String(data.get('email')).trim(),proof=String(data.get('proof')).trim();
+  const auth={orderId,productId:p.id,token:readOrderToken(orderId),email,proof};
+  if(!orderUuid.test(orderId)||(!auth.token&&(!email||!proof))){status.textContent='Enter a valid order reference and, if needed, the purchase email and private download link.';return;}
+  button.disabled=true;status.textContent='Verifying confirmed payment…';
+  try{const result=await reviewRequestApi('/book-reviews/verify',auth);if(result.eligible!==true||detailProduct?.id!==p.id)throw Error('purchase_required');reviewProof=auth;f.hidden=true;byId('product-review-form').hidden=false;status.textContent='Purchase verified. You may now write your review.';}
+  catch(err){reviewProof=null;byId('product-review-form').hidden=true;status.textContent=reviewError(err);}
+  finally{button.disabled=false;}
+});
+byId('product-review-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,auth=reviewProof,status=byId('product-review-status'),button=form.querySelector('[type=submit]');
+  if(!auth||auth.productId!==detailProduct?.id||button.disabled||!form.reportValidity())return;
+  const data=new FormData(form);if(data.get('website'))return;
+  button.disabled=true;status.textContent='Submitting verified review…';
+  try{
+    const result=await reviewRequestApi('/book-reviews',auth,{name:String(data.get('name')).trim(),title:String(data.get('title')).trim(),review:String(data.get('review')).trim(),stars:Number(data.get('stars')),consent:data.get('consent')==='on'});
+    if(result.accepted!==true)throw Error('review_unavailable');
+    reviewProof=null;form.reset();form.hidden=true;byId('review-verify-status').textContent='Verified review received. It will appear after moderation.';
+  }catch(err){status.textContent=reviewError(err);}
+  finally{button.disabled=false;}
+});
+byId('book-search').addEventListener('input',()=>{
+  const term=byId('book-search').value.trim().toLowerCase();let count=0;
+  for(const card of document.querySelectorAll('#catalogue [data-book]')){
+    card.hidden=Boolean(term&&!card.textContent.toLowerCase().includes(term));if(!card.hidden)count++;
+  }
+  byId('book-search-status').textContent=term?count+' matching books or bundles':'';
+});
+
 function productCard(product) {
-  const bundle = product.id === 'bundle';
-  const onSale = isOnSale(product);
+  const bundle = isCollection(product);
   const card = element('article', null, bundle ? 'bundle' : 'book-card');
-  if (!onSale) card.classList.add('is-off-sale');
+  card.dataset.book = product.id;
   const description = element('div', null, bundle ? 'bundle-meta' : 'book-meta');
   const price = element('span', null, 'price');
+  const onSale = isOnSale(product);
+  const action = element('a', bundle ? 'View bundle' : 'View book', 'button');
+  action.href = bookUrl(product);
+  action.setAttribute('aria-label', action.textContent + ' · ' + product.title);
+
   if (onSale) {
     renderPrice(price, product);
   } else {
-    /* Say it plainly. A book that silently disappears from the grid reads
-       as a missing page; "not for sale right now" reads as a decision. */
+    /* Say it plainly: a card that disappears looks like a broken shop, a card
+       that says "not for sale right now" looks like a decision. */
     price.textContent = 'Not for sale right now';
-    price.classList.add('price-off');
+    price.classList.add('pending-price');
+    card.classList.add('is-off-sale');
+    card.dataset.offSale = 'true';
   }
 
-  /* Every book has its own page now (tools/build-book-pages.py), so the
-     whole card is a link to it. The dialog stays as the fallback for a
-     product id that has no page — an unknown or future row in the sheet
-     still opens something instead of 404ing. */
-  const href = './' + encodeURIComponent(product.id) + '/';
-  const hasPage = PRODUCT_PAGES.has(product.id);
-  const actionLabel = !onSale ? 'Read about it'
-    : (bundle ? 'See the bundle' : 'View details');
-  const action = element(hasPage ? 'a' : 'button', actionLabel, 'button');
-  if (hasPage) {
-    action.href = href;
-    action.setAttribute('aria-label', 'View details for ' + product.title);
-  } else {
-    action.type = 'button';
-    action.setAttribute('aria-label', action.textContent + ' · ' + product.title);
-    action.addEventListener('click', () => openBookDetails(product));
-  }
   const purchase = element('div', null, 'purchase');
+  if (!canPurchase(product) && onSale) price.classList.add('pending-price');
   purchase.append(price, action);
   const heading = element('h4');
-  let title;
-  if (hasPage) {
-    title = element('a', product.title, 'book-title-button');
-    title.href = href;
-  } else {
-    title = element('button', product.title, 'book-title-button');
-    title.type = 'button';
-    title.addEventListener('click', () => openBookDetails(product));
-  }
+  const title = element('a', product.title, 'book-title-button');
+  title.href = bookUrl(product);
   heading.append(title);
+  if (product.collection === 'hindi-letters') {
+    const label = element('p', ({swar:'हिंदी के स्वर',vyanjan:'हिंदी के व्यंजन',barakhadi:'बारहखड़ी',ginti:'गिनती'})[product.id] || 'हिंदी सीखें', 'hindi-name');
+    label.lang = 'hi';
+    description.append(label);
+  }
   description.append(heading, element('p', product.age, 'detail'));
+  if (['hindi-letters', 'classics'].includes(product.collection)) {
+    description.append(element('p', descriptions[product.id], 'synopsis'));
+  }
   if (bundle) {
     card.append(description, purchase);
   } else {
-    const art = element(hasPage ? 'a' : 'button', null, 'book-art');
-    if (hasPage) {
-      art.href = href;
-      art.setAttribute('aria-label', 'Open ' + product.title);
-    } else {
-      art.type = 'button';
-      art.setAttribute('aria-label', 'Open ' + product.title);
-      art.addEventListener('click', () => openBookDetails(product));
-    }
+    const art = element('a', null, 'book-art');
+    art.href = bookUrl(product);
+    art.setAttribute('aria-label', 'Open ' + product.title);
+
     const image = element('img');
     image.src = './covers/' + product.id + '.jpg';
     image.width = 438;
@@ -355,7 +460,7 @@ function productCard(product) {
     image.loading = 'lazy';
     image.alt = '';
     art.append(image);
-    const preview = element('a', 'Preview contents', 'contents-preview');
+    const preview = element('a', product.collection === 'hindi-letters' ? 'Preview two pages' : 'Preview contents', 'contents-preview');
     preview.href = './previews/' + product.id + '.jpg';
     preview.target = '_blank';
     preview.rel = 'noopener';
@@ -366,41 +471,40 @@ function productCard(product) {
   return card;
 }
 
-function renderCatalogue(products) {
-  /* The fallback list is for "the feed did not answer", never for "the feed
-     answered and left a book out". Rewriting a disabled book back into the
-     catalogue is the bug this guard exists for: a live buy button on a book
-     the owner had already switched off. */
-  if (OFF_SALE.size) {
-    products = products.filter(product => !OFF_SALE.has(product.id));
-  }
+function renderCatalogue(products, sampleVisible = false) {
+  /* A book the sheet has answered about stays on the shelf even when it cannot
+     be bought: silently dropping it reads as a broken shop. `enabled: false`
+     here is this file's own marker for "render it, but show it as withdrawn". */
+  products = products.map(product => SHEET_ANSWERED.has(product.id) && !isOnSale(product)
+    ? Object.assign({}, product, {enabled: false})
+    : product);
+  const visible = id => id === '01' ? sampleVisible : products.some(item => item.id === id);
+  for (const node of document.querySelectorAll('[data-listing]')) node.hidden = !visible(node.dataset.listing);
+  const letters = products.filter(p => p.collection === 'hindi-letters');
+  const classics = products.find(p => p.id === 'classic-16');
+  byId('letter-books').replaceChildren(...letters.map(productCard));
+  byId('hindi-letters').hidden = !letters.length;
+  byId('classic-set').replaceChildren(...(classics ? [productCard(classics)] : []));
+  byId('classic-set').hidden = !classics;
+  const hero = byId('book-covers');
+  const art = [...letters, ...products.filter(p => !isCollection(p) && !letters.includes(p))].slice(0, 2);
+  hero.replaceChildren(...art.map(p => {
+    const img = element('img');
+    img.src = './covers/' + p.id + '.jpg';
+    img.alt = '';
+    img.width = 438;
+    img.height = 620;
+    return img;
+  }));
+  hero.hidden = !art.length;
   catalogue = products;
   document.dispatchEvent(new CustomEvent('ekguru:book-catalogue', { detail: products }));
   const bundle = products.find(product => product.id === 'bundle');
   const books = products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01');
   const olderBooks = products.filter(product => product.collection === 'ages-3-6');
-  /* A book switched off in the sheet is NOT requestable and NOT buyable,
-     but it keeps its place in the grid so an existing reader who comes
-     back for it is not told it never existed. */
-  const requestable = [...books, ...(bundle ? [bundle] : []), ...olderBooks]
-    .filter(product => isOnSale(product));
-  for (const product of [...books, ...(bundle ? [bundle] : []), ...olderBooks]) {
-    if (!isOnSale(product)) OFF_SALE.add(product.id);
-    else OFF_SALE.delete(product.id);
-  }
-
-  /* The grid, the picker and the collection headings are the hub's. A
-     product page fetches /catalog only to price its own buy box, and the
-     old code died here — after the fetch succeeded — on every one of its
-     17 pages. Left early rather than guarding eight separate nodes. */
-  if (!byId('books')) {
-    if (scrollToOlderBooks) scrollToOlderBooks = false;
-    openBookOnLoad = false;
-    openRequestOnLoad = false;
-    return;
-  }
-
-  if (productPicker) productPicker.replaceChildren(new Option('Choose a book or bundle', ''),
+  byId('browse-ages-3-6').hidden = !olderBooks.length;
+  const requestable = products.filter(canPurchase);
+  productPicker.replaceChildren(new Option('Choose a book or bundle', ''),
     ...requestable.map(product => new Option(product.title, product.id)));
   requestButton.hidden = !requestable.length;
   byId('bundle').replaceChildren(...(bundle ? [productCard(bundle)] : []));
@@ -408,70 +512,38 @@ function renderCatalogue(products) {
   byId('ages-0-3').hidden = !bundle && !books.length;
   byId('books-ages-3-6').replaceChildren(...olderBooks.map(productCard));
   byId('ages-3-6').hidden = !olderBooks.length;
+  if (!activeOrder && location.hash === '#classic-set' && classics) byId('classic-set').scrollIntoView();
+  if (!activeOrder && location.hash === '#hindi-letters' && letters.length) byId('hindi-letters').scrollIntoView();
   if (scrollToOlderBooks && olderBooks.length) {
     scrollToOlderBooks = false;
     byId('ages-3-6').scrollIntoView();
   }
-  if (requestable.length && (openBookOnLoad || openRequestOnLoad)) {
-    const linkedProduct = openBookOnLoad && requestable.find(product => product.id === linkedBook);
+  if (products.length && (openBookOnLoad || (openRequestOnLoad && requestable.length))) {
+    const linkedProduct = openBookOnLoad && products.find(product => product.id === linkedBook);
     if (linkedProduct || openRequestOnLoad) openBookDetails(linkedProduct || undefined);
+    else if (openBookOnLoad) byId('book-details-title').textContent = 'Book unavailable';
     openBookOnLoad = false;
     openRequestOnLoad = false;
   }
 }
 
-/* Read the baked sheet state and merge it over a fallback list.
-   Missing file, bad JSON and an empty list all mean "no opinion" — the
-   fallback is used exactly as it was. Never throws: this runs on the
-   failure path, where a second failure would leave the page blank. */
-async function withSheetBake(list) {
-  try {
-    const res = await fetch('./_sheet.json', {cache: 'no-cache'});
-    if (!res.ok) return list;
-    const data = await res.json();
-    const rows = Array.isArray(data && data.books) ? data.books : [];
-    if (!rows.length) return list;
-    const byId = new Map(rows.map(r => [String(r.id), r]));
-    return list.map(item => {
-      const row = byId.get(item.id);
-      if (!row) return item;
-      return {
-        ...item,
-        enabled: row.enabled !== false,
-        ...(Number.isSafeInteger(row.priceMinor) ? {amountMinor: row.priceMinor, baseMinor: row.priceMinor} : {})
-      };
-    });
-  } catch {
-    return list;
-  }
-}
-
 async function loadCatalogue() {
-  /* The status line and retry button are hub furniture. A product page
-     fetches the catalogue too — for the price in its buy box — but has
-     nowhere to write "Loading books…", and reading .textContent off null
-     threw before the fetch even started. */
   const message = byId('catalogue-status');
-  if (message) message.textContent = 'Loading books…';
-  const retry = byId('retry-catalogue');
-  if (retry) retry.hidden = true;
+  message.textContent = 'Loading books…';
+  byId('retry-catalogue').hidden = true;
   try {
-    const { products, gateways, fx } = await request('/catalog');
+    const { products, gateways, fx, sampleVisible } = await request('/catalog', { cache: 'no-store' });
     methods = gateways.filter(gateway => Object.hasOwn(names, gateway) && (!razorpayLink || gateway === 'razorpay'));
     loadCurrencies(fx);
-    renderCatalogue(products);
-    if (message) message.textContent = products.length ? '' : 'There are no books available right now.';
+    for (const product of products) SHEET_ANSWERED.add(product.id);
+    renderCatalogue(products, sampleVisible === true);
+    message.textContent = products.length ? '' : 'There are no books available right now.';
   } catch {
     methods = [];
     loadCurrencies();
-    /* The sheet bake (books/_sheet.json, written by sheet-sync) knows which
-       books the owner switched off even when the Worker is unreachable. It
-       is applied to the fallback list BEFORE rendering, so a disabled book
-       is never painted back with a live button. */
-    renderCatalogue(await withSheetBake(printables));
-    if (message) message.textContent = 'Live prices are temporarily unavailable. You can still request a book and confirm the price by email.';
-    const retry = byId('retry-catalogue');
-    if (retry) retry.hidden = false;
+    renderCatalogue([]);
+    message.textContent = 'The bookshop could not load. Please reload to see available titles.';
+    byId('retry-catalogue').hidden = false;
   }
 }
 
@@ -514,28 +586,12 @@ function showVerifiedReceipt(result) {
   if (result.productTitle) byId('receipt-heading').textContent = 'Order for ' + result.productTitle;
   const message = byId('receipt-message');
   const downloads = Array.isArray(result.downloads) ? result.downloads : [];
-
-  /* Payment is confirmed — that is the one fact the page may never soften.
-     What varies is how the links are arriving, so each case says the true
-     thing and then names the safety net the buyer actually has.
-
-     `queued` is the new one: the Worker stored the order somewhere the owner
-     can see it but could not finish its own bookkeeping (D1 full, D1 down,
-     a timeout). The buyer has paid, the file exists, and a human is now in
-     the loop. Telling them "unavailable, contact support" in that state was
-     both alarming and inaccurate — the order did not vanish. */
   if (!downloads.length) {
-    if (result.emailStatus === 'queued') {
-      message.textContent = 'Payment received. Your download link is being prepared — it will also arrive by email within a few minutes. Keep this order reference if you need to write to us.';
-    } else {
-      message.textContent = 'Payment confirmed. Your download links are unavailable. Contact EkGuru with your order reference for help.';
-    }
+    message.textContent = 'Payment confirmed. Your download links are unavailable. Contact EkGuru with your order reference for help.';
     return;
   }
   if (result.emailStatus === 'sent' || result.emailSent) {
     message.textContent = 'Payment confirmed. We’ve also emailed your download links.';
-  } else if (result.emailStatus === 'queued') {
-    message.textContent = 'Payment confirmed. Download below — we’re also preparing an email copy of these links.';
   } else if (result.emailStatus === 'unavailable') {
     message.textContent = 'Payment confirmed. Download below, or contact EkGuru if you need help getting your links by email.';
   } else {
@@ -555,10 +611,6 @@ function showVerifiedReceipt(result) {
 async function showReceipt() {
   const order = activeOrder;
   if (!order || order.checking || order.verified) return;
-  /* The receipt panel lives on the hub. A product page can carry ?order=
-     too — the review form reads it — and that made this function write to
-     a panel that is not in the document. Nothing to show, nothing to do. */
-  if (!byId('receipt')) return;
   const message = byId('receipt-message');
   const check = byId('check-payment');
   const heading = byId('receipt-heading');
@@ -612,6 +664,7 @@ async function showReceipt() {
 }
 
 function recordOrder(order, title) {
+  if(detailsDialog.classList.contains('store-product-page')){detailsDialog.close();detailsDialog.classList.remove('store-product-page');document.querySelector('main.shop-wrap').hidden=false;}
   activeOrder = { id: order.id, token: order.access, title };
   byId('receipt').hidden = true;
   byId('receipt-downloads').hidden = true;
@@ -620,12 +673,12 @@ function recordOrder(order, title) {
   return activeOrder;
 }
 
-if (form) form.addEventListener('submit', async event => {
+form.addEventListener('submit', async event => {
   event.preventDefault();
   if (submit.disabled) return;
   const fields = Object.fromEntries(new FormData(form));
   const product = selected;
-  const currency = currentCurrency();
+  const currency = displayCurrency.value;
   const chargeMinor = quote(product.amountMinor, currency).amount;
   const message = byId('checkout-status');
   submitting = true;
@@ -661,12 +714,20 @@ if (form) form.addEventListener('submit', async event => {
       checkout.open();
     }
   } catch (error) {
-    if (dialog && !dialog.open) dialog.showModal();
-    if (['price_changed', 'quote_changed', 'currency_unavailable', 'unsupported_currency'].includes(error.message)) {
+    if (!dialog.open) dialog.showModal();
+    if (['product_unavailable', 'price_changed', 'quote_changed', 'currency_unavailable', 'unsupported_currency'].includes(error.message)) {
       dialog.close();
       await loadCatalogue();
-      byId('catalogue-status').textContent = 'The price or currency availability changed. Choose your book again to see the current total.';
-      byId('catalogue-heading').scrollIntoView();
+      if (detailsDialog.classList.contains('store-product-page')) {
+        const refreshed = catalogue.find(item => item.id === detailProduct?.id);
+        if (!refreshed) { location.assign('/books/'); return; }
+        renderBookDetails(refreshed, true);
+        byId('payment-link-status').textContent = 'Availability or pricing has changed. Check the current total before paying.';
+        byId('book-details-title').scrollIntoView();
+      } else {
+        byId('catalogue-status').textContent = 'Availability or pricing has changed. Choose an available book to see its current total.';
+        byId('catalogue-heading').scrollIntoView();
+      }
     } else if (error.message === 'invalid_customer') {
       message.textContent = 'Check your name, email and phone number, then try again.';
     } else {
@@ -678,304 +739,39 @@ if (form) form.addEventListener('submit', async event => {
   }
 });
 
-if (gatewayField) gatewayField.addEventListener('change', renderCheckout);
-optionalListener('close-checkout', 'click', () => { if (!submitting && dialog) dialog.close(); });
-if (dialog) dialog.addEventListener('cancel', event => { if (submitting) event.preventDefault(); });
-if (requestButton) requestButton.addEventListener('click', () => openBookDetails());
-if (productPicker) productPicker.addEventListener('change', () => {
+gatewayField.addEventListener('change', renderCheckout);
+byId('close-checkout').addEventListener('click', () => { if (!submitting) dialog.close(); });
+dialog.addEventListener('cancel', event => { if (submitting) event.preventDefault(); });
+requestButton.addEventListener('click', () => openBookDetails());
+productPicker.addEventListener('change', () => {
   renderBookDetails(catalogue.find(product => product.id === productPicker.value));
 });
-optionalListener('close-book-details', 'click', () => {
-  if (!byId('payment-link-request').hasAttribute('aria-busy')) detailsDialog.close();
+byId('close-book-details').addEventListener('click', () => {
+  if (!byId('payment-link-request').hasAttribute('aria-busy')) {
+    if (detailsDialog.classList.contains('store-product-page')) location.assign('/books/');
+    else detailsDialog.close();
+  }
 });
-if (detailsDialog) detailsDialog.addEventListener('cancel', event => {
+detailsDialog.addEventListener('cancel', event => {
   if (byId('payment-link-request').hasAttribute('aria-busy')) event.preventDefault();
 });
 function restoreCatalogueCurrency() {
-  const picker = byId('catalogue-currency');
-  const options = byId('currency-options');
-  if (picker && options && (!detailsDialog || !detailsDialog.open) && (!dialog || !dialog.open)) {
-    picker.append(options);
+  if (detailsDialog.open && !dialog.open) {
+    byId('book-details-currency').append(byId('currency-options'));
+    renderCurrencyStatus();
+  } else if (!detailsDialog.open && !dialog.open) {
+    byId('catalogue-currency').append(byId('currency-options'));
     renderCurrencyStatus();
   }
 }
-if (detailsDialog) detailsDialog.addEventListener('close', restoreCatalogueCurrency);
-if (dialog) dialog.addEventListener('close', restoreCatalogueCurrency);
-if (payBookButton) payBookButton.addEventListener('click', () => {
-  if (!detailProduct || !methods.length || byId('payment-link-request').hasAttribute('aria-busy')) return;
-  detailsDialog.close();
+detailsDialog.addEventListener('close', restoreCatalogueCurrency);
+dialog.addEventListener('close', restoreCatalogueCurrency);
+payBookButton.addEventListener('click', () => {
+  if (!canPurchase(detailProduct) || !methods.length || byId('payment-link-request').hasAttribute('aria-busy')) return;
+  if (!detailsDialog.classList.contains('store-product-page')) detailsDialog.close();
   openCheckout(detailProduct);
 });
-optionalListener('retry-catalogue', 'click', loadCatalogue);
-optionalListener('check-payment', 'click', () => void showReceipt());
+byId('retry-catalogue').addEventListener('click', loadCatalogue);
+byId('check-payment').addEventListener('click', () => void showReceipt());
 void loadCatalogue();
 if (activeOrder) void showReceipt();
-
-/* =========================================================
-   PRODUCT PAGE (/books/<id>/)
-   ---------------------------------------------------------
-   The same catalogue call the shop uses, filtered to one
-   product. Kept in this file rather than a second script so
-   there is one place that knows how a price is rendered and
-   how checkout is opened — a second copy of that logic is how
-   a shop starts showing two different prices for one book.
-   ========================================================= */
-(() => {
-  const main = document.getElementById('pdp-price');
-  if (!main) return;                       // not a product page
-
-  const bookId = main.dataset.book;
-  const buy = byId('pdp-buy');
-
-  /* Gallery: swap the large image when a thumbnail is chosen.
-     No lightbox — the inside pages open full size in a new tab
-     from the "Look inside" button, which is the same thing a
-     lightbox does minus the code and the focus trap. */
-  const galImage = byId('gal-image');
-  for (const thumb of document.querySelectorAll('.gal-thumb')) {
-    thumb.addEventListener('click', () => {
-      const src = thumb.dataset.src;
-      if (!src || !galImage) return;
-      galImage.src = src;
-      document.querySelectorAll('.gal-thumb').forEach(t => t.classList.toggle('is-on', t === thumb));
-    });
-  }
-
-  let product = null;
-
-  const stickyPrice = byId('pdp-sticky-price');
-  const stickyBuy = byId('pdp-sticky-buy');
-
-  /* A book the sheet has switched off keeps its page — links to it exist,
-     search engines have it, a reader may have it bookmarked — but every way
-     of buying it is closed. Saying "not for sale" on the page is the honest
-     version of deleting the page. */
-  function markOffSale() {
-    const actions = byId('pdp-actions');
-    const note = byId('pdp-note');
-    if (buy) {
-      buy.disabled = true;
-      buy.textContent = 'Not for sale right now';
-      buy.setAttribute('aria-disabled', 'true');
-    }
-    if (stickyBuy) {
-      stickyBuy.disabled = true;
-      stickyBuy.textContent = 'Not for sale right now';
-    }
-    const stock = document.querySelector('.pdp-stock');
-    if (stock) {
-      stock.textContent = 'Currently not for sale';
-      stock.classList.add('is-off');
-    }
-    if (byId('pdp-price')) byId('pdp-price').classList.add('is-off');
-    if (stickyPrice) stickyPrice.textContent = 'Not for sale right now';
-    if (note) {
-      note.textContent = 'This book is not on sale at the moment. ' +
-        'If you already bought it, your download link is in the email you were sent.';
-    }
-    const sticky = byId('pdp-sticky');
-    if (sticky) sticky.classList.add('is-off');
-  }
-
-  function paintPrice(product) {
-    const node = main.querySelector('.price') || element('span', null, 'price');
-    node.replaceChildren();
-    let text = 'Price confirmed by email';
-    if (Number.isSafeInteger(product.amountMinor)) {
-      if (product.baseMinor > product.amountMinor) node.append(element('del', displayPrice(product.baseMinor)));
-      const shown = displayPrice(product.amountMinor);
-      node.append(document.createTextNode(shown));
-      text = shown;
-    } else {
-      node.textContent = text;
-    }
-    main.replaceChildren(node);
-    /* The sticky bar must never show a different number from the buy box —
-       two prices for one book is the bug this whole file exists to avoid,
-       so they are written together, in one function. */
-    if (stickyPrice) stickyPrice.textContent = text;
-  }
-
-  if (stickyBuy) {
-    /* The bar lives outside the buy box, so it gets the same handler rather
-       than a second copy of the checkout logic. */
-    stickyBuy.addEventListener('click', () => { if (buy) buy.click(); });
-  }
-
-  /* The catalogue comes from the Worker, so a failure here must not leave a
-     dead buy button — the request-a-link path already exists for exactly
-     this state and is one line below. */
-  (async () => {
-    try {
-      const data = await request('/catalog');
-      const products = Array.isArray(data.products) ? data.products : [];
-      loadCurrencies(data.fx);
-      product = products.find(p => p.id === bookId) || null;
-      if (product && !isOnSale(product)) {
-        /* Present in the feed and switched off — the sheet is the truth. */
-        markOffSale();
-        paintPrice(product);
-        return;
-      }
-      if (product) paintPrice(product);
-    } catch (e) {
-      main.replaceChildren(element('span', null, 'price', 'Price confirmed by email'));
-    }
-  })();
-
-  if (buy) {
-    buy.addEventListener('click', () => {
-      if (product) { openCheckout(product); return; }
-      /* No catalogue: fall back to the request form in the dialog, which is
-         the same path a buyer takes when a gateway is down. */
-      openBookDetails(undefined);
-    });
-  }
-})();
-
-/* =====================================================================
-   THE REVIEW FORM  (product pages)
-   ---------------------------------------------------------------------
-   Only a buyer can review, and the only thing that proves a purchase is
-   the order number from the receipt. That number is not checked here —
-   the server checks it against the paid_orders ledger before it writes
-   a row, and refuses the whole submission if it does not match. This
-   file's job is to catch typos early and to say plainly what happened.
-
-   A review is never published by this code. It goes to
-   book_reviews_pending, the owner reads it, and a row marked live in the
-   reviews sheet is what appears on the page. That is deliberate: the
-   reviewer's word is the owner's to publish, not the browser's.
-   ===================================================================== */
-(() => {
-  const form = byId('rv-form');
-  if (!form) return;                       /* not a product page */
-
-  const panel  = byId('rv-write');
-  const invite = byId('rv-invite');
-  const openBtn = byId('rv-open');
-  const cancel = byId('rv-cancel');
-  const msg    = byId('rv-msg');
-  const submit = byId('rv-submit');
-  const chars  = byId('rv-chars');
-  const text   = byId('rv-text');
-  const order  = byId('rv-order');
-
-  const ORDER_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[a-f0-9]{12}$/i;
-
-  const say = (text, kind) => {
-    msg.textContent = text;
-    msg.className = 'rv-msg' + (kind ? ' is-' + kind : '');
-  };
-
-  /* The order number is long and people paste it with a trailing space, a
-     leading "Order ", or from a mail client that adds a newline. Cleaning
-     what a real paste looks like is kinder than refusing it. */
-  function cleanOrder(v) {
-    let s = String(v || '').trim().replace(/\s+/g, '');
-    s = s.replace(/^(order|ref|reference|#)[:.\s]*/i, '');
-    return s.toLowerCase();
-  }
-
-  function open() {
-    panel.hidden = false;
-    if (invite) invite.hidden = true;
-    /* A buyer who just paid already has the order number in the page URL
-       (?order=…) or in sessionStorage from the receipt. Filling it in for
-       them is the difference between a review and a shrug. */
-    if (order && !order.value) {
-      const fromUrl = pageParams.get('order');
-      const remembered = fromUrl ? fromUrl : (activeOrder && activeOrder.id);
-      if (remembered) order.value = String(remembered);
-    }
-    try { panel.scrollIntoView({behavior: 'smooth', block: 'start'}); } catch {}
-    const first = order && !order.value ? order : byId('rv-name');
-    if (first) try { first.focus({preventScroll: true}); } catch {}
-  }
-
-  function close() {
-    panel.hidden = true;
-    if (invite) invite.hidden = false;
-  }
-
-  if (openBtn) openBtn.addEventListener('click', e => { e.preventDefault(); open(); });
-  if (cancel) cancel.addEventListener('click', close);
-
-  if (text && chars) {
-    const left = () => {
-      const n = 800 - text.value.length;
-      chars.textContent = String(Math.max(0, n));
-      chars.parentElement.classList.toggle('is-low', n < 60);
-    };
-    text.addEventListener('input', left);
-    left();
-  }
-
-  /* Only the stars the reviewer chose, and the rest dimmed — a row of five
-     identical open stars does not show a rating at all. */
-  const picker = form.querySelector('.rv-star-pick');
-  if (picker) {
-    const paint = () => {
-      const chosen = form.querySelector('input[name="stars"]:checked');
-      const n = chosen ? Number(chosen.value) : 0;
-      picker.querySelectorAll('label').forEach(l => {
-        const v = Number(l.getAttribute('for').replace('rv-s', ''));
-        l.classList.toggle('is-on', v <= n);
-      });
-    };
-    picker.addEventListener('change', paint);
-    paint();
-  }
-
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
-    if (!window.EkGuruIntake || typeof window.EkGuruIntake.submit !== 'function') {
-      say('The form is not available on this page right now. Please email us and we will add your review by hand.', 'error');
-      return;
-    }
-
-    const stars = form.querySelector('input[name="stars"]:checked');
-    const data = {
-      product:       form.elements.namedItem('product').value,
-      order_id:      cleanOrder(order ? order.value : ''),
-      reviewer_name: String(form.elements.namedItem('reviewer_name').value || '').trim(),
-      stars:         stars ? Number(stars.value) : 0,
-      text:          String(text ? text.value : '').trim(),
-      contact_email: String(form.elements.namedItem('contact_email').value || '').trim(),
-      consent:       form.elements.namedItem('consent').checked === true
-    };
-
-    /* The same checks the server makes, so nobody loses a written review to
-       a validation error they could have been told about first. */
-    if (!ORDER_RE.test(data.order_id)) {
-      say('That order number does not look complete. It is on your receipt and in your email, in the form 3f2a1b4c-1d2e-4f5a-….', 'error');
-      if (order) try { order.focus(); } catch {}
-      return;
-    }
-    if (!data.reviewer_name) { say('Please add the name the review should appear under.', 'error'); return; }
-    if (!data.stars)         { say('Please choose a star rating.', 'error'); return; }
-    if (data.text.length < 20) {
-      say('A few more words, please — at least 20 characters, so the review helps the next parent.', 'error');
-      if (text) try { text.focus(); } catch {}
-      return;
-    }
-    if (!data.consent) { say('Please tick the box to confirm the review is yours.', 'error'); return; }
-
-    submit.disabled = true;
-    say('Sending…');
-
-    const res = await window.EkGuruIntake.submit('book_review', data);
-    submit.disabled = false;
-
-    if (res && res.ok) {
-      form.reset();
-      if (picker) picker.querySelectorAll('label').forEach(l => l.classList.remove('is-on'));
-      if (chars) { chars.textContent = '800'; chars.parentElement.classList.remove('is-low'); }
-      say('Thank you — your review is with us. It goes up on this page once we have read it' +
-          (res.reference ? ' (reference ' + res.reference + ').' : '.'), 'ok');
-      submit.disabled = true;
-      return;
-    }
-    say(String((res && res.error) || 'We could not save that. Please email us and we will add it by hand.'), 'error');
-  });
-})();

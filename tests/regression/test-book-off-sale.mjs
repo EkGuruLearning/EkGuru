@@ -14,8 +14,11 @@ import {JSDOM} from 'jsdom';
 const ROOT = path.resolve(import.meta.dirname, '../..');
 
 function boot(page, catalogueHandler) {
-  const dom = new JSDOM(fs.readFileSync(path.join(ROOT, page), 'utf8'),
-    {runScripts: 'outside-only', url: 'https://ekguru.shop' + (page === 'books/index.html' ? '/books/' : '/books/08/')});
+  /* `page` may carry a query string (?book=03) — that is a URL, not a file. */
+  const file = page.split('?')[0];
+  const query = page.includes('?') ? page.slice(page.indexOf('?')) : '';
+  const dom = new JSDOM(fs.readFileSync(path.join(ROOT, file), 'utf8'),
+    {runScripts: 'outside-only', url: 'https://ekguru.shop/books/' + query});
   const {window} = dom;
   window.localStorage.clear();
   window.fetch = (url) => catalogueHandler(url, window);
@@ -79,22 +82,50 @@ test('a status that is not live means not for sale', async () => {
   assert.ok(values.includes('05'), 'no status at all still means on sale');
 });
 
-test('a disabled book keeps its page but loses the buy button', async () => {
-  const w = boot('books/08/index.html', catalog([product('08', {enabled: false})]));
+test('a disabled book keeps its card but loses the price', async () => {
+  const w = boot('books/index.html', catalog([
+    product('02'), product('03', {enabled: false})
+  ]));
   await tick();
   const d = w.document;
-  const buy = d.getElementById('pdp-buy');
-  assert.equal(buy.disabled, true, 'the buy button must be closed');
-  assert.match(buy.textContent, /Not for sale/i);
-  assert.match(d.querySelector('.pdp-stock').textContent, /not for sale/i);
-  assert.equal(d.getElementById('pdp-sticky-buy').disabled, true);
-  assert.match(d.getElementById('pdp-note').textContent, /not on sale at the moment/i);
+  const card = d.querySelector('#books [data-book="03"]');
+  assert.ok(card, 'a withdrawn book keeps its card; vanishing reads as a broken shop');
+  assert.equal(card.dataset.offSale, 'true');
+  assert.ok(card.classList.contains('is-off-sale'), 'the card is styled as off sale');
+  assert.match(card.querySelector('.price').textContent, /not for sale/i);
+  assert.doesNotMatch(card.querySelector('.price').textContent, /₹|Rs|\$|\d/, 'no number is shown for a withdrawn book');
+
+  /* the on-sale neighbour is untouched */
+  const live = d.querySelector('#books [data-book="02"]');
+  assert.equal(live.dataset.offSale, undefined);
+  assert.doesNotMatch(live.querySelector('.price').textContent, /not for sale/i);
+});
+
+test('a withdrawn book is not in the request picker', async () => {
+  const w = boot('books/index.html', catalog([
+    product('02'), product('03', {enabled: false})
+  ]));
+  await tick();
+  const values = [...w.document.getElementById('payment-link-product').options].map(o => o.value);
+  assert.ok(values.includes('02'));
+  assert.ok(!values.includes('03'), 'you cannot request a payment link for a withdrawn book');
+});
+
+test('the details panel shows the withdrawal instead of a buy box', async () => {
+  const w = boot('books/index.html?book=03', catalog([
+    product('02'), product('03', {enabled: false})
+  ]));
+  await tick();
+  const d = w.document;
+  assert.match(d.getElementById('book-details-price').textContent, /not for sale/i);
+  assert.equal(d.getElementById('pay-book-now').hidden, true, 'the buy button is gone');
+  assert.ok(d.getElementById('book-details-title').textContent.length > 0, 'the book still has its page');
 });
 
 test('an on-sale book still sells', async () => {
-  const w = boot('books/08/index.html', catalog([product('08')]));
+  const w = boot('books/index.html?book=02', catalog([product('02')]));
   await tick();
-  const buy = w.document.getElementById('pdp-buy');
-  assert.equal(buy.disabled, false);
-  assert.equal(buy.textContent.trim(), 'Buy this book');
+  const d = w.document;
+  assert.doesNotMatch(d.getElementById('book-details-price').textContent, /not for sale/i);
+  assert.equal(d.getElementById('book-details-price').hasAttribute('data-amount-minor'), true);
 });
