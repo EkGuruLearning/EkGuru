@@ -78,6 +78,13 @@ HAND_WRITTEN = {
     "learn/bengali/practice/worksheets/index.html",
     "learn/gujarati/practice/worksheets/index.html",
     "learn/marathi/practice/worksheets/index.html",
+    # These two carry their own first-paint subset too (lib/kannada_worksheets_critical.py
+    # and lib/malayalam_worksheets_critical.py). They were missing from this list, so the
+    # generic pass replaced their hand-written block with its own — the page still
+    # rendered, but the two noscript fallbacks ended up empty and the regression test
+    # (apply(s) == s) failed on every rebuild.
+    "learn/kannada/practice/worksheets/index.html",
+    "learn/malayalam/practice/worksheets/index.html",
     "ask/hindi-for-kids-how-to-start/index.html",
     "ask/is-italki-or-preply-better-for-hindi/index.html",
     "tutor/sushila-g/index.html",

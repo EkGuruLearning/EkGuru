@@ -365,6 +365,12 @@ def page(book, reviews_by_product, all_books) -> str:
 <title>{esc(title)} — printable Hindi PDF | EkGuru</title>
 <meta name="description" content="{esc(desc160)}">
 <link rel="canonical" href="https://ekguru.shop/books/{bid}/">
+<!-- The owner indexing contract: a new page ships noindex and is opened by
+     the owner, never by the generator. tools/ultra/contract.py enforces it,
+     and a page that self-opens would be an unauthorised index change on a
+     site that has frozen exactly that. Opening them is one line in
+     data/quality/indexing-baseline.json under owner_approved_new_indexable. -->
+<meta name="robots" content="noindex,follow">
 <meta property="og:type" content="product">
 <meta property="og:title" content="{esc(title)} — EkGuru">
 <meta property="og:description" content="{esc(desc160)}">
@@ -576,7 +582,6 @@ def page(book, reviews_by_product, all_books) -> str:
 {END}
 </main>
 
-<script defer src="../../js/site-shell.js"></script>
 </body>
 </html>
 '''

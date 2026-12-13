@@ -66,6 +66,9 @@ import os
 import re
 import sys
 import unicodedata
+# Imported by tools/build-page-layer.py (and by a regression test) as a module,
+# where Python does not put tools/ on sys.path the way `python3 tools/x.py` does.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib.country_directory_links import country_directory_link
 from html import unescape
 

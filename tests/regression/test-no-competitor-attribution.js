@@ -66,6 +66,12 @@ const ALLOWED_HOSTS = new Set([
   "wa.me",                                                     /* tutor-provided WhatsApp contact links */
   "www.facebook.com", "twitter.com",                              /* social share buttons (js/features.js) */
   "www.instagram.com", "instagram.com", "x.com",                   /* official EkGuru brand profiles (footer "Follow EkGuru", js/site-config.js) */
+  "checkout.ekguru.shop",                                      /* the book checkout Worker (js/shop.js, books/shop.js) */
+  "support-pay.ekguru.shop",                                   /* the retired Support API Worker: js/support-api.js is
+                                                                  read-only history (no order creation), the host is ours,
+                                                                  and the panel disappears when it does not answer. Kept on
+                                                                  the allowlist so the gate fails on a THIRD-PARTY host,
+                                                                  which is what it is for, not on our own subdomain. */
   "cal.com", "app.cal.com",                                      /* tutor-provided Cal.com booking links */
   "paypal.me"                                                  /* founder support payment link (owner data) */
 ]);
@@ -98,6 +104,16 @@ for (const t of loadSite().publicTutors) {
       APPROVED_TUTOR_PHOTOS.add(t[k]);
     }
   }
+}
+
+/* A tutor's photo can live on the tutor's own site (owner-managed sheet data),
+   and then the page correctly preconnects to that host before the image loads.
+   The image URL itself is already approved above; the bare host of an approved
+   photo is approved with it — otherwise the gate would reject the very
+   preconnect that makes that photo fast. */
+const APPROVED_TUTOR_HOSTS = new Set();
+for (const u of APPROVED_TUTOR_PHOTOS) {
+  try { APPROVED_TUTOR_HOSTS.add(new URL(u).hostname.toLowerCase()); } catch (e) {}
 }
 
 let failures = 0;
@@ -147,7 +163,7 @@ for (const r of htmlFiles) {
 
   for (const m of t.matchAll(/https?:\/\/([^/"'\s<>]+)([^\s"'<>]*)/g)) {
     const host = m[1].toLowerCase().split(":")[0];
-    if (!ALLOWED_HOSTS.has(host) && !APPROVED_TUTOR_PHOTOS.has(m[0])) fails("URL host outside allowlist", r, m[0]);
+    if (!ALLOWED_HOSTS.has(host) && !APPROVED_TUTOR_HOSTS.has(host) && !APPROVED_TUTOR_PHOTOS.has(m[0])) fails("URL host outside allowlist", r, m[0]);
   }
   if (/http:\/\/ekguru/i.test(t)) fails("insecure self-reference", r, "http://ekguru…");
 
@@ -213,7 +229,7 @@ for (const r of jsFiles) {
   }
   for (const m of t.matchAll(/https?:\/\/([^/"'\s<>`]+)([^\s"'<>`]*)/g)) {
     const host = m[1].toLowerCase().split(":")[0];
-    if (!ALLOWED_HOSTS.has(host) && !APPROVED_TUTOR_PHOTOS.has(m[0])) fails("URL host outside allowlist in JS", r, m[0]);
+    if (!ALLOWED_HOSTS.has(host) && !APPROVED_TUTOR_HOSTS.has(host) && !APPROVED_TUTOR_PHOTOS.has(m[0])) fails("URL host outside allowlist in JS", r, m[0]);
   }
   if (/preplyUrl\s*:\s*["'][^"']+["']/.test(t)) fails("non-empty preplyUrl literal in public JS", r);
   if (/sameAs\s*:\s*\[[^\]]*preplyUrl/i.test(t)) fails("sameAs built from preplyUrl", r);

@@ -64,7 +64,11 @@ def main() -> int:
         if rel not in full_map:
             errors.append(f"{rel}: missing from technical full-page inventory")
         else:
-            if page.get("canonical") != full_map[rel].get("canonical"):
+            # A utility page with no canonical is recorded as None by one
+            # generator and "" by the other. Both mean "no canonical element",
+            # which is exactly what these noindex utility pages are supposed to
+            # have, so compare the meaning rather than the sentinel.
+            if (page.get("canonical") or "") != (full_map[rel].get("canonical") or ""):
                 errors.append(f"{rel}: canonical differs between the two inventories")
             if page.get("internal_inlinks") != full_map[rel].get("inbound_link_count"):
                 errors.append(f"{rel}: inlink count differs between the two inventories")

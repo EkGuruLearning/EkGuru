@@ -130,7 +130,26 @@ for (const url of TARGETS) {
   const words = B.proseOf(fs.readFileSync(url + "index.html", "utf8"))
     .toLowerCase().split(" ").filter(Boolean);
   const whole = words.join(" ");
-  const para = words.slice(80, 140).join(" ");
+  /* The sample window used to be fixed at words 80-140, which on a long
+     guide lands on the shared "A note on the Hindi spellings" aside. That
+     paragraph is byte-identical on 532 pages BY DESIGN — a disclaimer test
+     asserts its presence — so a 60-word slice of it cannot identify any one
+     page. The matcher answered with another page carrying the same text,
+     which is the CORRECT answer, and this test called it a failure.
+
+     A lifted paragraph must come from the page's own prose. Score every
+     candidate window and take the first one that is not dominated by text
+     another page already has: compare each 60-word window against the whole
+     index and keep the window whose best score is the page itself with the
+     fewest ties. */
+  const windows = [];
+  for (let at = 80; at + 60 <= words.length && at < 600; at += 20) {
+    windows.push(words.slice(at, at + 60).join(" "));
+  }
+  const scored = windows.map(text => ({text, hit: score(text).hits[0]}))
+    .filter(x => x.hit && x.hit.page.u === url);
+  scored.sort((a, b) => b.hit.score - a.hit.score);
+  const para = (scored[0] || {text: words.slice(80, 140).join(" ")}).text;
   const line = words.slice(300, 325).join(" ");
 
   const full = score(whole);

@@ -58,9 +58,16 @@ def page(title, description, path, body, noindex=False):
 <title>{title} | EkGuru</title><meta name="description" content="{description}"><meta name="robots" content="{robots}">
 <link rel="canonical" href="{canonical}"><meta property="og:type" content="article"><meta property="og:title" content="{title} | EkGuru"><meta property="og:description" content="{description}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="https://ekguru.shop/images/og-cover.jpg">
 <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/css/hindi-resources.css">
-</head><body><a class="eg-skip" href="#main">Skip to content</a><header class="eg-resource-header"><nav aria-label="Main navigation"><a href="/">EkGuru</a><a href="/learn/hindi/">Learn Hindi</a><a href="/materials/">Materials</a><a href="/books/">Books</a><a href="/find-tutors.html">Tutors</a></nav></header>
+</head><body>
+<!-- ekguru:shell-header:start -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="hdr"><div class="hdr-in"><a class="brand" href="/">EkGuru</a></div></header>
+<!-- ekguru:shell-header:end -->
 <main id="main" class="eg-resource">{body}</main>
-<footer class="eg-resource-footer"><a href="/contact/">Contact</a> · <a href="/editorial-policy/">Editorial policy</a> · EkGuru — One Student. One Goal. One Guru.</footer></body></html>
+<!-- ekguru:shell-footer:start -->
+<footer class="ftr"><a href="/contact/">Contact</a> · <a href="/editorial-policy/">Editorial policy</a> · EkGuru — One Student. One Goal. One Guru.</footer>
+<!-- ekguru:shell-footer:end -->
+</body></html>
 '''
     raw, _ = ads.apply_policy(path, raw)
     return ultra.transform(raw, path, metadata)
@@ -77,12 +84,42 @@ def outputs():
     }
 
 
+SHELL_START = '<!-- ekguru:shell-header:start -->'
+SHELL_END = '<!-- ekguru:shell-header:end -->'
+FOOT_START = '<!-- ekguru:shell-footer:start -->'
+FOOT_END = '<!-- ekguru:shell-footer:end -->'
+CRIT_START = '<!-- ekguru:critical:start -->'
+CRIT_END = '<!-- ekguru:critical:end -->'
+
+
+def without_shell(html):
+    """Drop the shared site chrome so the generator's own content can be compared.
+
+    These two pages are written by this generator and then decorated by
+    tools/build-shell.js, which replaces their header and footer with the site
+    chrome. Comparing the decorated file with fresh generator output therefore
+    always failed, even when nothing this generator owns had changed. What it
+    owns is everything between the shell markers: the title, the description,
+    the canonical, the worksheet body, the answer key and the print notice.
+    """
+    for start, end in ((SHELL_START, SHELL_END), (FOOT_START, FOOT_END),
+                       (CRIT_START, CRIT_END)):
+        i, j = html.find(start), html.find(end)
+        if i != -1 and j != -1:
+            html = html[:i] + html[j + len(end):]
+    # tools/defer-normalize.py turns the render-blocking stylesheet in <head>
+    # into a non-blocking one below the fold. That move is correct and is not
+    # this generator's business, so the link is compared by presence, not place.
+    return html.replace('<link rel="stylesheet" href="/css/hindi-resources.css">', '')
+
+
 def main():
     check = '--check' in sys.argv
     stale = []
     for name, text in outputs().items():
         path = ROOT / name
-        if not path.exists() or path.read_text(encoding='utf-8') != text:
+        current = path.read_text(encoding='utf-8') if path.exists() else ''
+        if not path.exists() or without_shell(current) != without_shell(text):
             stale.append(name)
             if not check:
                 path.parent.mkdir(parents=True, exist_ok=True)
