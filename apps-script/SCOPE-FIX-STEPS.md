@@ -25,10 +25,10 @@ incomplete, and authorisation is fixed by the manifest — not by editing code.
 This matters, because it tells you whether the manifest below can make
 things *worse*.
 
-There is **no `appsscript.json` in the repository, and there never has
-been** (`git log --all -- apps-script/appsscript.json` is empty). That
-means Google has been managing the scopes automatically, inferring them
-from whatever code it found each time the project was saved.
+`apps-script/appsscript.json` was added to this repository on
+13 Dec 2026 (commit `d2edec8`). Before that there was none, so Google
+managed the scopes automatically, inferring them from whatever code it
+found each time the project was saved.
 
 The proof is in the `applications` tab, one row apart:
 
@@ -79,18 +79,44 @@ in your project, stop and add them — see §5.
    `apps-script/appsscript.json` from this repository.
 6. **Save** (`Ctrl+S`).
 
-### Why these four scopes, and nothing else
+### Why these seven scopes
 
-Each one is here because the code provably uses it. I removed everything
-that was not needed, because every extra scope is an extra permission the
-owner has to justify to Google when Apps Script asks for verification.
+Each one is here because the code provably uses it. Nothing was removed
+that the code touches; the first version of this list was wrong about two
+of them (see the two warnings below).
 
 | Scope | Needed by | Evidence |
 |---|---|---|
-| `spreadsheets.currentonly` | reading/writing the EkGuru DB tabs, the trigger install | every `SpreadsheetApp` call; `Unified.gs:431`, `:931` |
-| `script.send_mail` | **the broken one** — booking mail, application mail | `Unified.gs:1129`, `:1131`; `ApplicationIntake.gs:962`, `:968` |
+| `spreadsheets` (**not** `.currentonly`) | every tab read/write **and** the `openById` fallback | `Unified.gs:931`, `Intake.gs:395`, `Code.gs:297` |
+| `script.send_mail` | booking mail, application mail | `Unified.gs:1129`, `:1131`; `ApplicationIntake.gs:962` |
+| `mail.google.com` | `GmailApp.sendEmail` — the leg that sends *as you* and files the copy in Sent | `Unified.gs:1128`; `ApplicationIntake.gs:966` |
 | `script.scriptapp` | `installTriggers` → `ScriptApp.newTrigger` | `Unified.gs:1354` |
 | `script.external_request` | the Razorpay health check + order call | `Code.gs:775`, `:1129` |
+| `userinfo.email` | identifies the deploying account; harmless, **not** strictly required by current code | `Session.getScriptTimeZone()` only, `Unified.gs:554` |
+| `script.container.ui` | the in-sheet **EkGuru menu** and the schema-health dialog | `ApplicationIntake.gs:246` (`createMenu`), `:257` (`alert`) |
+
+**Warning 1 — `spreadsheets.currentonly` breaks this codebase.**
+`intakeSpreadsheet_` (`Unified.gs:930`) tries `getActiveSpreadsheet()`
+first, but if the project is ever opened standalone — or a trigger fires
+without the sheet open — it falls back to
+`SpreadsheetApp.openById(EKGURU_DB_SPREADSHEET_ID)`. `.currentonly`
+grants access to the *current* spreadsheet only and does not cover a
+by-id open. Use the full `spreadsheets` scope.
+
+**Warning 2 — `container.ui` is not optional if you want the menu.**
+The first version of this file told you to leave it out. That was wrong:
+`ApplicationIntake.gs:244` defines `onOpen()`, which calls
+`SpreadsheetApp.getUi().createMenu("EkGuru")`. Without `container.ui`
+that call throws and **no EkGuru menu appears in the sheet at all**, so
+"Migrate applications tab" and "Application schema health" become
+unreachable from the UI.
+
+**Correction on `userinfo.email`.** An earlier draft of this note
+justified it with a function called `ekUnifiedRequireOwner_`. No such
+function exists anywhere in `apps-script/*.gs`, and nothing calls
+`Session.getActiveUser()`. The scope is kept because it identifies the
+deploying account and costs nothing, not because the code needs it. If
+you ever trim this list, this is the one that can go.
 
 Deliberately **not** included:
 
@@ -99,11 +125,6 @@ Deliberately **not** included:
   objects. Adding it would be a permission you cannot explain.
 - `gmail.readonly` / `gmail.modify` — the code only **sends**. Reading the
   mailbox is not required and would be a large, unnecessary ask.
-- `script.container.ui` — only the manual `ekSchemaHealthDialog` helper at
-  `ApplicationIntake.gs:257` needs it. If you want that dialog, add
-  `"https://www.googleapis.com/auth/script.container.ui"`. It is left out
-  because it is a developer-only tool and blocking the deploy on it would
-  be silly.
 
 `timeZone` is `Asia/Kolkata` on purpose: `Unified.gs:554` falls back to
 `Session.getScriptTimeZone()` for date cells, and `:983` prints `IST`
