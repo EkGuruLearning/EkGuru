@@ -377,6 +377,8 @@ def main():
     run("site shell (one header + one footer, every page)", ["node", "tools/build-shell.js"])
     run("sitemap publication gate", ["python3", "tools/build-sitemaps.py"])
     run("search index (published pages only)", ["python3", "tools/build-search-index.py"])
+    run("book pages (one Amazon-shaped page per book)",
+        ["python3", "tools/build-book-pages.py"])
     run("defer (no script blocks the first paint)", ["python3", "tools/defer-normalize.py"])
     run("critical CSS (first screen inlined, the rest non-blocking)",
         ["python3", "tools/build-critical-css.py"])

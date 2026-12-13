@@ -848,3 +848,225 @@ html[data-theme="dark"] .button-ghost, html[data-theme="contrast"] .button-ghost
   color: var(--text);
 }
 html[data-theme="contrast"] { --border: #ffffff; --border-strong: #ffffff; }
+
+/* =========================================================
+   PRODUCT DETAIL PAGE — /books/<id>/
+   ---------------------------------------------------------
+   The dialog was one URL for sixteen books. This is the page
+   that replaces it: gallery left, buy box right, then the
+   details and the reviews underneath. Same rules as the shop
+   grid — white surface, one action colour, weight contrast
+   instead of a second typeface — at a size a single product
+   can carry.
+   ========================================================= */
+
+.book-page { background: var(--surface-2); }
+
+.pdp {
+  display: grid;
+  grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+  padding-block: clamp(20px, 3vw, 36px) clamp(24px, 3.5vw, 40px);
+}
+
+/* ---- gallery ---- */
+.pdp-gallery { position: sticky; top: 84px; }
+.gal-main {
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 3vw, 36px);
+  background: linear-gradient(165deg, var(--surface-3), var(--surface-2));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  min-height: 320px;
+}
+.gal-main img {
+  width: auto;
+  max-width: 100%;
+  max-height: 430px;
+  height: auto;
+  border-radius: 2px 7px 7px 2px;
+  box-shadow: 0 18px 36px -16px rgba(16, 19, 26, .42), 0 2px 6px rgba(16, 19, 26, .12);
+  border: 1px solid rgba(16, 19, 26, .08);
+  transition: opacity .12s ease;
+}
+.gal-thumbs { display: flex; gap: 10px; margin-top: 12px; }
+.gal-thumb {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 84px;
+  padding: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  cursor: pointer;
+  transition: border-color .12s ease, box-shadow .12s ease;
+}
+.gal-thumb img { max-height: 100%; width: auto; border-radius: 1px 3px 3px 1px; }
+.gal-thumb:hover { border-color: var(--text-3); }
+.gal-thumb.is-on { border-color: var(--action); box-shadow: 0 0 0 2px rgba(26, 107, 60, .18); }
+
+/* ---- buy box ---- */
+.pdp-buy { max-width: 40rem; }
+.pdp-title { font-size: clamp(1.45rem, 3vw, 2.05rem); line-height: 1.2; margin-bottom: 10px; }
+.pdp-sub { margin: 0 0 14px; font-size: 1rem; line-height: 1.6; color: var(--text-2); }
+
+.pdp-rating { margin-bottom: 18px; }
+.rv-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.rv-big { display: grid; gap: 2px; justify-items: start; }
+.rv-big b { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.rv-count { font-size: .85rem; color: var(--text-3); }
+.starts { color: var(--star); letter-spacing: .06em; font-size: 1.05rem; }
+.starts-off { color: var(--border-strong); }
+.rv-bars { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; min-width: 190px; }
+.rv-bars li { display: flex; align-items: center; gap: 8px; font-size: .78rem; color: var(--text-3); }
+.rv-b { width: 40px; flex: none; }
+.rv-bar { flex: 1; height: 7px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.rv-bar > span { display: block; height: 100%; background: var(--star); border-radius: 4px; }
+.rv-n { width: 22px; text-align: right; flex: none; }
+
+.rv-empty {
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+}
+.rv-empty-h { margin: 0 0 4px; font-size: .9rem; font-weight: 700; }
+.rv-empty-p { margin: 0; font-size: .86rem; line-height: 1.55; color: var(--text-3); }
+.rv-empty-p a { color: var(--action); font-weight: 600; }
+
+/* price: the loudest thing in the buy box */
+.pdp-price { margin: 18px 0 16px; }
+.pdp-price .price { font-size: 1.9rem; font-weight: 800; letter-spacing: -.035em; }
+.pdp-price .price del { font-size: .95rem; }
+
+.pdp-included {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  font-size: .92rem;
+  color: var(--text-2);
+}
+.pdp-included li { display: flex; gap: 9px; align-items: flex-start; }
+.pdp-included li::before {
+  content: "";
+  flex: none;
+  width: 16px; height: 16px; margin-top: 2px;
+  border-radius: 50%;
+  background: #d8f0e3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='%230f7b46' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;
+}
+
+.pdp-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin-bottom: 20px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.pdp-facts > div { display: grid; gap: 2px; padding: 11px 13px; background: var(--surface); }
+.pdp-facts span { font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
+.pdp-facts b { font-size: .92rem; font-weight: 700; }
+
+.pdp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.pdp-actions .button-lg { flex: 1 1 220px; }
+.pdp-note { margin: 0; font-size: .82rem; line-height: 1.55; color: var(--text-3); }
+.pdp-note a { color: var(--text-2); }
+
+/* ---- sections below the fold ---- */
+.pdp-section {
+  padding-block: clamp(22px, 3vw, 34px);
+  border-top: 1px solid var(--border);
+}
+.pdp-section h2 { font-size: clamp(1.1rem, 2vw, 1.35rem); margin-bottom: 10px; }
+.pdp-lead { margin: 0 0 8px; font-size: 1rem; font-weight: 600; }
+.pdp-body { margin: 0; max-width: 68ch; font-size: .95rem; line-height: 1.65; color: var(--text-2); }
+
+.rv-list { display: grid; gap: 16px; max-width: 68ch; }
+.rv { padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.rv:last-child { border-bottom: 0; padding-bottom: 0; }
+.rv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
+.rv-name { font-size: .9rem; font-weight: 700; }
+.rv-date { font-size: .8rem; color: var(--text-3); }
+.rv-text { margin: 0; font-size: .93rem; line-height: 1.6; color: var(--text-2); }
+
+.also-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 14px;
+}
+.also { display: grid; gap: 7px; text-decoration: none; }
+.also img {
+  width: 100%;
+  height: auto;
+  border-radius: 1px 4px 4px 1px;
+  border: 1px solid var(--border);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.also:hover img { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+.also span { font-size: .8rem; font-weight: 600; line-height: 1.35; color: var(--text-2); }
+.also:hover span { color: var(--action); }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---- product page, small screens ---- */
+@media (max-width: 860px) {
+  .pdp { grid-template-columns: 1fr; gap: 22px; }
+  .pdp-gallery { position: static; }
+  .gal-main { min-height: 240px; padding: 20px; }
+  .gal-main img { max-height: 300px; }
+  .pdp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pdp-actions .button-lg { flex: 1 1 100%; }
+}
+@media (max-width: 480px) {
+  .rv-sum { gap: 12px; }
+  .rv-big b { font-size: 1.6rem; }
+  .rv-bars { min-width: 0; flex: 1; }
+}
+
+html[data-theme="dark"] .gal-main,
+html[data-theme="contrast"] .gal-main { background: var(--surface-3); }
+html[data-theme="dark"] .pdp-included li::before,
+html[data-theme="contrast"] .pdp-included li::before {
+  background-color: #17321f;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='%234ade80' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+html[data-theme="dark"] .rv-empty, html[data-theme="contrast"] .rv-empty { border-color: var(--border-strong); }
+
+/* --- product page: breadcrumb + questions ------------------------------- */
+.pdp-crumbs {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  font-size: .82rem; color: var(--text-2); margin-bottom: 10px;
+}
+.pdp-crumbs a { color: var(--text-2); text-decoration: none; border-bottom: 1px solid transparent; }
+.pdp-crumbs a:hover { color: var(--action); border-bottom-color: currentColor; }
+.pdp-crumbs [aria-current] { color: var(--text); }
+
+.pdp-faq { margin: 0; max-width: 68ch; }
+.pdp-faq dt {
+  font-weight: 700; font-size: .95rem; margin-top: 18px;
+  color: var(--text); line-height: 1.4;
+}
+.pdp-faq dt:first-child { margin-top: 0; }
+.pdp-faq dd {
+  margin: 5px 0 0; font-size: .92rem; line-height: 1.65; color: var(--text-2);
+}
+@media (prefers-color-scheme: dark) {
+  .pdp-crumbs [aria-current] { color: #e8eaed; }
+}
+
+/* --- product page: no-JS review note ------------------------------------ */
+.rv-nojs {
+  margin: 14px 0 0; padding: 12px 14px; font-size: .88rem; line-height: 1.6;
+  color: var(--text-2); background: var(--surface-2);
+  border: 1px solid var(--line, #dcdfe3); border-radius: var(--radius);
+}

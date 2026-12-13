@@ -51,6 +51,14 @@ const printables = [
   ['306-05', 'Meri Pehli Hindi Barakhadi Kitaab', '3–6 years', 1, 'ages-3-6'],
   ['306-06', 'Meri Pehli Hindi Aadhe Akshar Kitaab', '3–6 years', 1, 'ages-3-6'],
 ].map(([id, title, age, bookCount, collection]) => ({id, title, age, bookCount, collection}));
+/* Ids that have a generated page under /books/<id>/. Kept in sync with
+   tools/build-book-pages.py; a row added to the sheet with a new id simply
+   opens the dialog until its page exists. */
+const PRODUCT_PAGES = new Set([
+  'bundle', '01', '02', '03', '04', '05', '06', '07', '08', '09', '10',
+  '306-01', '306-02', '306-03', '306-04', '306-05', '306-06',
+]);
+
 const form = byId('payment-form');
 const submit = form.querySelector('[type="submit"]');
 const gatewayField = form.elements.namedItem('gateway');
@@ -234,25 +242,48 @@ function productCard(product) {
   const description = element('div', null, bundle ? 'bundle-meta' : 'book-meta');
   const price = element('span', null, 'price');
   renderPrice(price, product);
-  const action = element('button', bundle ? 'Bundle details' : 'Book details', 'button');
-  action.type = 'button';
-  action.setAttribute('aria-label', action.textContent + ' · ' + product.title);
-  action.addEventListener('click', () => openBookDetails(product));
+
+  /* Every book has its own page now (tools/build-book-pages.py), so the
+     whole card is a link to it. The dialog stays as the fallback for a
+     product id that has no page — an unknown or future row in the sheet
+     still opens something instead of 404ing. */
+  const href = './' + encodeURIComponent(product.id) + '/';
+  const hasPage = PRODUCT_PAGES.has(product.id);
+  const action = element(hasPage ? 'a' : 'button', bundle ? 'See the bundle' : 'View details', 'button');
+  if (hasPage) {
+    action.href = href;
+    action.setAttribute('aria-label', 'View details for ' + product.title);
+  } else {
+    action.type = 'button';
+    action.setAttribute('aria-label', action.textContent + ' · ' + product.title);
+    action.addEventListener('click', () => openBookDetails(product));
+  }
   const purchase = element('div', null, 'purchase');
   purchase.append(price, action);
   const heading = element('h4');
-  const title = element('button', product.title, 'book-title-button');
-  title.type = 'button';
-  title.addEventListener('click', () => openBookDetails(product));
+  let title;
+  if (hasPage) {
+    title = element('a', product.title, 'book-title-button');
+    title.href = href;
+  } else {
+    title = element('button', product.title, 'book-title-button');
+    title.type = 'button';
+    title.addEventListener('click', () => openBookDetails(product));
+  }
   heading.append(title);
   description.append(heading, element('p', product.age, 'detail'));
   if (bundle) {
     card.append(description, purchase);
   } else {
-    const art = element('button', null, 'book-art');
-    art.type = 'button';
-    art.setAttribute('aria-label', 'Open ' + product.title);
-    art.addEventListener('click', () => openBookDetails(product));
+    const art = element(hasPage ? 'a' : 'button', null, 'book-art');
+    if (hasPage) {
+      art.href = href;
+      art.setAttribute('aria-label', 'Open ' + product.title);
+    } else {
+      art.type = 'button';
+      art.setAttribute('aria-label', 'Open ' + product.title);
+      art.addEventListener('click', () => openBookDetails(product));
+    }
     const image = element('img');
     image.src = './covers/' + product.id + '.jpg';
     image.width = 438;
@@ -546,3 +577,72 @@ byId('retry-catalogue').addEventListener('click', loadCatalogue);
 byId('check-payment').addEventListener('click', () => void showReceipt());
 void loadCatalogue();
 if (activeOrder) void showReceipt();
+
+/* =========================================================
+   PRODUCT PAGE (/books/<id>/)
+   ---------------------------------------------------------
+   The same catalogue call the shop uses, filtered to one
+   product. Kept in this file rather than a second script so
+   there is one place that knows how a price is rendered and
+   how checkout is opened — a second copy of that logic is how
+   a shop starts showing two different prices for one book.
+   ========================================================= */
+(() => {
+  const main = document.getElementById('pdp-price');
+  if (!main) return;                       // not a product page
+
+  const bookId = main.dataset.book;
+  const buy = byId('pdp-buy');
+
+  /* Gallery: swap the large image when a thumbnail is chosen.
+     No lightbox — the inside pages open full size in a new tab
+     from the "Look inside" button, which is the same thing a
+     lightbox does minus the code and the focus trap. */
+  const galImage = byId('gal-image');
+  for (const thumb of document.querySelectorAll('.gal-thumb')) {
+    thumb.addEventListener('click', () => {
+      const src = thumb.dataset.src;
+      if (!src || !galImage) return;
+      galImage.src = src;
+      document.querySelectorAll('.gal-thumb').forEach(t => t.classList.toggle('is-on', t === thumb));
+    });
+  }
+
+  let product = null;
+
+  function paintPrice(product) {
+    const node = main.querySelector('.price') || element('span', null, 'price');
+    node.replaceChildren();
+    if (Number.isSafeInteger(product.amountMinor)) {
+      if (product.baseMinor > product.amountMinor) node.append(element('del', displayPrice(product.baseMinor)));
+      node.append(document.createTextNode(displayPrice(product.amountMinor)));
+    } else {
+      node.textContent = 'Price confirmed by email';
+    }
+    main.replaceChildren(node);
+  }
+
+  /* The catalogue comes from the Worker, so a failure here must not leave a
+     dead buy button — the request-a-link path already exists for exactly
+     this state and is one line below. */
+  (async () => {
+    try {
+      const data = await request('/catalog');
+      const products = Array.isArray(data.products) ? data.products : [];
+      loadCurrencies(data.fx);
+      product = products.find(p => p.id === bookId) || null;
+      if (product) paintPrice(product);
+    } catch (e) {
+      main.replaceChildren(element('span', null, 'price', 'Price confirmed by email'));
+    }
+  })();
+
+  if (buy) {
+    buy.addEventListener('click', () => {
+      if (product) { openCheckout(product); return; }
+      /* No catalogue: fall back to the request form in the dialog, which is
+         the same path a buyer takes when a gateway is down. */
+      openBookDetails(undefined);
+    });
+  }
+})();
