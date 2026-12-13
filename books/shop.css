@@ -153,3 +153,311 @@ html[data-theme="contrast"] :is(.bundle, .book-art, .hero-books::before) { backg
   font-weight: 650;
   text-underline-offset: 0.2em;
 }
+
+/* =========================================================
+   MODERN SHOP LAYER — 13 Dec 2026
+   ---------------------------------------------------------
+   The page had a warm-paper editorial look that read as a
+   blog post, not a shop. A buying page has to answer three
+   questions in the first screen — what is it, how much, is
+   it safe — and then get out of the way. This layer keeps
+   the paper palette (it is what makes the covers look
+   printed) but gives it the spacing, weight and card rhythm
+   a modern store has.
+
+   Nothing here adds a dependency: no webfont, no icon set,
+   no JS. Pure CSS on top of the existing markup.
+   ========================================================= */
+
+.shop-wrap { width: min(1180px, calc(100% - 44px)); }
+
+/* ---- hero -------------------------------------------------- */
+.shop-hero {
+  min-height: 0;
+  grid-template-columns: 1.15fr .85fr;
+  gap: clamp(24px, 5vw, 64px);
+  padding-block: clamp(40px, 6vw, 76px) clamp(36px, 5vw, 60px);
+  border-bottom: 0;
+}
+.hero-copy { max-width: 34rem; }
+.shop-hero h1 {
+  font-size: clamp(2.15rem, 5vw, 3.65rem);
+  line-height: 1.03;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+  font-size: .73rem;
+  letter-spacing: .13em;
+  color: var(--green);
+}
+.eyebrow .dot {
+  width: .48em; height: .48em; border-radius: 50%;
+  background: #2f8f57; box-shadow: 0 0 0 3px #2f8f5726;
+}
+.lede {
+  font-size: clamp(1rem, 1.35vw, 1.11rem);
+  line-height: 1.6;
+  margin-block: 18px 26px;
+  max-width: 40ch;
+}
+
+/* ---- buttons: one clear primary ---------------------------- */
+.hero-actions, .free-book-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.hero-actions > a:not(.button) { display: none; }   /* superseded by the buttons above */
+.button {
+  border-radius: 10px;
+  min-height: 46px;
+  padding: 11px 20px;
+  font-weight: 640;
+  letter-spacing: -.005em;
+  box-shadow: 0 1px 2px #14281f14;
+  transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
+}
+.button:hover { transform: translateY(-1px); box-shadow: 0 4px 14px #14281f1f; }
+.button:active { transform: translateY(0); }
+.button-lg { min-height: 52px; padding: 14px 26px; font-size: 1.02rem; border-radius: 12px; }
+.button-ghost {
+  background: transparent;
+  color: var(--green);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.button-ghost:hover { background: #ffffffb3; border-color: var(--green); }
+
+/* ---- trust row: the three things a buyer checks ------------- */
+.trust-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  margin: 30px 0 0;
+  padding: 20px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.trust-row li { display: grid; gap: 1px; font-size: .83rem; line-height: 1.4; }
+.trust-row strong { font-size: .92rem; color: var(--ink); font-weight: 700; }
+.trust-row span { color: var(--muted); }
+
+/* ---- hero covers: a real stacked shelf ---------------------- */
+.hero-books { min-height: clamp(280px, 32vw, 400px); }
+.hero-books::before {
+  inset: 10% 6%;
+  border-radius: 24px;
+  background: radial-gradient(circle at 50% 60%, #f0dcb7, #f6ecd8 62%, transparent 72%);
+}
+.hero-books img {
+  width: 40%;
+  border-radius: 3px 9px 9px 3px;
+  box-shadow: 0 18px 34px -12px #35291f5c, 0 3px 8px #35291f26;
+  border: 1px solid #3529181f;
+  transition: transform .3s cubic-bezier(.2,.7,.3,1);
+}
+.hero-books img:nth-child(1) { transform: translateX(-54%) rotate(-11deg); }
+.hero-books img:nth-child(2) { transform: translateX(54%) rotate(11deg); }
+.hero-books img:nth-child(3) { transform: translateY(-4px) rotate(-1deg) scale(1.04); }
+.hero-books:hover img:nth-child(1) { transform: translateX(-60%) rotate(-13deg); }
+.hero-books:hover img:nth-child(2) { transform: translateX(60%) rotate(13deg); }
+
+/* ---- free book: an actual offer, not an essay --------------- */
+.free-book {
+  display: grid;
+  grid-template-columns: minmax(0, 190px) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 44px);
+  align-items: center;
+  margin: clamp(28px, 4vw, 45px) 0 0;
+  padding: clamp(22px, 3.4vw, 38px);
+  border-radius: 18px;
+  background:
+    linear-gradient(135deg, #ffffff 0%, #fbf7ee 55%, #f5ecda 100%);
+  border: 1px solid #e4dcc9;
+  box-shadow: 0 1px 2px #14281f0d, 0 10px 30px -18px #14281f3d;
+}
+.free-book-art { display: grid; place-items: center; }
+.free-book-art img {
+  width: 100%;
+  max-width: 175px;
+  height: auto;
+  border-radius: 3px 8px 8px 3px;
+  box-shadow: 0 14px 26px -12px #35291f5c;
+  border: 1px solid #3529181a;
+}
+.free-book-copy h2 { font-size: clamp(1.5rem, 2.6vw, 2.05rem); letter-spacing: -.025em; }
+.free-book-copy > p { margin: 12px 0 0; color: var(--muted); line-height: 1.6; max-width: 46ch; }
+.free-book-facts {
+  display: grid;
+  gap: 7px;
+  margin: 18px 0 22px;
+  padding: 0;
+  list-style: none;
+  font-size: .9rem;
+  color: var(--ink);
+}
+.free-book-facts li { display: flex; gap: 9px; align-items: flex-start; }
+.free-book-facts li::before {
+  content: "✓";
+  color: #2f8f57;
+  font-weight: 800;
+  flex: none;
+  margin-top: 1px;
+}
+
+/* ---- catalogue --------------------------------------------- */
+.catalogue-head { align-items: end; margin-bottom: 26px; }
+.catalogue-head h2 { letter-spacing: -.03em; }
+.currency-bar {
+  gap: 8px 12px;
+  margin-bottom: 22px;
+  padding: 11px 15px;
+  border-radius: 11px;
+  background: #ffffff99;
+  border: 1px solid var(--line);
+  width: fit-content;
+}
+.currency-bar label { font-size: .82rem; color: var(--muted); font-weight: 600; }
+.currency-bar select {
+  display: inline-block;
+  min-height: 38px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  width: auto;
+}
+
+/* gaps breathe; the grid is the product list */
+.book-grid { gap: 18px; }
+.book-collection + .book-collection { margin-top: 48px; }
+.book-collection .section-header { margin-bottom: 18px; }
+.book-collection .section-header h3 {
+  font-size: clamp(1.3rem, 2.2vw, 1.7rem);
+  letter-spacing: -.02em;
+}
+
+/* ---- book cards: image first, price pinned ------------------ */
+.book-card {
+  border-radius: 14px;
+  border: 1px solid #e3dfd2;
+  background: var(--white);
+  box-shadow: 0 1px 2px #14281f0f;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.book-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px -16px #14281f47, 0 2px 6px #14281f14;
+  border-color: #c9c4b2;
+}
+.book-art { padding: 26px 14px; aspect-ratio: 4 / 3; }
+.book-art img {
+  height: 100%;
+  max-height: 200px;
+  width: auto;
+  border-radius: 2px 6px 6px 2px;
+  box-shadow: 0 10px 20px -10px #382d2a52, 0 1px 3px #382d2a1f;
+  transition: transform .2s ease;
+}
+.book-card:hover .book-art img { transform: scale(1.035) rotate(-.6deg); }
+.book-meta { padding: 16px 17px 18px; gap: 8px; }
+.book-meta .purchase {
+  padding-top: 12px;
+  border-top: 1px solid #edeadf;
+  align-items: center;
+}
+.book-meta .price { font-size: 1.06rem; letter-spacing: -.02em; }
+.book-meta .button { min-height: 40px; padding: 8px 15px; border-radius: 9px; font-size: .88rem; }
+
+/* the bundle card gets one accent so it reads as the deal */
+.bundle {
+  border-radius: 16px;
+  background: linear-gradient(135deg, #eef3e7, #e4ecda);
+  border: 1px solid #ccd8c2;
+  box-shadow: 0 1px 2px #14281f0f;
+}
+.bundle h4 { letter-spacing: -.025em; }
+
+/* ---- custom request: collapsed by default ------------------- */
+.book-requests {
+  margin-block: clamp(44px, 6vw, 78px);
+  padding: clamp(22px, 3.4vw, 36px);
+  border-radius: 18px;
+  background: #ffffffb3;
+  border: 1px solid var(--line);
+}
+.request-intro h2 { font-size: clamp(1.35rem, 2.5vw, 1.9rem); letter-spacing: -.025em; }
+.request-intro > p { margin: 12px 0 20px; max-width: 62ch; line-height: 1.62; color: var(--muted); }
+.request-form-wrap > summary { cursor: pointer; list-style: none; width: fit-content; }
+.request-form-wrap > summary::-webkit-details-marker { display: none; }
+.request-form-wrap[open] > summary { display: none; }
+#book-request-form { display: grid; gap: 14px; margin-top: 20px; }
+.request-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+/* ---- policies --------------------------------------------- */
+.shop-policies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: .85rem;
+  color: var(--muted);
+}
+
+/* ---- dialogs: bigger, calmer, easier to close ---------------- */
+dialog {
+  width: min(500px, calc(100% - 28px));
+  border-radius: 16px;
+  box-shadow: 0 30px 70px -24px #14281f8a;
+  border: 1px solid #ddd8ca;
+}
+.dialog-inner { padding: clamp(22px, 3.5vw, 30px); }
+dialog::backdrop { background: #14281fa8; backdrop-filter: blur(2px); }
+
+/* ---- small screens ---------------------------------------- */
+@media (max-width: 860px) {
+  .shop-hero { grid-template-columns: 1fr; gap: 28px; padding-block: 34px 40px; }
+  .hero-copy { max-width: none; }
+  .hero-books { min-height: 250px; order: -1; }
+  .hero-books img { width: 38%; }
+  .book-grid { gap: 13px; }
+}
+@media (max-width: 640px) {
+  .free-book { grid-template-columns: 1fr; text-align: left; }
+  .free-book-art { justify-items: start; }
+  .free-book-art img { max-width: 128px; }
+  .trust-row { gap: 10px 20px; }
+  .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  .book-art { aspect-ratio: 1 / 1; padding: 16px 10px; }
+  .book-art img { max-height: 130px; }
+  .book-meta { padding: 12px 13px 14px; }
+  .book-meta .purchase { flex-direction: column; align-items: stretch; gap: 8px; }
+  .book-meta .button { width: 100%; justify-content: center; }
+  .button-lg { min-height: 48px; padding: 12px 20px; font-size: .97rem; }
+}
+@media (max-width: 400px) {
+  .book-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-card, .book-art img, .button, .hero-books img { transition: none; }
+  .book-card:hover { transform: none; }
+  .book-card:hover .book-art img { transform: none; }
+  .hero-books:hover img:nth-child(1) { transform: translateX(-54%) rotate(-11deg); }
+  .hero-books:hover img:nth-child(2) { transform: translateX(54%) rotate(11deg); }
+}
+
+/* the ages 3–6 shortcut under the hero buttons: a text link, not a third
+   button, so the primary action stays unambiguous */
+.hero-quick {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--green);
+  text-decoration: none;
+  border-bottom: 1px solid #28443333;
+  padding-bottom: 1px;
+}
+.hero-quick:hover { border-bottom-color: var(--green); }

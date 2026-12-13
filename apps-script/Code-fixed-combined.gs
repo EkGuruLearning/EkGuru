@@ -2272,6 +2272,101 @@ function ekReportPaidNoMail_(result, page) {
   });
 }
 
+/* ---------------------------------------------------------------------------
+   ekRecordPaidOrder_ — the safety net when D1 fails (added 13 Dec 2026)
+   ---------------------------------------------------------------------------
+   THE PROBLEM THIS SOLVES
+
+   The Worker's only record of a sale is a D1 row. If D1 is full, down, or
+   slow, the INSERT fails and the buyer's money is gone with no name, no
+   email address and no product attached to it. The buyer writes to support
+   with an order id that EXISTS NOWHERE. That is the single worst outcome
+   this project can produce, and it was the one outcome with no net under it.
+
+   So the Worker now reports the sale HERE FIRST, before it touches D1.
+   A Sheet cannot fill up: the free tier is ten million cells and this tab
+   will never approach it. If D1 then fails, the row below is the record.
+   A person opens the sheet, sees "PAID — send this book by hand", has the
+   email address, and sends the file.
+
+   WHY A SEPARATE KIND FROM payment-mail
+   `payment-mail` is a FAILURE channel: it is painted red and it means "a
+   paid order did not finish". If a sale that is working perfectly arrived
+   through it, red rows would stop meaning anything and the owner would learn
+   to ignore them — which destroys the value of the channel. This kind is a
+   CONFIRMATION channel: it is deliberately calm (level "payment-info") and
+   it is written for every paid order the Worker accepts.
+
+   SO THE OWNER SEES, IN THE SAME TAB:
+     · a calm row for every sale that went through  (this function)
+     · a red row for any sale that broke somewhere   (payment-mail)
+   Which is the whole point: absence of a red row now means something,
+   because the calm rows prove the channel was alive.
+
+   NEVER THROWS. The Worker calls this with ctx.waitUntil and ignores the
+   answer; a throw here would be logged by doPost's catch and reported as a
+   router crash, which would be misleading. Every failure is swallowed and
+   written to error_log instead.
+   -------------------------------------------------------------------------- */
+function ekRecordPaidOrder_(body) {
+  var f = (body && body.fields) || body || {};
+
+  var auth = ekSecretMatches_(body && body.secret);
+  if (auth === "rejected") {
+    ekLogProblem_("warning", "security", "paid-order report rejected (bad secret)",
+      ekRedact_(f.order_id || "").slice(0, 60), {
+        detail: "a paid-order report arrived with a wrong or missing secret; no row was written"
+      });
+    return { ok: false, error: "unauthorized" };
+  }
+
+  var orderId = ekRedact_(f.order_id || f.orderId || "").slice(0, 60);
+  var email = ekRedact_(f.email || f.buyer_email || "").slice(0, 120);
+  var product = ekRedact_(f.product || f.product_title || "").slice(0, 120);
+  var gateway = ekRedact_(f.gateway || "").slice(0, 20);
+  var provider = ekRedact_(f.provider || f.providerId || "").slice(0, 80);
+  var why = ekRedact_(f.detail || "").slice(0, 400);
+
+  /* Same minor-unit discipline as the failure channel: Rs 49 is 4900, and a
+     row that says "INR 4900" would be a 100x lie. Say both. */
+  var amountRaw = f.charged_amount != null ? f.charged_amount : (f.amount == null ? "" : f.amount);
+  var currency = ekRedact_(f.charged_currency || f.currency || "").slice(0, 8).toUpperCase();
+  var amountText = "";
+  if (amountRaw !== "" && amountRaw != null) {
+    var n = Number(String(amountRaw).replace(/[^0-9.\-]/g, ""));
+    if (isFinite(n)) {
+      amountText = currency + " " + (n / 100).toFixed(2) + " (minor " + n + ")";
+    } else {
+      amountText = (currency ? currency + " " : "") + ekRedact_(amountRaw).slice(0, 20);
+    }
+  }
+
+  var what = "PAID — sale recorded before the database write" +
+    (gateway ? " (" + gateway + ")" : "");
+  if (auth === "unset") why = (why ? why + " | " : "") + "UNVERIFIED: EK_REPORT_SECRET is not set";
+
+  try {
+    ekLogProblem_("payment-info", "paid-order", what, orderId, {
+      order_id: orderId,
+      buyer_email: email,
+      email_status: "paid",
+      amount: amountText,
+      product: product,
+      why: [gateway ? "gateway " + gateway : "", provider ? "provider id " + provider : "", why]
+        .filter(function (x) { return x; }).join(" | ")
+    });
+    return { ok: true };
+  } catch (e) {
+    /* If the sheet itself refuses the row, this is exactly the failure the
+       owner must be told about — but there is nowhere left to write it, so
+       at least keep the script's own log honest. */
+    try {
+      Logger.log("ekRecordPaidOrder_ could not write: " + (e && e.message));
+    } catch (ignore) {}
+    return { ok: false, error: "log unavailable" };
+  }
+}
+
 /* ===========================================================================
    ekSetupErrorLog — run this ONCE from the editor
    ===========================================================================
@@ -2665,7 +2760,7 @@ function ekSelfTest() {
    payment-mail handler. A version string that stays the same across a real
    change is worse than no version at all: it makes a stale deployment look
    current. Any future change to the router MUST bump this. */
-var EK_UNIFIED_VERSION = "2.3.0";
+var EK_UNIFIED_VERSION = "2.4.0";
 /* Changes whenever anything in this file changes, without needing a human to
    remember. Read it on /exec to tell "old code" from "new code" at a glance. */
 var EK_BUILD_STAMP = "2026-12-13T20:30+05:30";
@@ -3342,6 +3437,12 @@ function intakePost_(e) {
     }
     if (String(body.kind || "") === "payment-mail") {
       return intakeJson_(ekReportPaymentMail_(body));
+    }
+    /* The confirmation channel. Written for every paid order the Worker
+       accepts, BEFORE it writes to D1, so a sale survives the database
+       disappearing. Calm on purpose — see ekRecordPaidOrder_ above. */
+    if (String(body.kind || "") === "paid-order") {
+      return intakeJson_(ekRecordPaidOrder_(body));
     }
 
     if (typeof ekApplicationAction_ === "function") {

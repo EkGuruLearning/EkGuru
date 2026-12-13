@@ -348,6 +348,49 @@ test('Razorpay checks the saved order and unlocks only the verified book, even a
   }
 });
 
+test('a queued order says so honestly instead of claiming the links vanished', async () => {
+  /* D1 full / D1 down: the payment is real, the Worker could not finish its
+     own bookkeeping, and a human is now in the loop. The buyer must not be
+     told their order disappeared — it did not. */
+  const result = await page({gateways: ['razorpay'], query: '?book=02',
+    getOrderStatus: () => ({productTitle: bookDownload.title, paid: true, emailStatus: 'queued', downloads: []})});
+  try {
+    const {document, checkouts} = result;
+    submitCheckout(document);
+    await waitFor(() => checkouts.length === 1);
+    checkouts[0].handler();
+    await waitFor(() => !document.getElementById('receipt').hidden
+      && /being prepared|preparing/.test(document.getElementById('receipt-message').textContent));
+    const message = document.getElementById('receipt-message').textContent;
+    assert.match(message, /Payment received/);
+    assert.match(message, /within a few minutes/);
+    assert.match(message, /order reference/);
+    assert.doesNotMatch(message, /unavailable/);
+    assert.ok(document.getElementById('receipt-downloads').hidden);
+  } finally {
+    result.close();
+  }
+});
+
+test('a queued order that did get its links says both true things at once', async () => {
+  const result = await page({gateways: ['razorpay'], query: '?book=02',
+    getOrderStatus: () => ({productTitle: bookDownload.title, paid: true, emailStatus: 'queued', downloads: [bookDownload]})});
+  try {
+    const {document, checkouts} = result;
+    submitCheckout(document);
+    await waitFor(() => checkouts.length === 1);
+    checkouts[0].handler();
+    await waitFor(() => !document.getElementById('receipt-downloads').hidden);
+    const message = document.getElementById('receipt-message').textContent;
+    assert.match(message, /Payment confirmed/);
+    assert.match(message, /Download below/);
+    assert.match(message, /preparing an email copy/);
+    assert.deepEqual([...document.querySelectorAll('#downloads a')].map(a => a.href), [bookDownload.url]);
+  } finally {
+    result.close();
+  }
+});
+
 test('reloading a paid bundle receipt shows every included PDF and skips the original book dialog', async () => {
   const bundleLinks = Array.from({length: 10}, (_, index) => ({
     title: 'Included PDF ' + (index + 1),

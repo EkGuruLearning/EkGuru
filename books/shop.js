@@ -356,12 +356,28 @@ function showVerifiedReceipt(result) {
   if (result.productTitle) byId('receipt-heading').textContent = 'Order for ' + result.productTitle;
   const message = byId('receipt-message');
   const downloads = Array.isArray(result.downloads) ? result.downloads : [];
+
+  /* Payment is confirmed — that is the one fact the page may never soften.
+     What varies is how the links are arriving, so each case says the true
+     thing and then names the safety net the buyer actually has.
+
+     `queued` is the new one: the Worker stored the order somewhere the owner
+     can see it but could not finish its own bookkeeping (D1 full, D1 down,
+     a timeout). The buyer has paid, the file exists, and a human is now in
+     the loop. Telling them "unavailable, contact support" in that state was
+     both alarming and inaccurate — the order did not vanish. */
   if (!downloads.length) {
-    message.textContent = 'Payment confirmed. Your download links are unavailable. Contact EkGuru with your order reference for help.';
+    if (result.emailStatus === 'queued') {
+      message.textContent = 'Payment received. Your download link is being prepared — it will also arrive by email within a few minutes. Keep this order reference if you need to write to us.';
+    } else {
+      message.textContent = 'Payment confirmed. Your download links are unavailable. Contact EkGuru with your order reference for help.';
+    }
     return;
   }
   if (result.emailStatus === 'sent' || result.emailSent) {
     message.textContent = 'Payment confirmed. We’ve also emailed your download links.';
+  } else if (result.emailStatus === 'queued') {
+    message.textContent = 'Payment confirmed. Download below — we’re also preparing an email copy of these links.';
   } else if (result.emailStatus === 'unavailable') {
     message.textContent = 'Payment confirmed. Download below, or contact EkGuru if you need help getting your links by email.';
   } else {

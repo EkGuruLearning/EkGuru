@@ -64,41 +64,53 @@
       <p class="receipt-reference">Order reference <bdi id="receipt-order-id"></bdi> · <a href="/contact/">Order support</a></p>
     </section>
     <section class="shop-hero" aria-labelledby="page-title">
-      <div>
-        <p class="eyebrow">EkGuru Hindi Learning Series</p>
-        <h1 id="page-title">Printable Hindi books for kids</h1>
-        <p class="lede">Printable A4 PDFs for learning Hindi at home, from first words and rhymes to reading with matras and barakhadi.</p>
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Printable Hindi books</p>
+        <h1 id="page-title">Hindi books your child can hold in their hands</h1>
+        <p class="lede">A4 PDFs you print at home. First words and rhymes for babies, vowels and barakhadi for ages 3–6. Read one page tonight.</p>
         <div class="hero-actions">
-          <a class="button" href="./my-first-hindi-photo-book.pdf" download>Download the free Hindi PDF</a>
-          <a href="./hindi-books-bundle/">10-book bundle · Ages 0–3</a>
-          <a id="browse-ages-3-6" href="./hindi-alphabet-books-for-kids/">Hindi alphabet books · Ages 3–6</a>
+          <a class="button button-lg" href="#free-hindi-book">Start free · 17 pages</a>
+          <a class="button button-ghost" href="#catalogue">See all books</a>
         </div>
+        <a id="browse-ages-3-6" class="hero-quick" href="#ages-3-6">Ages 3–6: vowels, consonants, barakhadi →</a>
+        <ul class="trust-row" aria-label="How ordering works">
+          <li><strong>₹0 to start</strong><span>One full book, no signup</span></li>
+          <li><strong>Instant</strong><span>Download right after payment</span></li>
+          <li><strong>Email backup</strong><span>Links valid for 7 days</span></li>
+        </ul>
       </div>
       <div class="hero-books" aria-hidden="true">
-        <img src="./covers/08.jpg" width="438" height="620" alt="Hindi Vyanjan and First Decoding cover" loading="lazy" decoding="async">
-        <img src="./covers/01.jpg" width="438" height="620" alt="My First Hindi Photo Book cover" loading="lazy" decoding="async">
-        <img src="./covers/05.jpg" width="438" height="620" alt="My First Hindi Stories and Rhymes cover" loading="lazy" decoding="async">
+        <img src="./covers/08.jpg" width="438" height="620" alt="">
+        <img src="./covers/01.jpg" width="438" height="620" alt="">
+        <img src="./covers/05.jpg" width="438" height="620" alt="">
       </div>
     </section>
-    <section class="bundle free-book" id="free-hindi-book" aria-labelledby="free-book-title">
-      <div class="bundle-meta">
-        <p class="eyebrow">Free Hindi PDF · Ages 0–12 months</p>
-        <h2 id="free-book-title">My First Hindi Photo Book</h2>
-        <p>Read the full 17-page picture book. A caregiver guide and photo cards introduce family words, food, animals and familiar objects in Hindi, with Roman pronunciation and English meanings.</p>
-        <p>For parents, caregivers and Hindi tutors, try pointing to a photo, saying the word aloud, and repeating it in a familiar daily routine. You can use it for home practice alongside a Hindi lesson on Preply or with any tutor. The book is made by EkGuru.</p>
-        <h3>A short read-aloud routine</h3>
-        <p>Spend a few minutes together: point to a picture, say the Hindi word, then pause and let your child look or respond. The book shows the word in Devanagari, a Roman pronunciation guide and its English meaning. Follow your child's interest and stop when they have had enough.</p>
-        <p>Try more <a href="../learn/hindi-family-words/">Hindi family words</a> or explore <a href="../learn/hindi/practice/worksheets/">printable Hindi practice</a> for a learner who is ready.</p>
-        <p>If this format works for your family, see what’s included in the <a href="./hindi-books-bundle/">10-book Hindi PDF bundle</a>.</p>
-        <a class="contents-preview" href="./previews/01.jpg">Preview the contents</a>
+    <section class="free-book" id="free-hindi-book" aria-labelledby="free-book-title">
+      <div class="free-book-art">
+        <img src="./covers/01.jpg" width="438" height="620" alt="Cover of My First Hindi Photo Book" loading="lazy" decoding="async">
       </div>
-      <a class="button" href="./my-first-hindi-photo-book.pdf" download>Download free PDF</a>
+      <div class="free-book-copy">
+        <p class="eyebrow">Free · no signup · 17 pages</p>
+        <h2 id="free-book-title">My First Hindi Photo Book</h2>
+        <p>Family words, food, animals and household objects — each one in Devanagari, Roman letters and English. Ages 0–12 months, and still useful at 3.</p>
+        <ul class="free-book-facts">
+          <li>17 A4 pages, print or read on a screen</li>
+          <li>Photo cards you can cut out</li>
+          <li>A short caregiver guide</li>
+        </ul>
+        <div class="free-book-actions">
+          <a class="button button-lg" href="./my-first-hindi-photo-book.pdf" download>Download free PDF</a>
+          <a class="button button-ghost" href="./previews/01.jpg">Preview pages</a>
+        </div>
+      </div>
     </section>
     <section id="catalogue" aria-labelledby="catalogue-heading">
-      <div class="section-header">
-        <h2 id="catalogue-heading">Shop Hindi PDFs</h2>
-        <p>Choose a book to see its contents and payment options.</p>
-        <button class="button" id="open-payment-request" type="button" hidden>Request a payment link</button>
+      <div class="section-header catalogue-head">
+        <div>
+          <h2 id="catalogue-heading">Free and paid books</h2>
+          <p>Tap any cover to see inside before you buy.</p>
+        </div>
+        <button class="button button-ghost" id="open-payment-request" type="button" hidden>Request a payment link</button>
       </div>
       <div id="catalogue-currency">
         <div class="currency-bar" id="currency-options">
@@ -114,7 +126,7 @@
       <section id="ages-0-3" class="book-collection" aria-labelledby="ages-0-3-heading" hidden>
         <div class="section-header">
           <h3 id="ages-0-3-heading">Ages 0–3</h3>
-          <p>The 10-book bundle includes the free photo book above.</p>
+          <p>10 PDFs · the free photo book is included.</p>
         </div>
         <div id="bundle"></div>
         <div id="books" class="book-grid"></div>
@@ -122,62 +134,70 @@
       <section id="ages-3-6" class="book-collection" aria-labelledby="ages-3-6-heading" hidden>
         <div class="section-header">
           <h3 id="ages-3-6-heading">Ages 3–6</h3>
-          <p>Practise Hindi vowels, consonants and reading with six individual PDFs. <a href="./hindi-alphabet-books-for-kids/">Compare the books and previews</a>.</p>
+          <p>Six PDFs · vowels, consonants, matras, barakhadi. <a href="./hindi-alphabet-books-for-kids/">Compare all six</a></p>
         </div>
         <div id="books-ages-3-6" class="book-grid"></div>
       </section>
       <noscript><p>Enable JavaScript to see book details and request a payment link.</p></noscript>
     </section>
     <section id="book-requests" class="book-requests" aria-labelledby="book-request-heading">
-      <div class="section-header">
-        <h2 id="book-request-heading">Tell us what book you’d like</h2>
+      <div class="request-intro">
+        <h2 id="book-request-heading">Want a book made for your child?</h2>
+        <p>We can build a PDF around your family — Nani and Dada, your house, your routine. Tell us what you need and we reply by email with a price before you pay anything.</p>
+        <details class="request-form-wrap">
+          <summary class="button button-ghost">Describe your book</summary>
+          <form id="book-request-form">
+            <div class="request-grid">
+              <label>Your name<input name="name" autocomplete="name" maxlength="80" required></label>
+              <label>Email<input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+              <label>What are you looking for?
+                <select name="request" required>
+                  <option value="interest">A book or bundle I can buy now</option>
+                  <option value="custom">A personalised book for my child</option>
+                </select>
+              </label>
+              <label id="request-book-field">Which book or bundle?
+                <select id="request-book" name="book">
+                  <option value="Any Hindi PDF or unsure">Any book or I'm still deciding</option>
+                  <option value="Complete Hindi PDF Bundle">Complete Hindi PDF Bundle</option>
+                </select>
+              </label>
+              <label>Child's age group
+                <select name="age" required>
+                  <option value="">Select</option>
+                  <option>Under 1 year</option><option>1–2 years</option><option>2–3 years</option>
+                  <option>3–5 years</option><option>5–8 years</option><option>9 years or older</option>
+                </select>
+              </label>
+              <label>Book language
+                <select name="language" required>
+                  <option value="">Select</option>
+                  <option>Hindi</option><option>Hindi and English</option>
+                  <option>Another language</option><option>Not sure yet</option>
+                </select>
+              </label>
+              <label id="request-photos-field" hidden>Include family photos?
+                <select name="photos">
+                  <option>Possibly, tell me how</option>
+                  <option>Yes, I would like family photos</option>
+                  <option>No, use illustrations</option>
+                </select>
+              </label>
+            </div>
+            <label>What should the book help your child learn?
+              <textarea name="details" rows="4" maxlength="1500" placeholder="First Hindi words, family names like Nani and Dada, daily routines, short stories…"></textarea>
+            </label>
+            <p class="request-note">Please don't send photos or children's full names here. For a personalised book we'll discuss details and price by email first.</p>
+            <div class="request-trap" hidden><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+            <label class="request-consent"><input type="checkbox" name="consent" required> EkGuru may email me about this request.</label>
+            <div class="request-actions">
+              <button class="button" type="submit">Send request</button>
+              <p id="book-request-status" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </details>
+        <noscript><p>Enable JavaScript for the form or <a href="/contact/">contact EkGuru</a> about a book.</p></noscript>
       </div>
-      <p>Register your interest in a book or request a printable PDF made for your child. We can discuss using family photos to help your child recognize familiar people and routines while learning Hindi.</p>
-      <form id="book-request-form">
-        <div class="request-grid">
-          <label>Parent or guardian name<input name="name" autocomplete="name" maxlength="80" required></label>
-          <label>Your email<input name="email" type="email" autocomplete="email" maxlength="120" required></label>
-          <label>What are you looking for?
-            <select name="request" required>
-              <option value="interest">I’m interested in a book or bundle</option>
-              <option value="custom">I’d like a personalized PDF</option>
-            </select>
-          </label>
-          <label id="request-book-field">Which book or bundle?
-            <select id="request-book" name="book">
-              <option value="Any Hindi PDF or unsure">Any book or I’m still deciding</option>
-              <option value="Complete Hindi PDF Bundle">Complete Hindi PDF Bundle</option>
-            </select>
-          </label>
-          <label>Child’s age group
-            <select name="age" required>
-              <option value="">Select an age group</option>
-              <option>Under 1 year</option><option>1–2 years</option><option>2–3 years</option>
-              <option>3–5 years</option><option>5–8 years</option><option>9 years or older</option>
-            </select>
-          </label>
-          <label>Book language
-            <select name="language" required>
-              <option value="">Select a language</option>
-              <option>Hindi</option><option>Hindi and English</option><option>Another language</option><option>Not sure yet</option>
-            </select>
-          </label>
-          <label id="request-photos-field" hidden>Include family photos?
-            <select name="photos"><option>Possibly, tell me how</option><option>Yes, I would like family photos</option><option>No, use illustrations</option></select>
-          </label>
-        </div>
-        <label>What should the book help your child learn?
-          <textarea name="details" rows="5" maxlength="1500" placeholder="For example, first Hindi words, family names like Nani and Dada, everyday routines, or short stories. Add a preferred language, topic, or reading level."></textarea>
-        </label>
-        <p class="request-note">Keep photos, photo links and children’s full names out of this form. For a custom book, we’ll discuss the details and price with you by email before you share any images.</p>
-        <div class="request-trap" hidden><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
-        <label class="request-consent"><input type="checkbox" name="consent" required> EkGuru may email me about this request.</label>
-        <div class="request-actions">
-          <button class="button" type="submit">Send book request</button>
-          <p id="book-request-status" role="status" aria-live="polite"></p>
-        </div>
-      </form>
-      <noscript><p>Enable JavaScript for the form or <a href="/contact/">contact EkGuru</a> about a book.</p></noscript>
     </section>
     <p class="shop-policies"><a href="/contact/">Order support</a><a href="/terms/#pdf-refunds">PDF refund policy</a></p>
   </main>
