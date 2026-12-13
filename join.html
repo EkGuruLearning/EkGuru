@@ -555,6 +555,7 @@ and is applied without blocking rendering. */
 <label for="jw-price">Your price per lesson, in USD<span class="req" aria-hidden="true">*</span></label>
 <input aria-describedby="jw-price-h" data-label="Price" data-rule="price" id="jw-price" inputmode="numeric" max="200" min="1" name="rate_usd" required="" step="1" type="number"/>
 <p class="jw-help" id="jw-price-h">$1–$200. This is the amount you receive; the site displays it in the student's currency at the day's rate. Most new tutors start between $4 and $10.</p>
+<p class="jw-help">Please enter the amount in <b>US dollars only</b> — not rupees. If you write an Indian rupee figure here and pick INR below, nobody can tell what you meant.</p>
 <p class="jw-err" id="jw-price-e"></p>
 </div>
 <div class="jw-field">
@@ -643,14 +644,14 @@ and is applied without blocking rendering. */
 </div>
 <div class="jw-row">
 <div class="jw-field">
-<label for="jw-currency">Currency<span class="opt">optional</span></label>
+<label for="jw-currency">Currency you quoted the price in<span class="opt">optional</span></label>
 <select aria-describedby="jw-currency-h" data-label="Currency" id="jw-currency" name="currency">
 <option value="">Select</option>
 <option value="USD">USD — US dollar</option>
 <option value="INR">INR — Indian rupee</option>
 </select>
 <p class="jw-err" id="jw-currency-e"></p>
-<p class="jw-help" id="jw-currency-h">Students pay in USD on this site, so an INR price is converted at checkout.</p>
+<p class="jw-help" id="jw-currency-h">Leave this as USD if the price above is in dollars (the normal case). Pick INR <b>only</b> if the figure above is in rupees — we will convert it and confirm the dollar price with you before publishing.</p>
 </div>
 <div class="jw-field">
 <label for="jw-contact-pref">How should we contact you first?<span class="opt">optional</span></label>
