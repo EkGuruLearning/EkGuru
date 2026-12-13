@@ -308,6 +308,7 @@
     (recs || []).forEach(function (r) {
       var id = String(r.product || "").trim().toLowerCase();
       if (!id) return;                       /* tutor row, not a book row */
+      r.__book = 1;                          /* the tutor pass skips these */
       var why = validate(r);
       if (why.length) {
         if (root.console && console.warn) {
@@ -388,8 +389,13 @@
     recs = recs || LAST_RECS || [];
 
     /* Book rows ride in the same feed; split them off first so the
-       tutor path below never sees a row it cannot bucket. */
+       tutor path below never sees a row it cannot bucket — without
+       this the tutor pass logged "unknown tutor id" for every book
+       row, which reads like a broken sheet when it is normal. */
     try { applyProducts(recs); } catch (e) {}
+    if (recs.some(function (r) { return r && r.product; })) {
+      recs = recs.filter(function (r) { return !r || !r.product; });
+    }
 
     var T = root.EKGURU_TUTORS || [];
     var byTutor = {}, unknown = [], skipped = [];
