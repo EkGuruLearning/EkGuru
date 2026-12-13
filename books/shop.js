@@ -142,7 +142,7 @@ displayCurrency.addEventListener('change', () => {
   try { localStorage.setItem(currencyPreferenceKey, preferredCurrency); } catch {
     // Currency selection still works for the current page when storage is blocked.
   }
-  for (const node of document.querySelectorAll('#catalogue .price[data-amount-minor], #book-details-price[data-amount-minor]')) {
+  for (const node of document.querySelectorAll('#catalogue .price[data-amount-minor], #product-related .price[data-amount-minor], #book-details-price[data-amount-minor]')) {
     renderPrice(node, { amountMinor: Number(node.dataset.amountMinor), baseMinor: Number(node.dataset.baseMinor) });
   }
   if (dialog.open) renderCheckout();
@@ -235,6 +235,7 @@ function renderProductPage(product) {
   byId('product-crumb-title').textContent = product.title;
   const gallery = byId('product-gallery');
   gallery.hidden = isCollection(product);
+  byId('book-details-product').classList.toggle('product-is-bundle', gallery.hidden);
   const image = byId('product-main-image');
   const cover = byId('product-cover-button');
   const sample = byId('product-preview-button');
@@ -407,6 +408,7 @@ function renderCatalogue(products, sampleVisible = false) {
   if (products.length && (openBookOnLoad || (openRequestOnLoad && requestable.length))) {
     const linkedProduct = openBookOnLoad && products.find(product => product.id === linkedBook);
     if (linkedProduct || openRequestOnLoad) openBookDetails(linkedProduct || undefined);
+    else if (openBookOnLoad) byId('book-details-title').textContent = 'Book unavailable';
     openBookOnLoad = false;
     openRequestOnLoad = false;
   }
@@ -601,8 +603,16 @@ form.addEventListener('submit', async event => {
     if (['product_unavailable', 'price_changed', 'quote_changed', 'currency_unavailable', 'unsupported_currency'].includes(error.message)) {
       dialog.close();
       await loadCatalogue();
-      byId('catalogue-status').textContent = 'Availability or pricing has changed. Choose an available book to see its current total.';
-      byId('catalogue-heading').scrollIntoView();
+      if (detailsDialog.classList.contains('store-product-page')) {
+        const refreshed = catalogue.find(item => item.id === detailProduct?.id);
+        if (!refreshed) { location.assign('/books/'); return; }
+        renderBookDetails(refreshed, true);
+        byId('payment-link-status').textContent = 'Availability or pricing has changed. Check the current total before paying.';
+        byId('book-details-title').scrollIntoView();
+      } else {
+        byId('catalogue-status').textContent = 'Availability or pricing has changed. Choose an available book to see its current total.';
+        byId('catalogue-heading').scrollIntoView();
+      }
     } else if (error.message === 'invalid_customer') {
       message.textContent = 'Check your name, email and phone number, then try again.';
     } else {
