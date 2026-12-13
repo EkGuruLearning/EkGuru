@@ -270,8 +270,48 @@ def page(book, reviews_by_product, all_books) -> str:
     if not is_bundle:
         gallery_extra = (
             f'<button type="button" class="gal-thumb" data-src="{preview}" '
-            f'aria-label="Look inside {esc(title)}">'
-            f'<img src="{preview}" width="438" height="620" alt="" loading="lazy" decoding="async"></button>')
+            f'aria-label="Contents of {esc(title)}">'
+            f'<img src="{preview}" width="438" height="620" alt="" loading="lazy" decoding="async"></button>'
+            f'<button type="button" class="gal-thumb is-wide" data-src="../spreads/{bid}.jpg" '
+            f'aria-label="A sample spread from {esc(title)}">'
+            f'<img src="../spreads/{bid}.jpg" width="1266" height="820" alt="" loading="lazy" decoding="async"></button>')
+
+    # The contents image answers "what is in it"; a spread answers "what does
+    # a page look like". Those are different questions and the second one is
+    # why people buy a workbook they cannot flip through.
+    spread_strip = ""
+    if not is_bundle:
+        spread_strip = (
+            '<figure class="spread-strip">'
+            f'<img src="../spreads/{bid}.jpg" width="1266" height="820" '
+            f'alt="Two sample pages from {esc(title)}: a teaching page and a practice page" '
+            'loading="lazy" decoding="async">'
+            '<figcaption>Two sample pages, at the size they print. '
+            'Every book in the series is A4.</figcaption>'
+            '</figure>')
+
+    inside_section = ""
+    if not is_bundle:
+        inside_section = (
+            '<section class="pdp-section pdp-inside" id="inside" aria-labelledby="inside-h">\n'
+            '    <h2 id="inside-h">Inside this book</h2>\n'
+            '    <p class="pdp-inside-lead">One teaching page, one practice page. '
+            'The letter is large enough to trace with a finger on a phone screen, '
+            'and every page leaves the right half empty for the child to write on.</p>\n'
+            '    <figure class="inside-figure">\n'
+            f'      <img src="../spreads/{bid}.jpg" width="1266" height="820" '
+            f'alt="Sample spread from {esc(title)}" loading="lazy" decoding="async">\n'
+            '      <figcaption>Sample pages shown at print size. The real pages are A4.</figcaption>\n'
+            '    </figure>\n'
+            '    <div class="inside-points">\n'
+            '      <div><b>One idea per page</b><span>A child who turns the page meets the '
+            'next letter, not a wall of text.</span></div>\n'
+            '      <div><b>Print or screen</b><span>The same file works on A4 paper and on a '
+            'tablet — nothing is lost at either size.</span></div>\n'
+            '      <div><b>Room to write</b><span>Each practice box has a dotted midline, so a '
+            'small hand learns where the letter sits.</span></div>\n'
+            '    </div>\n'
+            '  </section>')
 
     included = "".join(f"<li>{esc(x)}</li>" for x in inside)
 
@@ -331,14 +371,14 @@ def page(book, reviews_by_product, all_books) -> str:
 <meta property="og:image" content="https://ekguru.shop/books/covers/{bid}.jpg">
 <meta property="og:url" content="https://ekguru.shop/books/{bid}/">
 <link rel="stylesheet" href="/css/style.min.css">
-<link rel="stylesheet" href="../shop.css?v=shop-v5">
+<link rel="stylesheet" href="../shop.css?v=shop-v6">
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
 <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False, separators=(",", ":"))}</script>
 <script defer src="/js/site-config.js"></script>
 <script defer src="/js/intake.js"></script>
 <script defer src="/js/reviews.js"></script>
-<script defer src="../shop.js?v=product-page-2"></script>
+<script defer src="../shop.js?v=product-page-3"></script>
 <script defer src="../requests.js?v=book-collections-1"></script>
 </head>
 <body class="book-page">
@@ -378,6 +418,7 @@ def page(book, reviews_by_product, all_books) -> str:
           <img src="{cover}" width="438" height="620" alt="" loading="lazy" decoding="async"></button>
         {gallery_extra}
       </div>
+      {spread_strip}
     </div>
 
     <div class="pdp-buy">
@@ -396,6 +437,7 @@ def page(book, reviews_by_product, all_books) -> str:
       <div class="pdp-price" id="pdp-price" data-book="{bid}">
         <span class="price">Price confirmed by email</span>
       </div>
+      <p class="pdp-stock">In stock — the PDF is ready to download</p>
 
       <ul class="pdp-included">{included}</ul>
 
@@ -425,6 +467,8 @@ def page(book, reviews_by_product, all_books) -> str:
       phone, a tablet or paper. Buy it once and keep it.</p>
   </section>
 
+  {inside_section}
+
   <section class="pdp-section" id="reviews" aria-labelledby="reviews-h">
     <h2 id="reviews-h">Reviews</h2>
     <div data-eg-product-reviews="{bid}"{empty_attr}>
@@ -436,6 +480,66 @@ def page(book, reviews_by_product, all_books) -> str:
         to load. With JavaScript off you will still see the price and the buy
         button above.</p>
     </noscript>
+
+    <!--
+      The review form. It asks for the order number from the receipt and
+      nothing else that proves the purchase — no order, no review. The
+      server checks that number against the paid_orders ledger before it
+      writes a row, so this form cannot be used to post an opinion about
+      a book nobody bought. `hidden` until shop.js decides otherwise;
+      a page must never show a form that will be refused.
+    -->
+    <div class="rv-write" id="rv-write" hidden>
+      <h3 class="rv-write-h">Write a review of this book</h3>
+      <p class="rv-write-p">You bought this book, so your review goes up after we
+        read it. Reviews are published with the first name you give here.</p>
+      <form class="rv-form" id="rv-form" novalidate>
+        <input type="hidden" name="product" value="{bid}">
+        <div class="rv-row">
+          <label for="rv-order">Order number <span class="rv-req">(on your receipt and in your email)</span></label>
+          <input id="rv-order" name="order_id" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="3f2a1b4c-1d2e-4f5a-8b6c-7d8e9f0a1b2c" required>
+        </div>
+        <div class="rv-row">
+          <label for="rv-name">Your name</label>
+          <input id="rv-name" name="reviewer_name" type="text" maxlength="60" autocomplete="name" required>
+        </div>
+        <fieldset class="rv-stars">
+          <legend>How many stars?</legend>
+          <div class="rv-star-pick">
+            <input type="radio" id="rv-s5" name="stars" value="5" required><label for="rv-s5" title="5 stars">★<span class="sr-only">5 stars</span></label>
+            <input type="radio" id="rv-s4" name="stars" value="4"><label for="rv-s4" title="4 stars">★<span class="sr-only">4 stars</span></label>
+            <input type="radio" id="rv-s3" name="stars" value="3"><label for="rv-s3" title="3 stars">★<span class="sr-only">3 stars</span></label>
+            <input type="radio" id="rv-s2" name="stars" value="2"><label for="rv-s2" title="2 stars">★<span class="sr-only">2 stars</span></label>
+            <input type="radio" id="rv-s1" name="stars" value="1"><label for="rv-s1" title="1 star">★<span class="sr-only">1 star</span></label>
+          </div>
+        </fieldset>
+        <div class="rv-row">
+          <label for="rv-text">What worked, and what did not?</label>
+          <textarea id="rv-text" name="text" rows="5" maxlength="800" required
+                    placeholder="What your child did with it, which pages you used, what you would change."></textarea>
+          <p class="rv-count-note"><span id="rv-chars">800</span> characters left</p>
+        </div>
+        <div class="rv-row">
+          <label for="rv-email">Email <span class="rv-req">(optional — only if you want a reply)</span></label>
+          <input id="rv-email" name="contact_email" type="email" maxlength="120" autocomplete="email">
+        </div>
+        <label class="rv-consent">
+          <input type="checkbox" name="consent" value="yes" required>
+          <span>I wrote this review and I am happy for EkGuru to publish it.</span>
+        </label>
+        <p class="rv-msg" id="rv-msg" role="status" aria-live="polite"></p>
+        <div class="rv-actions">
+          <button type="submit" class="button" id="rv-submit">Send review</button>
+          <button type="button" class="button button-ghost" id="rv-cancel">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <p class="rv-invite" id="rv-invite">
+      <a class="button button-ghost" href="#rv-write" id="rv-open">I bought this book — write a review</a>
+      <span class="rv-invite-note">You will need the order number from your receipt.</span>
+    </p>
   </section>
 
   <section class="pdp-section" aria-labelledby="faq-h">

@@ -2345,6 +2345,18 @@ function ekRecordPaidOrder_(body) {
     (gateway ? " (" + gateway + ")" : "");
   if (auth === "unset") why = (why ? why + " | " : "") + "UNVERIFIED: EK_REPORT_SECRET is not set";
 
+  /* 2.4.1 — a tab a human can read. The calm error_log row above stays
+     (absence of a red row is a signal, and that signal must not change),
+     but the error_log is a diagnostic channel, not a ledger: it has no
+     product column, its columns are for debugging, and a reviewer cannot
+     look anything up in it. `paid_orders` is the ledger the review gate
+     reads, and the owner can also open it and see the day's sales. */
+  try {
+    ekAppendPaidOrder_(orderId, email, product, amountText, gateway, provider);
+  } catch (e) {
+    try { Logger.log("ekAppendPaidOrder_ could not write: " + (e && e.message)); } catch (ignore) {}
+  }
+
   try {
     ekLogProblem_("payment-info", "paid-order", what, orderId, {
       order_id: orderId,
@@ -2364,6 +2376,113 @@ function ekRecordPaidOrder_(body) {
       Logger.log("ekRecordPaidOrder_ could not write: " + (e && e.message));
     } catch (ignore) {}
     return { ok: false, error: "log unavailable" };
+  }
+}
+
+/* ===========================================================================
+   paid_orders — the ledger the book-review gate reads  (2.4.1)
+   ===========================================================================
+   ekRecordPaidOrder_ already writes a calm row to error_log. That is the
+   signal that the channel is alive, and it is deliberately not a ledger:
+   a reviewer cannot search it, it has no product column, and its shape is
+   for debugging.
+
+   This is the ledger. One row per paid order, created on first use,
+   readable by a human and by intakeBookReviewGate_ below. Rows are
+   append-only; nothing here ever edits or deletes.
+
+   Duplicate protection: the Worker retries a paid-order report, so the
+   same order_id can arrive twice. A second row for the same order would
+   be harmless for the gate but would double-count sales, so the column
+   A lookup below skips an order that is already there.
+   ========================================================================== */
+var EK_PAID_TAB = "paid_orders";
+var EK_PAID_HEADER = ["order_id", "paid_at", "buyer_email", "product",
+                      "amount", "gateway", "provider_id"];
+
+function ekPaidOrdersTab_() {
+  var ss = intakeSpreadsheet_();
+  var tab = ss.getSheetByName(EK_PAID_TAB);
+  if (!tab) {
+    tab = ss.insertSheet(EK_PAID_TAB);
+    tab.appendRow(EK_PAID_HEADER);
+    try { tab.setFrozenRows(1); } catch (e) {}
+    try { tab.setColumnWidth(1, 250); tab.setColumnWidth(3, 210); tab.setColumnWidth(4, 200); } catch (e) {}
+  } else if (tab.getLastRow() === 0) {
+    tab.appendRow(EK_PAID_HEADER);
+  }
+  return tab;
+}
+
+/* NEVER THROWS. Called from ekRecordPaidOrder_, which must not fail. */
+function ekAppendPaidOrder_(orderId, email, product, amountText, gateway, provider) {
+  if (!orderId) return false;
+  var tab = ekPaidOrdersTab_();
+
+  /* An order id is a v4 UUID; compare lowercased so a Worker that upper-
+     cased it on one retry and not the other does not create two rows. */
+  var key = String(orderId).trim().toLowerCase();
+  var last = tab.getLastRow();
+  if (last >= 2) {
+    var seen = tab.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = 0; i < seen.length; i++) {
+      if (String(seen[i][0]).trim().toLowerCase() === key) return false;   /* already logged */
+    }
+  }
+
+  var now = Utilities.formatDate(new Date(),
+    Session.getScriptTimeZone() || "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
+  tab.appendRow([
+    ekFormulaSafe_(String(orderId).slice(0, 60)),
+    ekFormulaSafe_(now + " IST"),
+    ekFormulaSafe_(String(email || "").slice(0, 120)),
+    ekFormulaSafe_(String(product || "").slice(0, 120)),
+    ekFormulaSafe_(String(amountText || "").slice(0, 40)),
+    ekFormulaSafe_(String(gateway || "").slice(0, 20)),
+    ekFormulaSafe_(String(provider || "").slice(0, 80))
+  ]);
+  return true;
+}
+
+/* ----------------------------------------------------------------------------
+   Genuine-review gate for BOOKS (2.4.1)
+   The order id must exist in paid_orders. Read-only: never writes.
+   Mirrors intakeReviewGate_ line for line, so there is one shape to learn.
+   -------------------------------------------------------------------------- */
+function intakeBookReviewGate_(orderId, productId) {
+  var id = String(orderId == null ? "" : orderId).trim().toLowerCase();
+  if (!id) return { ok: false, error: "the order number from your receipt is needed to verify this review" };
+  /* A v4 UUID, which is what the Worker mints. Refusing the shape here means
+     a typo is answered clearly instead of "not found". */
+  if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id)) {
+    return { ok: false, error: "that does not look like an order number — it is on your receipt and in your email, in the form 3f2a1b4c-…" };
+  }
+  try {
+    var tab = intakeSpreadsheet_().getSheetByName(EK_PAID_TAB);
+    if (!tab) return { ok: false, error: "we could not find that order, so the review was not saved" };
+    var last = tab.getLastRow();
+    if (last < 2) return { ok: false, error: "we could not find that order, so the review was not saved" };
+
+    /* One paired read, not a per-row getValue. */
+    var rows = tab.getRange(2, 1, last - 1, 4).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]).trim().toLowerCase() !== id) continue;
+      var bought = String(rows[i][3] || "").trim();   /* column D = product */
+      if (!bought) return { ok: true };               /* order known, product not recorded */
+      /* The buyer may review the book they bought. Match on the product
+         title OR its id, because the Worker records whichever the checkout
+         sent: "Hindi Vyanjan and First Decoding" or "08". Matching loosely
+         on a lowercase substring would let "10" match "110", so this
+         compares whole tokens. */
+      var want = String(productId || "").trim().toLowerCase();
+      var got = bought.toLowerCase();
+      if (got === want || got.split(/[^a-z0-9]+/).indexOf(want) !== -1) return { ok: true };
+      return { ok: false, error: "that order is for a different book, so this review was not saved" };
+    }
+    return { ok: false, error: "we could not find that order, so the review was not saved" };
+  } catch (err) {
+    /* Fail closed: no write when the gate cannot answer. */
+    return { ok: false, error: "we could not verify that order just now, so the review was not saved" };
   }
 }
 
@@ -3338,6 +3457,31 @@ var INTAKE_KINDS = {
       booking_id:    { type: "text",  max: 20,  required: true }
     }
   },
+  /* BOOK reviews (2.4.1). A book has no booking row, so the genuine-review
+     gate uses the thing a book buyer actually has: the PAID ORDER id that
+     was mailed to them and shown on their receipt. The order id is checked
+     against the paid-order rows the Worker writes before it touches D1.
+     No matching paid order -> no review. That is the whole gate, and it is
+     the same principle as the tutor one: a review is a record of a real
+     buyer, not of a stranger with an opinion.
+
+     ⚠️  Requires EK_REPORT_SECRET? No — this is a public form, like every
+     other intake kind. What protects it is that an order id cannot be
+     guessed (it is a v4 UUID minted by the Worker at checkout) and that a
+     row must exist for it in `paid_orders`. */
+  book_review: {
+    tab: "book_reviews_pending",
+    header: ["timestamp", "reference", "status", "product", "reviewer_name", "stars",
+             "text", "contact_email", "order_id", "notes"],
+    fields: {
+      product:       { type: "slug",  max: 20,  required: true },
+      reviewer_name: { type: "text",  max: 60,  required: true },
+      stars:         { type: "int",   min: 1, max: 5, required: true },
+      text:          { type: "text",  max: 800, required: true },
+      contact_email: { type: "email", max: 120 },
+      order_id:      { type: "text",  max: 60,  required: true }
+    }
+  },
   /* Contact-form messages (v1.2.0). Same contract as the other kinds:
      pending row for the owner, nothing echoed back except a reference. */
   contact: {
@@ -3476,6 +3620,13 @@ function intakePost_(e) {
       /* Store the reference the way the bookings tab spells it, so the
          owner can match the two rows by eye. */
       clean.values.booking_id = intakeNormRef_(clean.values.booking_id);
+    }
+
+    /* Same idea for books: the gate is the order id on the buyer's receipt,
+       checked against the paid_orders ledger. */
+    if (kind === "book_review") {
+      var bgate = intakeBookReviewGate_(clean.values.order_id, clean.values.product);
+      if (!bgate.ok) return intakeJson_({ ok: false, error: bgate.error });
     }
 
     var quota = intakeQuota_(kind);

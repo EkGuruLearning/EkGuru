@@ -1070,3 +1070,150 @@ html[data-theme="dark"] .rv-empty, html[data-theme="contrast"] .rv-empty { borde
   color: var(--text-2); background: var(--surface-2);
   border: 1px solid var(--line, #dcdfe3); border-radius: var(--radius);
 }
+
+/* ======================================================================
+   PRODUCT PAGE v2 — the parts that make it read as a shop page rather
+   than a leaflet: a fuller gallery, a buy box that holds the eye, and a
+   review form that looks like something a parent would actually fill in.
+   ====================================================================== */
+
+/* ---- spread strip: real sample pages under the cover ---- */
+.spread-strip { margin-top: 14px; }
+.spread-strip figure { margin: 0; }
+.spread-strip img {
+  width: 100%; height: auto; display: block;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 24px -14px rgba(16, 19, 26, .3);
+}
+.spread-strip figcaption {
+  margin-top: 8px; font-size: .8rem; line-height: 1.5; color: var(--text-3);
+  text-align: center;
+}
+
+/* ---- buy box ---- */
+.pdp-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.pdp-saving {
+  font-size: .85rem; font-weight: 700; color: var(--save);
+  background: #fdf1ef; border-radius: 5px; padding: 2px 7px;
+}
+.pdp-stock {
+  display: flex; align-items: center; gap: 7px;
+  font-size: .87rem; color: var(--action); font-weight: 600; margin: 0 0 16px;
+}
+.pdp-stock::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--action); box-shadow: 0 0 0 3px rgba(26, 107, 60, .15);
+}
+
+.pdp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.pdp-actions .button { flex: 1 1 190px; justify-content: center; }
+
+.pdp-note { font-size: .84rem; line-height: 1.6; color: var(--text-3); }
+
+/* ---- review form ---- */
+.rv-invite {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  margin: 20px 0 0;
+}
+.rv-invite-note { font-size: .84rem; color: var(--text-3); }
+
+.rv-write {
+  margin-top: 20px; padding: clamp(18px, 2.6vw, 26px);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+}
+.rv-write-h { margin: 0 0 6px; font-size: 1.15rem; }
+.rv-write-p { margin: 0 0 18px; font-size: .9rem; line-height: 1.6; color: var(--text-2); }
+
+.rv-form { display: grid; gap: 16px; max-width: 40rem; }
+.rv-row { display: grid; gap: 6px; }
+.rv-row label { font-size: .88rem; font-weight: 600; }
+.rv-req { font-weight: 400; color: var(--text-3); }
+.rv-row input,
+.rv-row textarea {
+  width: 100%; padding: 10px 12px; font: inherit; font-size: .95rem;
+  color: var(--text); background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: var(--radius);
+  transition: border-color .12s ease, box-shadow .12s ease;
+}
+.rv-row input:focus,
+.rv-row textarea:focus {
+  outline: none; border-color: var(--action);
+  box-shadow: 0 0 0 3px rgba(26, 107, 60, .15);
+}
+.rv-row textarea { resize: vertical; min-height: 120px; line-height: 1.6; }
+.rv-count-note { margin: 0; font-size: .78rem; color: var(--text-3); text-align: right; }
+.rv-count-note.is-low { color: var(--save); }
+
+.rv-stars { border: 0; margin: 0; padding: 0; }
+.rv-stars legend { font-size: .88rem; font-weight: 600; padding: 0 0 6px; }
+.rv-star-pick { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
+.rv-star-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rv-star-pick label {
+  font-size: 1.9rem; line-height: 1; cursor: pointer; color: var(--border-strong);
+  transition: color .1s ease, transform .1s ease;
+}
+.rv-star-pick label:hover,
+.rv-star-pick label.is-on { color: var(--star); }
+.rv-star-pick label:hover { transform: scale(1.08); }
+.rv-star-pick input:focus-visible + label {
+  outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px;
+}
+
+.rv-consent {
+  display: flex; align-items: flex-start; gap: 9px;
+  font-size: .87rem; line-height: 1.5; color: var(--text-2);
+}
+.rv-consent input { margin-top: 3px; width: 16px; height: 16px; flex: none; }
+
+.rv-msg { margin: 0; font-size: .89rem; line-height: 1.55; min-height: 1.2em; }
+.rv-msg.is-ok { color: var(--action); font-weight: 600; }
+.rv-msg.is-error { color: var(--save); font-weight: 600; }
+
+.rv-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.rv-actions .button { flex: 1 1 160px; justify-content: center; }
+
+@media (max-width: 860px) {
+  .pdp-actions .button { flex: 1 1 100%; }
+  .rv-star-pick label { font-size: 1.7rem; }
+}
+@media (prefers-color-scheme: dark) {
+  .pdp-saving { background: #3a1a17; color: #ff9b8a; }
+  .rv-write { background: var(--surface-2); }
+}
+
+/* ---- inside this book: the reason someone stops scrolling ---- */
+.pdp-inside { max-width: 980px; }
+.pdp-inside-lead {
+  max-width: 62ch; margin: 0 0 20px;
+  font-size: 1.02rem; line-height: 1.7; color: var(--text-2);
+}
+.inside-figure { margin: 0 0 26px; }
+.inside-figure img {
+  width: 100%; height: auto; display: block;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 22px 44px -26px rgba(16, 19, 26, .5);
+}
+.inside-figure figcaption {
+  margin-top: 10px; font-size: .84rem; color: var(--text-3); text-align: center;
+}
+
+.inside-points {
+  display: grid; gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.inside-points > div { display: grid; gap: 4px; }
+.inside-points b { font-size: .95rem; }
+.inside-points span { font-size: .89rem; line-height: 1.6; color: var(--text-2); }
+
+/* a wide thumb for the spread, which is landscape where the cover is tall */
+.gal-thumb.is-wide { width: 118px; }
+.gal-thumb.is-wide img { max-width: 100%; height: auto; }
+
+@media (max-width: 860px) {
+  .inside-points { grid-template-columns: 1fr; }
+  .gal-thumb.is-wide { width: 96px; }
+}

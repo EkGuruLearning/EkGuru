@@ -106,7 +106,13 @@ function element(tag, text, className) {
   return node;
 }
 
-function quote(cents, currency = displayCurrency.value) {
+/* The currency picker is hub furniture. Product pages still price in the
+   visitor's saved currency, so every read of the select goes through here. */
+function currentCurrency() {
+  return displayCurrency ? displayCurrency.value : (preferredCurrency || 'USD');
+}
+
+function quote(cents, currency = currentCurrency()) {
   const rate = rates.get(currency);
   if (rate === undefined || !Number.isSafeInteger(cents)) return;
   const format = new Intl.NumberFormat(undefined, { style: 'currency', currency });
@@ -149,20 +155,26 @@ function loadCurrencies(fx) {
   }
   const labels = new Intl.DisplayNames(undefined, {type: 'currency'});
   const codes = ['USD', ...[...rates.keys()].filter(code => code !== 'USD').sort()];
-  displayCurrency.replaceChildren(...codes.map(code => new Option(code + ' · ' + labels.of(code), code)));
-  if (preferredCurrency && !rates.has(preferredCurrency)) {
-    displayCurrency.add(new Option(preferredCurrency + ' · temporarily unavailable', preferredCurrency));
+  /* A product page has no currency select: the price still renders in the
+     visitor's saved currency, but there is no picker to fill in. Guarded
+     rather than assumed, for the same reason as loadCatalogue above. */
+  if (displayCurrency) {
+    displayCurrency.replaceChildren(...codes.map(code => new Option(code + ' · ' + labels.of(code), code)));
+    if (preferredCurrency && !rates.has(preferredCurrency)) {
+      displayCurrency.add(new Option(preferredCurrency + ' · temporarily unavailable', preferredCurrency));
+    }
+    displayCurrency.value = preferredCurrency || (rates.has(fx?.defaultCurrency) ? fx.defaultCurrency : 'USD');
   }
-  displayCurrency.value = preferredCurrency || (rates.has(fx?.defaultCurrency) ? fx.defaultCurrency : 'USD');
   renderCurrencyStatus();
 }
 
 function renderCurrencyStatus() {
-  const currency = displayCurrency.value;
+  const currency = currentCurrency();
   const note = byId('currency-status');
+  if (!note) return;                     /* product pages have no status line */
   if (!rates.has(currency)) {
     note.textContent = currency + ' is temporarily unavailable. Prices are shown in USD. Choose an available currency to check out.';
-  } else if (dialog.open && !supportsCurrency(gatewayField.value, currency)) {
+  } else if (dialog && dialog.open && gatewayField && !supportsCurrency(gatewayField.value, currency)) {
     note.textContent = 'Cashfree accepts USD. Choose USD or select Razorpay if available.';
   } else if (!methods.some(method => supportsCurrency(method, currency))) {
     note.textContent = 'Your payment link will confirm the amount and currency.';
@@ -179,7 +191,7 @@ if (displayCurrency) displayCurrency.addEventListener('change', () => {
   for (const node of document.querySelectorAll('#catalogue .price[data-amount-minor], #book-details-price[data-amount-minor]')) {
     renderPrice(node, { amountMinor: Number(node.dataset.amountMinor), baseMinor: Number(node.dataset.baseMinor) });
   }
-  if (dialog.open) renderCheckout();
+  if (dialog && dialog.open) renderCheckout();
   else renderCurrencyStatus();
 });
 
@@ -191,10 +203,17 @@ async function request(path, options) {
 }
 
 function openCheckout(product) {
+  /* The buy button on a product page calls this. Without a dialog there is
+     nothing to show, so send the buyer to the hub with the book preselected
+     rather than doing nothing at all. */
+  if (!dialog) {
+    location.href = './?book=' + encodeURIComponent(product && product.id ? product.id : '');
+    return;
+  }
   selected = product;
   byId('checkout-status').textContent = '';
   gatewayField.replaceChildren(...methods.map(method => new Option(names[method], method)));
-  const compatible = methods.find(method => supportsCurrency(method, displayCurrency.value));
+  const compatible = methods.find(method => supportsCurrency(method, currentCurrency()));
   if (compatible) gatewayField.value = compatible;
   byId('checkout-currency').append(byId('currency-options'));
   dialog.showModal();
@@ -202,7 +221,7 @@ function openCheckout(product) {
 }
 
 function renderCheckout() {
-  const currency = displayCurrency.value;
+  const currency = currentCurrency();
   const checkoutQuote = supportsCurrency(gatewayField.value, currency) && quote(selected.amountMinor);
   byId('checkout-summary').textContent = selected.title + (checkoutQuote ? ' · ' + checkoutQuote.text : '');
   if (submit) submit.disabled = submitting || !checkoutQuote;
@@ -323,7 +342,19 @@ function renderCatalogue(products) {
   const books = products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01');
   const olderBooks = products.filter(product => product.collection === 'ages-3-6');
   const requestable = [...books, ...(bundle ? [bundle] : []), ...olderBooks];
-  productPicker.replaceChildren(new Option('Choose a book or bundle', ''),
+
+  /* The grid, the picker and the collection headings are the hub's. A
+     product page fetches /catalog only to price its own buy box, and the
+     old code died here — after the fetch succeeded — on every one of its
+     17 pages. Left early rather than guarding eight separate nodes. */
+  if (!byId('books')) {
+    if (scrollToOlderBooks) scrollToOlderBooks = false;
+    openBookOnLoad = false;
+    openRequestOnLoad = false;
+    return;
+  }
+
+  if (productPicker) productPicker.replaceChildren(new Option('Choose a book or bundle', ''),
     ...requestable.map(product => new Option(product.title, product.id)));
   requestButton.hidden = !requestable.length;
   byId('bundle').replaceChildren(...(bundle ? [productCard(bundle)] : []));
@@ -344,21 +375,27 @@ function renderCatalogue(products) {
 }
 
 async function loadCatalogue() {
+  /* The status line and retry button are hub furniture. A product page
+     fetches the catalogue too — for the price in its buy box — but has
+     nowhere to write "Loading books…", and reading .textContent off null
+     threw before the fetch even started. */
   const message = byId('catalogue-status');
-  message.textContent = 'Loading books…';
-  byId('retry-catalogue').hidden = true;
+  if (message) message.textContent = 'Loading books…';
+  const retry = byId('retry-catalogue');
+  if (retry) retry.hidden = true;
   try {
     const { products, gateways, fx } = await request('/catalog');
     methods = gateways.filter(gateway => Object.hasOwn(names, gateway) && (!razorpayLink || gateway === 'razorpay'));
     loadCurrencies(fx);
     renderCatalogue(products);
-    message.textContent = products.length ? '' : 'There are no books available right now.';
+    if (message) message.textContent = products.length ? '' : 'There are no books available right now.';
   } catch {
     methods = [];
     loadCurrencies();
     renderCatalogue(printables);
-    message.textContent = 'Live prices are temporarily unavailable. You can still request a book and confirm the price by email.';
-    byId('retry-catalogue').hidden = false;
+    if (message) message.textContent = 'Live prices are temporarily unavailable. You can still request a book and confirm the price by email.';
+    const retry = byId('retry-catalogue');
+    if (retry) retry.hidden = false;
   }
 }
 
@@ -442,6 +479,10 @@ function showVerifiedReceipt(result) {
 async function showReceipt() {
   const order = activeOrder;
   if (!order || order.checking || order.verified) return;
+  /* The receipt panel lives on the hub. A product page can carry ?order=
+     too — the review form reads it — and that made this function write to
+     a panel that is not in the document. Nothing to show, nothing to do. */
+  if (!byId('receipt')) return;
   const message = byId('receipt-message');
   const check = byId('check-payment');
   const heading = byId('receipt-heading');
@@ -508,7 +549,7 @@ if (form) form.addEventListener('submit', async event => {
   if (submit.disabled) return;
   const fields = Object.fromEntries(new FormData(form));
   const product = selected;
-  const currency = displayCurrency.value;
+  const currency = currentCurrency();
   const chargeMinor = quote(product.amountMinor, currency).amount;
   const message = byId('checkout-status');
   submitting = true;
@@ -544,7 +585,7 @@ if (form) form.addEventListener('submit', async event => {
       checkout.open();
     }
   } catch (error) {
-    if (!dialog.open) dialog.showModal();
+    if (dialog && !dialog.open) dialog.showModal();
     if (['price_changed', 'quote_changed', 'currency_unavailable', 'unsupported_currency'].includes(error.message)) {
       dialog.close();
       await loadCatalogue();
@@ -575,8 +616,10 @@ if (detailsDialog) detailsDialog.addEventListener('cancel', event => {
   if (byId('payment-link-request').hasAttribute('aria-busy')) event.preventDefault();
 });
 function restoreCatalogueCurrency() {
-  if (!detailsDialog.open && !dialog.open) {
-    byId('catalogue-currency').append(byId('currency-options'));
+  const picker = byId('catalogue-currency');
+  const options = byId('currency-options');
+  if (picker && options && (!detailsDialog || !detailsDialog.open) && (!dialog || !dialog.open)) {
+    picker.append(options);
     renderCurrencyStatus();
   }
 }
@@ -659,4 +702,151 @@ if (activeOrder) void showReceipt();
       openBookDetails(undefined);
     });
   }
+})();
+
+/* =====================================================================
+   THE REVIEW FORM  (product pages)
+   ---------------------------------------------------------------------
+   Only a buyer can review, and the only thing that proves a purchase is
+   the order number from the receipt. That number is not checked here —
+   the server checks it against the paid_orders ledger before it writes
+   a row, and refuses the whole submission if it does not match. This
+   file's job is to catch typos early and to say plainly what happened.
+
+   A review is never published by this code. It goes to
+   book_reviews_pending, the owner reads it, and a row marked live in the
+   reviews sheet is what appears on the page. That is deliberate: the
+   reviewer's word is the owner's to publish, not the browser's.
+   ===================================================================== */
+(() => {
+  const form = byId('rv-form');
+  if (!form) return;                       /* not a product page */
+
+  const panel  = byId('rv-write');
+  const invite = byId('rv-invite');
+  const openBtn = byId('rv-open');
+  const cancel = byId('rv-cancel');
+  const msg    = byId('rv-msg');
+  const submit = byId('rv-submit');
+  const chars  = byId('rv-chars');
+  const text   = byId('rv-text');
+  const order  = byId('rv-order');
+
+  const ORDER_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[a-f0-9]{12}$/i;
+
+  const say = (text, kind) => {
+    msg.textContent = text;
+    msg.className = 'rv-msg' + (kind ? ' is-' + kind : '');
+  };
+
+  /* The order number is long and people paste it with a trailing space, a
+     leading "Order ", or from a mail client that adds a newline. Cleaning
+     what a real paste looks like is kinder than refusing it. */
+  function cleanOrder(v) {
+    let s = String(v || '').trim().replace(/\s+/g, '');
+    s = s.replace(/^(order|ref|reference|#)[:.\s]*/i, '');
+    return s.toLowerCase();
+  }
+
+  function open() {
+    panel.hidden = false;
+    if (invite) invite.hidden = true;
+    /* A buyer who just paid already has the order number in the page URL
+       (?order=…) or in sessionStorage from the receipt. Filling it in for
+       them is the difference between a review and a shrug. */
+    if (order && !order.value) {
+      const fromUrl = pageParams.get('order');
+      const remembered = fromUrl ? fromUrl : (activeOrder && activeOrder.id);
+      if (remembered) order.value = String(remembered);
+    }
+    try { panel.scrollIntoView({behavior: 'smooth', block: 'start'}); } catch {}
+    const first = order && !order.value ? order : byId('rv-name');
+    if (first) try { first.focus({preventScroll: true}); } catch {}
+  }
+
+  function close() {
+    panel.hidden = true;
+    if (invite) invite.hidden = false;
+  }
+
+  if (openBtn) openBtn.addEventListener('click', e => { e.preventDefault(); open(); });
+  if (cancel) cancel.addEventListener('click', close);
+
+  if (text && chars) {
+    const left = () => {
+      const n = 800 - text.value.length;
+      chars.textContent = String(Math.max(0, n));
+      chars.parentElement.classList.toggle('is-low', n < 60);
+    };
+    text.addEventListener('input', left);
+    left();
+  }
+
+  /* Only the stars the reviewer chose, and the rest dimmed — a row of five
+     identical open stars does not show a rating at all. */
+  const picker = form.querySelector('.rv-star-pick');
+  if (picker) {
+    const paint = () => {
+      const chosen = form.querySelector('input[name="stars"]:checked');
+      const n = chosen ? Number(chosen.value) : 0;
+      picker.querySelectorAll('label').forEach(l => {
+        const v = Number(l.getAttribute('for').replace('rv-s', ''));
+        l.classList.toggle('is-on', v <= n);
+      });
+    };
+    picker.addEventListener('change', paint);
+    paint();
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!window.EkGuruIntake || typeof window.EkGuruIntake.submit !== 'function') {
+      say('The form is not available on this page right now. Please email us and we will add your review by hand.', 'error');
+      return;
+    }
+
+    const stars = form.querySelector('input[name="stars"]:checked');
+    const data = {
+      product:       form.elements.namedItem('product').value,
+      order_id:      cleanOrder(order ? order.value : ''),
+      reviewer_name: String(form.elements.namedItem('reviewer_name').value || '').trim(),
+      stars:         stars ? Number(stars.value) : 0,
+      text:          String(text ? text.value : '').trim(),
+      contact_email: String(form.elements.namedItem('contact_email').value || '').trim(),
+      consent:       form.elements.namedItem('consent').checked === true
+    };
+
+    /* The same checks the server makes, so nobody loses a written review to
+       a validation error they could have been told about first. */
+    if (!ORDER_RE.test(data.order_id)) {
+      say('That order number does not look complete. It is on your receipt and in your email, in the form 3f2a1b4c-1d2e-4f5a-….', 'error');
+      if (order) try { order.focus(); } catch {}
+      return;
+    }
+    if (!data.reviewer_name) { say('Please add the name the review should appear under.', 'error'); return; }
+    if (!data.stars)         { say('Please choose a star rating.', 'error'); return; }
+    if (data.text.length < 20) {
+      say('A few more words, please — at least 20 characters, so the review helps the next parent.', 'error');
+      if (text) try { text.focus(); } catch {}
+      return;
+    }
+    if (!data.consent) { say('Please tick the box to confirm the review is yours.', 'error'); return; }
+
+    submit.disabled = true;
+    say('Sending…');
+
+    const res = await window.EkGuruIntake.submit('book_review', data);
+    submit.disabled = false;
+
+    if (res && res.ok) {
+      form.reset();
+      if (picker) picker.querySelectorAll('label').forEach(l => l.classList.remove('is-on'));
+      if (chars) { chars.textContent = '800'; chars.parentElement.classList.remove('is-low'); }
+      say('Thank you — your review is with us. It goes up on this page once we have read it' +
+          (res.reference ? ' (reference ' + res.reference + ').' : '.'), 'ok');
+      submit.disabled = true;
+      return;
+    }
+    say(String((res && res.error) || 'We could not save that. Please email us and we will add it by hand.'), 'error');
+  });
 })();
