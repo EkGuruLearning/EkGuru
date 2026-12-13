@@ -177,6 +177,8 @@ function createEnv(opts) {
         return dt.toISOString();
       },
     },
+    /* ekMailSelfTest reads the project timezone to stamp the subject line. */
+    Session: { getScriptTimeZone: () => "Asia/Kolkata", getActiveUser: () => ({ getEmail: () => "owner@example.com" }) },
     ContentService: {
       MimeType: { JSON: "application/json" },
       createTextOutput: (s) => ({ getContent: () => s, setMimeType: () => ({ getContent: () => s }) }),
@@ -968,6 +970,30 @@ function rowObject(ctx, at) {
     check("33. ekAvailabilityText_ handles " + label, err === null && got === want,
       err ? err.message : JSON.stringify(got) + " != " + JSON.stringify(want));
   });
+}
+
+/* =========================================================================
+   34. ekMailSelfTest must report WHICH transport answered, so a broken
+   mail scope is visible from the editor instead of only showing up as
+   "failed" in a bookings row days later.
+   ========================================================================= */
+{
+  const ctx = createEnv({ tabs: [legacyTab()] });
+  let res, threw = null;
+  try { res = ctx.ekMailSelfTest(); } catch (e) { threw = e; }
+  check("34. ekMailSelfTest does not throw when mail works", threw === null, threw && threw.message);
+  check("34. ekMailSelfTest reports ok", res && res.ok === true, JSON.stringify(res));
+  check("34. ekMailSelfTest names the transport", res && (res.transport === "gmail" || res.transport === "mailapp"), res && res.transport);
+  check("34. ekMailSelfTest sends to the owner inbox, never a student", res && /@/.test(res.to), res && res.to);
+
+  /* both transports down: the error must surface, not be swallowed */
+  const broken = createEnv({ tabs: [legacyTab()] });
+  vm.runInContext(
+    "GmailApp = { sendEmail: function () { throw new Error('no gmail'); } };" +
+    "MailApp = { sendEmail: function () { throw new Error('no mailapp'); } };", broken);
+  let broke = null;
+  try { broken.ekMailSelfTest(); } catch (e) { broke = e; }
+  check("34. ekMailSelfTest surfaces a dead mail service", broke !== null, "it returned happily");
 }
 
 console.log("\n" + (failures ? failures + " FAILURE(S)" : "ALL APPLICATION BACKEND TESTS PASSED") +

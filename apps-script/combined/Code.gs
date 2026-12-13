@@ -1456,6 +1456,58 @@ function ekMailSent_(to, subject, html, text, replyTo) {
   throw new Error("no mail service");
 }
 
+/* ---------------------------------------------------------------------------
+   MAIL SELF TEST — added 13 Dec 2026.
+   ---------------------------------------------------------------------------
+   ekSelfTest() proves the sheet and the schema, but it never touches mail,
+   so it passed while "Required permissions: .../script.send_mail" was still
+   being written into the bookings tab. This sends ONE real mail to the owner
+   inbox through ekMailSent_ and reports which transport answered.
+
+     { ok:true, transport:"gmail"|"mailapp" }          -> mail works
+     throws, error names the missing scope             -> mail is blocked
+
+   Writes nothing to any sheet. The recipient is ekOwnerInbox_(), i.e. your
+   own address, so it cannot reach a student or applicant. */
+function ekMailSelfTest() {
+  var to = ekOwnerInbox_();
+  var when = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
+  var subject = "EkGuru mail self test — " + when + " IST";
+  var html = "<p>If you are reading this, application and booking mail can " +
+    "send as <b>" + ekEscape_(ekFromName_()) + "</b>.</p>" +
+    "<p>Time: " + ekEscape_(when) + " IST</p>";
+  var text = "If you are reading this, application and booking mail can send.\n" + when + " IST";
+
+  var transport = "unknown";
+  var originalGmail = (typeof GmailApp !== "undefined" && GmailApp.sendEmail) ? GmailApp.sendEmail : null;
+  var originalMail = (typeof MailApp !== "undefined" && MailApp.sendEmail) ? MailApp.sendEmail : null;
+  /* Wrap both transports so ekMailSent_ can tell us WHICH one answered.
+     Restored in the finally block, whatever happens. */
+  try {
+    if (originalGmail) {
+      GmailApp.sendEmail = function () {
+        originalGmail.apply(GmailApp, arguments);
+        transport = "gmail";
+      };
+    }
+    if (originalMail) {
+      MailApp.sendEmail = function () {
+        originalMail.apply(MailApp, arguments);
+        if (transport === "unknown") transport = "mailapp";
+      };
+    }
+    ekMailSent_(to, subject, html, text, to);
+  } finally {
+    if (originalGmail) GmailApp.sendEmail = originalGmail;
+    if (originalMail) MailApp.sendEmail = originalMail;
+  }
+
+  var result = { ok: true, transport: transport, to: to, when: when + " IST" };
+  Logger.log("MAIL SELF TEST OK — sent to %s via %s at %s IST", to, transport, when);
+  Logger.log("Check the inbox for: %s", subject);
+  return result;
+}
+
 function ekEscape_(s) {
   return String(s == null ? "" : s)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
