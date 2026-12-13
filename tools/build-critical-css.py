@@ -387,7 +387,10 @@ def resolve(page_rel: Path, href: str) -> Path | None:
 
 
 def read_sheet(page_rel: Path, href: str) -> tuple[str, str] | None:
-    p = resolve(page_rel, href)
+    # A cache-busting query (`shop.css?v=3`) is part of the URL, not the
+    # filename. Resolving it literally made every versioned sheet look
+    # missing, which silently skipped the page in the critical pass.
+    p = resolve(page_rel, href.split("?")[0].split("#")[0])
     if p is None or not p.exists() or p.suffix != ".css":
         return None
     try:
