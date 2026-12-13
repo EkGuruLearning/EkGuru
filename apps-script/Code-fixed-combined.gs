@@ -2081,6 +2081,162 @@ function ekLogCrash_(area, what, err, ref) {
   });
 }
 
+/* ===========================================================================
+   PAYMENT-MAIL WATCH  — added 13 Dec 2026
+   ===========================================================================
+   The owner singled this out: "jo email ka payment ke baad ka hai uska
+   highlight hokr aana chiye". He is right to — it is the only failure in the
+   whole system that takes money and gives nothing back.
+
+   THE CHAIN, and where it can break:
+
+     Visitor pays on checkout.ekguru.shop  (Cloudflare Worker)
+        -> Worker writes the order to the D1 database ekguru-pdf-orders
+        -> Worker calls Resend with the PDF/Drive download link
+        -> Worker answers the page with emailStatus: "sent" | "unavailable"
+
+   Three separate places fail, and NONE of them used to reach the sheet:
+
+     1. Razorpay took the money but the Worker never recorded the order.
+     2. The order was recorded but Resend refused the mail.
+     3. The page never received emailStatus at all — the buyer sees
+        "We'll email you" and no mail ever arrives.
+
+   RESEND lives in the Worker, which this project cannot call (no key, and it
+   must not hold one). D1 lives in Cloudflare too. So the WORKER reports, and
+   this file receives, classifies and HIGHLIGHTS. That is the only honest
+   division of labour: the side that knows, tells.
+
+   Every paid-order failure is written with level "PAYMENT" and area
+   "payment-mail", and ekHighlightPayments() paints those rows red with bold
+   white text so they cannot be mistaken for ordinary noise.
+   =========================================================================== */
+
+var EK_PAY_LEVEL = "PAYMENT";
+var EK_PAY_AREA = "payment-mail";
+
+/* Called by the Worker (or by the site, or by hand) when a paid order's email
+   did not go out. Kept deliberately dumb: it accepts a small, named payload,
+   redacts it, and writes one highlighted row. */
+function ekReportPaymentMail_(body) {
+  var f = (body && body.fields) || body || {};
+  var orderId = ekRedact_(f.order_id || f.orderId || "").slice(0, 60);
+  var email = ekRedact_(f.email || f.buyer_email || "").slice(0, 120);
+  var status = String(f.email_status || f.emailStatus || "unknown").slice(0, 40);
+  var amount = ekRedact_(f.amount == null ? "" : f.amount).slice(0, 20);
+  var currency = ekRedact_(f.currency || "").slice(0, 8);
+  var product = ekRedact_(f.product || f.product_title || "").slice(0, 120);
+  var why = ekRedact_(f.detail || f.error || f.reason || "").slice(0, 500);
+
+  var what;
+  if (status === "sent") {
+    /* The Worker says it sent. Still recorded, because "we think it went"
+       and "it arrived" are different claims and this is the money path. */
+    what = "paid order — mail reported sent (verify it arrived)";
+  } else if (status === "unavailable") {
+    what = "PAID — download mail could not be sent";
+  } else if (!status || status === "unknown") {
+    what = "PAID — page got no emailStatus from checkout";
+  } else {
+    what = "PAID — download mail failed (" + status + ")";
+  }
+
+  ekLogProblem_(EK_PAY_LEVEL, EK_PAY_AREA, what, orderId, {
+    order_id: orderId,
+    buyer_email: email,
+    email_status: status,
+    amount: amount ? (currency ? currency + " " + amount : amount) : "",
+    product: product,
+    why: why
+  });
+
+  return { ok: true, highlighted: status !== "sent" };
+}
+
+/* Convenience: the site calls this when `result.emailStatus` is missing or not
+   "sent" after a confirmed payment. Same destination, narrower payload. */
+function ekReportPaidNoMail_(result, page) {
+  result = result || {};
+  return ekReportPaymentMail_({
+    fields: {
+      order_id: result.orderNo || result.id || result.order_id || "",
+      email: result.email || "",
+      email_status: result.emailStatus || result.emailSent ? "sent" : "missing",
+      amount: result.amount || "",
+      currency: result.currency || "",
+      product: result.productTitle || "",
+      detail: "reported from " + String(page || "the receipt page")
+    }
+  });
+}
+
+/* ---------------------------------------------------------------------------
+   HIGHLIGHT — red background, white bold text, on every paid-mail row.
+   Re-runnable and idempotent: run it as often as you like.
+   --------------------------------------------------------------------------- */
+function ekHighlightPayments() {
+  var tab;
+  try { tab = ekErrorTab_(); } catch (e) {
+    Logger.log("error_log is not reachable."); return 0;
+  }
+  var rows = tab.getLastRow();
+  if (rows < 2) { Logger.log("error_log has no rows yet."); return 0; }
+
+  var last = EK_ERROR_HEADER.length;
+  var levels = tab.getRange(2, 2, rows - 1, 1).getValues();   // column B = level
+  var highlighted = 0;
+
+  for (var i = 0; i < levels.length; i++) {
+    if (String(levels[i][0]) !== EK_PAY_LEVEL) continue;
+    var r = i + 2;                                          // sheet row
+    var range = tab.getRange(r, 1, 1, last);
+    range.setBackground("#c62828");                          // deep red
+    range.setFontColor("#ffffff");
+    range.setFontWeight("bold");
+    highlighted++;
+  }
+
+  /* Anything logged as a normal error keeps a calmer colour, so the red rows
+     are the only red rows on the sheet. */
+  for (var j = 0; j < levels.length; j++) {
+    if (String(levels[j][0]) === EK_PAY_LEVEL) continue;
+    var rr = j + 2;
+    tab.getRange(rr, 1, 1, last).setBackground("#ffffff").setFontColor("#000000").setFontWeight("normal");
+  }
+
+  Logger.log("Highlighted %s paid-order mail row(s) in red.", highlighted);
+  return highlighted;
+}
+
+/* ---------------------------------------------------------------------------
+   THE BOTTOM LINE, on demand
+   --------------------------------------------------------------------------- */
+function ekPaymentMailSummary() {
+  var tab;
+  try { tab = ekErrorTab_(); } catch (e) { return { ok: false, error: "no error_log tab" }; }
+  var rows = tab.getLastRow();
+  if (rows < 2) { Logger.log("No paid-order mail problems recorded. That is the good answer."); return { ok: true, problems: 0 }; }
+
+  var values = tab.getRange(2, 1, rows - 1, EK_ERROR_HEADER.length).getValues();
+  var paid = values.filter(function (r) { return String(r[1]) === EK_PAY_LEVEL; });
+  var lost = paid.filter(function (r) { return String(r[3]).indexOf("reported sent") === -1; });
+
+  Logger.log("=== PAID-ORDER MAIL ===");
+  Logger.log("  rows recorded:     %s", paid.length);
+  Logger.log("  buyers affected:   %s", lost.length);
+  if (lost.length) {
+    Logger.log("");
+    Logger.log("  ACTION REQUIRED — these people paid and may have no book:");
+    lost.slice(-25).forEach(function (r) {
+      Logger.log("   " + r[0] + "  " + (r[4] || "(no order id)") + "  " + String(r[6]).slice(0, 100));
+    });
+  } else if (paid.length) {
+    Logger.log("  Every recorded paid order reported its mail as sent.");
+  }
+  return { ok: true, problems: lost.length, rows: paid };
+}
+
+
 /* ---------------------------------------------------------------------------
    VISITOR-SIDE REPORTS
    ---------------------------------------------------------------------------
@@ -2963,6 +3119,18 @@ function intakePost_(e) {
        carry no `website` field, so they are unaffected. */
     if (String(body.website || "").trim() !== "") {
       return intakeJson_({ ok: true, reference: "EG-" + intakeRef_() });
+    }
+
+    /* Diagnostic reporting (13 Dec 2026). These two kinds exist so a failure
+       that happens OUTSIDE Apps Script — in the Cloudflare Worker, in Resend,
+       or in the browser — can still land in the sheet. They are checked
+       before the normal intake path because they carry no consent field and
+       must never create a visitor row. Both only ever write to error_log. */
+    if (String(body.kind || "") === "problem") {
+      return intakeJson_(ekAcceptProblemReport_(body));
+    }
+    if (String(body.kind || "") === "payment-mail") {
+      return intakeJson_(ekReportPaymentMail_(body));
     }
 
     if (typeof ekApplicationAction_ === "function") {
