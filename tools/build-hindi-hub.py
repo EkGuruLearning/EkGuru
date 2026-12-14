@@ -217,16 +217,16 @@ GUIDES = [
 ]
 
 LEVELS = [  # (target, label, one line — what the page itself is for)
-    ("learn/hindi/foundation", "Foundation — read Devanagari",
-     "Eighteen primer lessons in the order Indian children learn: vowels, consonants, one matra at a time, your first story."),
-    ("learn/hindi/beginner", "Beginner",
-     "From zero: the script, first words, numbers, greetings and simple sentences."),
-    ("learn/hindi/elementary", "Elementary",
-     "Past the plateau: real conversation, politeness, tenses and postpositions."),
-    ("learn/hindi/intermediate", "Intermediate",
-     "Register, the Hindi–Urdu split, verb tenses in use, the mistakes that remain."),
-    ("learn/hindi/advanced", "Advanced",
-     "Six real-life modules: clinic, office, school, weather, home and festivals."),
+    ("learn/hindi/foundation", "01 · Foundation — हिंदी की नींव",
+     "स्वर, व्यंजन, मात्रा, शब्द और कहानी · Script and reading"),
+    ("learn/hindi/beginner", "02 · Beginner — शुरुआती हिंदी",
+     "शब्द, गिनती, अभिवादन और वाक्य · First words and sentences"),
+    ("learn/hindi/elementary", "03 · Elementary — प्रारंभिक स्तर",
+     "बातचीत, काल और परसर्ग · Conversation and grammar"),
+    ("learn/hindi/intermediate", "04 · Intermediate — मध्यम स्तर",
+     "शुद्ध प्रयोग, अलग-अलग बोलचाल और काल · Hindi usage"),
+    ("learn/hindi/advanced", "05 · Advanced — उन्नत स्तर",
+     "घर, विद्यालय, कार्यालय और अन्य स्थितियाँ · Six modules"),
 ]
 
 STARTS = [  # (target, label, blurb)
@@ -282,8 +282,7 @@ def build_region() -> str:
     # <style> blocks into, so both tools agree and its --check stays green.
     a("<style>" + "\n".join(HUB_INTRO_CSS + HUB_CSS) + "\n</style>")
     a('<section class="hh-intro" aria-label="Welcome to Hindi">'
-      '<p>Read, speak and practise Hindi at your own pace. Start with the script or choose the level that fits you; '
-      'your age does not determine your level. Lessons and practice are free to use without an account.</p>'
+      '<p>हिंदी पढ़ें, लिखें, सुनें और बोलें। Follow the lessons in order. Free practice, no account needed.</p>'
       '<p><a href="foundation/swar/">Start with the vowels →</a> · '
       '<a href="my-progress/">Your learning progress</a> · '
       '<a href="#hh-tools">Printables and tools</a></p></section>')
@@ -296,9 +295,8 @@ def build_region() -> str:
 
     # The actual level pages and Foundation are the primary entry, not an
     # additional Academy directory. Retain all existing resources below.
-    a('<h2 id="hh-levels">Choose where to begin</h2>')
-    a('<p>Explore the existing Hindi learning collections below, from the script '
-      'to conversation and advanced topics. Learners of any age can choose a level that fits them.</p>')
+    a('<h2 id="hh-levels">Hindi course roadmap · हिंदी पाठ्यक्रम</h2>')
+    a('<p>Start at Foundation if you are new to Hindi. Follow the numbered levels, or choose the level that matches your skills.</p>')
     a('<p>Looking for a Hindi textbook, children’s Hindi book or workbook? '
       'Download the <a href="../../books/#free-hindi-book">free Hindi photo book</a> or browse the '
       '<a href="beginner/">beginner collection</a> and '
@@ -312,14 +310,14 @@ def build_region() -> str:
     a('</div>')
 
     # 1. start
-    a('<h2 id="hh-start">Start here — what do you want?</h2>')
+    a('<h2 id="hh-start">Choose a learning goal · अपना लक्ष्य</h2>')
     a('<div class="hh-grid">')
     for t, label, blurb in STARTS:
         a(card(t, label, blurb))
     a('</div>')
 
     # Graded levels remain separate from age and the collections above.
-    a('<h3 class="hh-h3">The published A1 → C2 course</h3>')
+    a('<h3 class="hh-h3">Graded lessons · A1–C2</h3>')
     a(f'<p>The same ground as a graded course, one page per rung. What each rung means is explained in '
       f'<a href="{href("how-levels-work")}">{escape(title_of("how-levels-work"))}</a>.</p>')
     a('<ul class="hh-rungs">')
@@ -333,13 +331,12 @@ def build_region() -> str:
     a(f'<h2 id="hh-topics">Topics — all {len(chapters)} chapters</h2>')
     # 17 Nov 2026 — no link back to /hindi/: that page is merged into this
     # one (canonical + refresh), so the link would only bounce back here.
-    a('<p>Each chapter explains one thing properly and links to every guide, question, answer and tool about it. '
-      'This is the complete list — every Hindi topic page on the site is here.</p>')
+    a('<p>Reference chapters for revision. Follow the course roadmap above for sequential study.</p>')
     topic_groups(a)
 
     # 4. guides
     a(f'<h2 id="hh-guides">The {len(GUIDES)} deep guides, in learning order</h2>')
-    a('<p>The long lessons — each one a complete treatment of its subject, with examples, audio and a self-check.</p>')
+    a('<p>Detailed guides with examples and practice.</p>')
     a('<ol class="hh-cols">')
     for g in GUIDES:
         a(li(g))
