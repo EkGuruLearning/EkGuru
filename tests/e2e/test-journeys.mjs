@@ -210,6 +210,7 @@ for (const width of [390, 1280]) {
     for (const route of ['/learn/', '/learn/hindi/']) {
       await page.goto(base + route);
       const offer = page.locator('[data-eg-hindi-help]');
+      if(route==='/learn/hindi/')await page.locator('details.hh-resource').filter({has:offer}).locator('summary').first().click();
       await expect(offer.getByRole('heading', { name: 'Want help speaking Hindi?' })).toBeVisible();
       await expect(offer).toContainText('a request is not a confirmed booking');
       await expect(offer.getByRole('link', { name: 'continue learning Hindi for free' })).toBeVisible();
@@ -341,29 +342,32 @@ test('combined bag rejects overlap before checkout',async({page})=>{
 
 test('Hindi course roadmap leads from Foundation to Advanced without gaps', async ({page})=>{
   await page.goto(base+'/learn/hindi/');
-  const levels=page.locator('#hh-levels + p + .hh-grid .hh-card');
-  await expect(levels).toHaveCount(5);
-  for(const [i,slug] of ['foundation','beginner','elementary','intermediate','advanced'].entries()){
-    await expect(levels.nth(i)).toHaveAttribute('href',slug+'/');
+  const levels=page.locator('#hh-sequence .hh-stage');
+  await expect(levels).toHaveCount(7);
+  for(const [i,url] of ['foundation/','../../languages/hi/level/a1/','../../languages/hi/level/a2/','../../languages/hi/level/b1/','../../languages/hi/level/b2/','../../languages/hi/level/c1/','../../languages/hi/level/c2/'].entries()){
+    await expect(levels.nth(i)).toHaveAttribute('href',url);
   }
   await page.goto(base+'/learn/hindi/foundation/');
   await expect(page.locator('.fd-ladder li[data-n]')).toHaveCount(18);
   await expect(page.locator('main a[href="swar/"]').first()).toBeVisible();
   await page.goto(base+'/learn/hindi/foundation/pahli-kahani/');
-  await expect(page.locator('main a[href="../../../../learn/hindi/beginner/"]')).toHaveCount(1);
+  await expect(page.locator('main a[href="../../../../languages/hi/level/a1/"]')).toHaveCount(1);
   for(const [from,to] of [['beginner','elementary'],['elementary','intermediate'],['intermediate','advanced']]){
     await page.goto(base+'/learn/hindi/'+from+'/');
     await expect(page.locator('main a[href="../'+to+'/"]').first()).toBeVisible();
   }
 });
 
-test('Hindi hub has a single ordered directory with all thirty daily lessons',async({page})=>{
+test('Hindi hub unifies Academy and proficiency course, with optional resources collapsed',async({page})=>{
   await page.goto(base+'/learn/hindi/');
-  const ids=['hh-levels','hh-graded','hh-daily','hh-guides','hh-topics','hh-practice','hh-tools','hh-start','hh-questions','hh-tutors','hh-other'];
-  expect(await page.locator('main h2[id^="hh-"]').evaluateAll(nodes=>nodes.map(n=>n.id))).toEqual(ids);
-  expect(await page.locator('.hh-nav a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href')))).toEqual(ids.map(id=>'#'+id));
+  await expect(page.locator('#hh-sequence .hh-stage')).toHaveCount(7);
+  await expect(page.locator('#hh-graded a[href*="/level/a3/"]')).toBeHidden();
+  await page.locator('#hh-graded summary').click();
+  await expect(page.locator('#hh-graded a[href*="/level/a3/"]')).toBeVisible();
+  await page.locator('#hh-daily summary').first().click();
   await page.locator('.hh-days summary').click();
   const days=page.locator('.hh-day-list a');await expect(days).toHaveCount(30);
   for(let i=0;i<30;i++)await expect(days.nth(i)).toHaveAttribute('href','../../daily-hindi/day-'+(i+1)+'/');
-  await expect(page.locator('.hh-day-list')).toBeVisible();
+  await page.goto(base+'/learn/hindi/academy/');
+  await expect(page).toHaveURL(/\/learn\/hindi\/$/);
 });
