@@ -82,6 +82,13 @@ HUB_INTRO_CSS = [
     ".hh-intro a{color:#155431;font-weight:700}",
     "[data-theme=dark] .hh-intro,[data-theme=contrast] .hh-intro{background:var(--card,#202b3b);color:var(--ink);border-color:var(--line)}",
     "[data-theme=dark] .hh-intro a,[data-theme=contrast] .hh-intro a{color:inherit}",
+    ".ac-hub .hh-grid{grid-template-columns:minmax(0,1fr)}",
+    ".ac-hub .hh-cols{columns:1}",
+    ".ac-hub .hh-card{padding:10px 14px;gap:3px}",
+    ".ac-hub .hh-card span{font-size:.86rem}",
+    ".ac-hub .hh-day-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;padding:0;list-style:none}",
+    ".ac-hub .hh-day-list a{display:block;padding:8px;border:1px solid var(--line);border-radius:8px;text-decoration:none}",
+    ".ac-hub .hh-days{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}",
 ]
 
 HUB_CSS = [
@@ -286,38 +293,19 @@ def build_region() -> str:
       '<p><a href="foundation/swar/">Start with the vowels →</a> · '
       '<a href="my-progress/">Your learning progress</a> · '
       '<a href="#hh-tools">Printables and tools</a></p></section>')
-    a('<ul class="hh-nav" aria-label="On this page">'
-      '<li><a href="#hh-start">Start</a></li><li><a href="#hh-levels">Levels</a></li>'
-      '<li><a href="#hh-topics">Topics</a></li><li><a href="#hh-guides">Guides</a></li>'
-      '<li><a href="#hh-daily">Daily Hindi</a></li><li><a href="#hh-practice">Practice</a></li>'
-      '<li><a href="#hh-tools">Tools &amp; printables</a></li><li><a href="#hh-questions">Questions</a></li>'
-      '<li><a href="#hh-tutors">Tutors</a></li><li><a href="#hh-other">Other languages</a></li></ul>')
+    a('<ul class="hh-nav" aria-label="On this page"><li><a href="#hh-levels">01 · Course</a></li><li><a href="#hh-graded">02 · A1–C2</a></li><li><a href="#hh-daily">03 · Daily lessons</a></li><li><a href="#hh-guides">04 · Guides</a></li><li><a href="#hh-topics">05 · Topics</a></li><li><a href="#hh-practice">06 · Practice</a></li><li><a href="#hh-tools">07 · Books &amp; tools</a></li><li><a href="#hh-start">08 · Goals</a></li><li><a href="#hh-questions">09 · Questions</a></li><li><a href="#hh-tutors">10 · Tutor help</a></li><li><a href="#hh-other">11 · Other languages</a></li></ul>')
 
     # The actual level pages and Foundation are the primary entry, not an
     # additional Academy directory. Retain all existing resources below.
-    a('<h2 id="hh-levels">Hindi course roadmap · हिंदी पाठ्यक्रम</h2>')
+    a('<h2 id="hh-levels">01 · हिंदी पाठ्यक्रम — Course roadmap</h2>')
     a('<p>Start at Foundation if you are new to Hindi. Follow the numbered levels, or choose the level that matches your skills.</p>')
-    a('<p>Looking for a Hindi textbook, children’s Hindi book or workbook? '
-      'Download the <a href="../../books/#free-hindi-book">free Hindi photo book</a> or browse the '
-      '<a href="beginner/">beginner collection</a> and '
-      '<a href="../../materials/">printable worksheets and charts</a>. '
-      'Book requests and any available paid checkout are on the Books page. '
-      '<a href="../../ask/hindi-for-kids-how-to-start/">Hindi teaching ideas for children</a> · '
-      '<a href="../../ask/is-italki-or-preply-better-for-hindi/#teaching-notes">Hindi lesson notes for online tutoring</a>.</p>')
     a('<div class="hh-grid">')
     for t, label, blurb in LEVELS:
         a(card(t, label, blurb))
     a('</div>')
 
-    # 1. start
-    a('<h2 id="hh-start">Choose a learning goal · अपना लक्ष्य</h2>')
-    a('<div class="hh-grid">')
-    for t, label, blurb in STARTS:
-        a(card(t, label, blurb))
-    a('</div>')
-
     # Graded levels remain separate from age and the collections above.
-    a('<h3 class="hh-h3">Graded lessons · A1–C2</h3>')
+    a('<h2 id="hh-graded">02 · स्तरवार पाठ — A1–C2</h2>')
     a(f'<p>The same ground as a graded course, one page per rung. What each rung means is explained in '
       f'<a href="{href("how-levels-work")}">{escape(title_of("how-levels-work"))}</a>.</p>')
     a('<ul class="hh-rungs">')
@@ -327,30 +315,34 @@ def build_region() -> str:
     a(f'<li><a href="{href("languages/hi/level")}">All Hindi levels</a></li>')
     a('</ul>')
 
-    # 3. topics
-    a(f'<h2 id="hh-topics">Topics — all {len(chapters)} chapters</h2>')
-    # 17 Nov 2026 — no link back to /hindi/: that page is merged into this
-    # one (canonical + refresh), so the link would only bounce back here.
-    a('<p>Reference chapters for revision. Follow the course roadmap above for sequential study.</p>')
-    topic_groups(a)
+    # 5. daily
+    a('<h2 id="hh-daily">03 · दैनिक हिंदी — 30 days</h2>')
+    a('<div class="hh-grid">')
+    a(card("daily-hindi", None, None, f"{len(days)} days"))
+    a(card("learn/practice/daily"))
+    a('</div>')
+    a('<details class="hh-days"><summary>Day 1–30 · सभी दैनिक पाठ</summary><ol class="hh-day-list">')
+    for day in sorted(days, key=lambda path: int(path.rsplit("-", 1)[-1])):
+        a(li(day, "Day " + day.rsplit("-", 1)[-1]))
+    a('</ol></details>')
 
     # 4. guides
-    a(f'<h2 id="hh-guides">The {len(GUIDES)} deep guides, in learning order</h2>')
+    a(f'<h2 id="hh-guides">04 · विस्तृत पाठ — {len(GUIDES)} guides</h2>')
     a('<p>Detailed guides with examples and practice.</p>')
     a('<ol class="hh-cols">')
     for g in GUIDES:
         a(li(g))
     a('</ol>')
 
-    # 5. daily
-    a('<h2 id="hh-daily">Daily Hindi — thirty days</h2>')
-    a('<div class="hh-grid">')
-    a(card("daily-hindi", None, None, f"{len(days)} days"))
-    a(card("learn/practice/daily"))
-    a('</div>')
+    # 3. topics
+    a(f'<h2 id="hh-topics">05 · विषय — All {len(chapters)} topics</h2>')
+    # 17 Nov 2026 — no link back to /hindi/: that page is merged into this
+    # one (canonical + refresh), so the link would only bounce back here.
+    a('<p>Reference chapters for revision. Follow the course roadmap above for sequential study.</p>')
+    topic_groups(a)
 
     # 6. practice
-    a('<h2 id="hh-practice">Practice, quiz and review</h2>')
+    a('<h2 id="hh-practice">06 · अभ्यास — Practice and review</h2>')
     a('<p><a href="academy/vowels/">Vowel writing practice</a> · <a href="academy/worksheet/">Vowel worksheet</a> · <a href="academy/answers/">Worksheet answers</a></p>')
     a('<p><a href="practice/#hindi-learning-library"><strong>From first letters to advanced reading</strong></a> — explore 1,000+ distinct letter, word, sentence and paragraph models, with optional Hindi listening and English support.</p>')
     a('<h3 class="hh-h3">Learning paths</h3>')
@@ -373,7 +365,8 @@ def build_region() -> str:
     a('</div>')
 
     # 7. tools & printables
-    a('<h2 id="hh-tools">Tools and printables</h2>')
+    a('<h2 id="hh-tools">07 · पुस्तकें और साधन — Books and tools</h2>')
+    a('<p><a href="../../books/#free-hindi-book">Free Hindi photo book</a> · <a href="beginner/">Beginner collection</a> · <a href="../../materials/">Worksheets and charts</a> · <a href="../../ask/hindi-for-kids-how-to-start/">Teaching children</a> · <a href="../../ask/is-italki-or-preply-better-for-hindi/#teaching-notes">Teaching notes</a></p>')
     a('<h3 class="hh-h3">Free tools — no sign-up</h3>')
     a('<ul class="hh-cols">')
     a(li("name-in-hindi"))
@@ -387,8 +380,15 @@ def build_region() -> str:
     a('</ul>')
     a(f'<p><a href="{href("materials")}">All printable materials →</a> · <a href="{href("toolbox")}">All tools →</a></p>')
 
+    # 1. start
+    a('<h2 id="hh-start">08 · अपना लक्ष्य — Learning goals</h2>')
+    a('<div class="hh-grid">')
+    for t, label, blurb in STARTS:
+        a(card(t, label, blurb))
+    a('</div>')
+
     # 8. questions
-    a('<h2 id="hh-questions">Questions people ask</h2>')
+    a('<h2 id="hh-questions">09 · प्रश्न — Questions</h2>')
     a('<div class="hh-grid">')
     a(card("ask", None, None, f"{len(asks)} questions"))
     a(card("answers", None, None, f"{len(answers)} answers"))
@@ -403,14 +403,11 @@ def build_region() -> str:
     a('</div>')
 
     # 9. tutors
-    a(hindi_learner_offer("hh-tutors", href("find-tutors.html"), href("learn/practice")))
+    a(hindi_learner_offer("hh-tutors", href("find-tutors.html"), href("learn/practice")).replace('<h2 id="hh-tutors">Want help speaking Hindi?</h2>', '<h2 id="hh-tutors">10 · शिक्षक सहायता — Optional tutor help</h2>'))
 
     # 10. other languages — one door for those too
-    a('<h2 id="hh-other">Learning something other than Hindi?</h2>')
-    a(f'<p>Every language in EkGuru’s self-paced library opens from one page: <a href="{href("learn")}">Learn a language — '
-      'every course, one page</a>. Bengali, Gujarati, Marathi, Punjabi, Tamil, Telugu and Urdu have their own '
-      'course pages like this one; Arabic, French, Spanish, German, Italian, Japanese, Korean, Portuguese, '
-      'Russian and Chinese have courses with lessons, levels, practice and quizzes.</p>')
+    a('<h2 id="hh-other">11 · अन्य भाषाएँ — Other languages</h2>')
+    a(f'<p><a href="{href("learn")}">All language courses →</a></p>')
     a(END)
     return "\n".join(out)
 
