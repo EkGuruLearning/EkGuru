@@ -47,6 +47,9 @@ let selected;
 let detailProduct;
 let catalogue = [];
 let methods = [];
+let cartCheckoutEnabled = false;
+const cartAttemptStorage='ekguru:cart-attempt:v1';
+let cartAttempt=null;
 let submitting = false;
 let preferredCurrency;
 try {
@@ -159,7 +162,7 @@ async function request(path, options) {
 }
 
 function openCheckout(product) {
-  if (!canPurchase(product)) return;
+  if (!canPurchase(product) || (product.productIds && !cartCheckoutEnabled)) return;
   selected = product;
   byId('checkout-status').textContent = '';
   gatewayField.replaceChildren(...methods.map(method => new Option(names[method], method)));
@@ -174,7 +177,10 @@ function renderCheckout() {
   const currency = displayCurrency.value;
   const checkoutQuote = supportsCurrency(gatewayField.value, currency) && quote(selected.amountMinor);
   byId('checkout-summary').textContent = selected.title + (checkoutQuote ? ' · ' + checkoutQuote.text : '');
-  submit.disabled = submitting || !checkoutQuote;
+  const lineItems=byId('checkout-items');lineItems.replaceChildren();lineItems.hidden=!selected.cartItems;
+  if(selected.cartItems)for(const item of selected.cartItems)lineItems.append(element('li',item.title+' · '+displayPrice(item.amountMinor)));
+  if(selected.cartItems)lineItems.append(element('li','The combined total is converted and rounded once. The server rechecks every price.','bag-note'));
+  submit.disabled = submitting || !checkoutQuote || Boolean(selected.productIds && !cartCheckoutEnabled);
   gatewayField.disabled = submitting;
   displayCurrency.disabled = submitting;
   showPhone();
@@ -600,7 +606,7 @@ function overlappingTitles(items){
   return [...seen.values()].filter(x=>x.count>1).map(x=>x.title);
 }
 function renderBag(content,items){
-  content.append(element('p','Items are purchased individually. This is not a combined checkout. Prices are confirmed at checkout.','bag-note'));
+  content.append(element('p',cartCheckoutEnabled?'Buy all eligible items in one secure payment. Prices are confirmed by the server.':'Combined checkout is currently unavailable. You can still purchase items individually.','bag-note'));
   const payable=items.filter(canPurchase);
   const total=payable.reduce((sum,p)=>sum+p.amountMinor,0);
   const summary=element('p',null,'bag-total');
@@ -621,6 +627,13 @@ function renderBag(content,items){
     row.append(info,controls);rows.append(row);
   }
   content.append(rows);
+  if(cartCheckoutEnabled){
+    const action=element('button','Buy entire bag','button bag-checkout');action.type='button';
+    action.disabled=!methods.length||items.length!==shopLists.bag.length||payable.length!==items.length||!payable.length||Boolean(overlap.length)||!quote(total);
+    action.addEventListener('click',()=>{if(action.disabled)return;byId('shopping-panel').close();openCheckout({id:'cart-v1',title:'Shopping bag ('+items.length+' items)',amountMinor:total,productIds:items.map(p=>p.id).sort(),cartItems:items.map(p=>({title:p.title,amountMinor:p.amountMinor}))});});
+    content.append(action);
+    if(action.disabled)content.append(element('p','Remove unavailable or overlapping items and choose an available payment currency to continue.','bag-note'));
+  }
 }
 function shopCover(id){
   const img=element('img');img.src='./covers/'+encodeURIComponent(id)+'.jpg';img.alt='';img.width=438;img.height=620;img.loading='lazy';img.decoding='async';return img;
@@ -820,13 +833,15 @@ async function loadCatalogue() {
   byId('catalogue-skeleton').hidden=false;
   byId('retry-catalogue').hidden = true;
   try {
-    const { products, gateways, fx, sampleVisible } = await request('/catalog', { cache: 'no-store' });
+    const { products, gateways, fx, sampleVisible, cartCheckout } = await request('/catalog', { cache: 'no-store' });
+    cartCheckoutEnabled = cartCheckout === true;
     methods = gateways.filter(gateway => Object.hasOwn(names, gateway) && (!razorpayLink || gateway === 'razorpay'));
     loadCurrencies(fx);
     renderCatalogue(products, sampleVisible === true);
     message.textContent = linkedBook && !activeOrder && !products.some(p=>p.id===linkedBook) ? 'The requested book is not currently listed. Browse available titles below.' : products.length || sampleVisible === true ? '' : 'There are no books available right now.';
   } catch {
     methods = [];
+    cartCheckoutEnabled=false;
     loadCurrencies();
     renderCatalogue([]);
     message.textContent = 'The bookshop could not load. Please reload to see available titles.';
@@ -870,6 +885,21 @@ function saveOrderToken({ id, access }) {
 }
 
 function showVerifiedReceipt(result) {
+  const bill=result.paid===true?result.receipt:null;
+  const billing=byId('receipt-billing');
+  billing.hidden=!bill||!Array.isArray(bill.items);
+  byId('receipt-billing-items').replaceChildren();
+  if(!billing.hidden){
+    const money=(minor,currency)=>{const fmt=new Intl.NumberFormat(undefined,{style:'currency',currency});return fmt.format(minor/10**fmt.resolvedOptions().maximumFractionDigits)+' '+currency;};
+    for(const item of bill.items)byId('receipt-billing-items').append(element('li',item.title+' · '+money(item.amountMinor,bill.baseCurrency)+' · '+item.bookCount+' PDF'+(item.bookCount===1?'':'s')));
+    byId('receipt-billing-subtotal').textContent='Subtotal: '+money(bill.subtotalMinor,bill.baseCurrency);
+    byId('receipt-billing-total').textContent='Total paid: '+money(bill.totalMinor,bill.currency);
+  }
+  if(Array.isArray(result.purchasedProductIds)&&result.paid===true){
+    const bought=new Set(result.purchasedProductIds);shopLists.bag=shopLists.bag.filter(id=>!bought.has(id));saveShopLists();updateShopControls();
+    try{const saved=JSON.parse(sessionStorage.getItem(cartAttemptStorage)||'null');if(saved?.requestId===activeOrder?.id)sessionStorage.removeItem(cartAttemptStorage);}catch{}
+    if(cartAttempt?.requestId===activeOrder?.id)cartAttempt=null;
+  }
   if (result.productTitle) byId('receipt-heading').textContent = 'Order for ' + result.productTitle;
   const message = byId('receipt-message');
   const downloads = Array.isArray(result.downloads) ? result.downloads : [];
@@ -956,11 +986,24 @@ function recordOrder(order, title) {
   activeOrder = { id: order.id, token: order.access, title };
   byId('receipt').hidden = true;
   byId('receipt-downloads').hidden = true;
+  byId('receipt-billing').hidden = true;
   byId('downloads').replaceChildren();
   history.replaceState(null, '', '?order=' + encodeURIComponent(order.id));
   return activeOrder;
 }
 
+function getCartAttempt(product,currency,gateway,chargeMinor){
+  // Keep an ambiguous/retried checkout bound to its original order ID.
+  // Only product IDs, quote and random request keys are persisted, never customer details.
+  const fingerprint=JSON.stringify([product.productIds,product.amountMinor,currency,gateway,chargeMinor]);
+  if(!cartAttempt){try{cartAttempt=JSON.parse(sessionStorage.getItem(cartAttemptStorage)||'null');}catch{}}
+  // Reuse the same ID even if the bag or quote changes. The server rejects changed payloads for any existing order.
+  if(!cartAttempt){
+    cartAttempt={fingerprint,requestId:crypto.randomUUID(),requestKey:crypto.randomUUID()+crypto.randomUUID()};
+    try{sessionStorage.setItem(cartAttemptStorage,JSON.stringify(cartAttempt));}catch{}
+  }
+  return {requestId:cartAttempt.requestId,requestKey:cartAttempt.requestKey};
+}
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (submit.disabled) return;
@@ -974,15 +1017,19 @@ form.addEventListener('submit', async event => {
   message.textContent = 'Opening secure payment…';
   try {
     await loadGateway(fields.gateway);
-    const order = await request('/orders', {
+    const cart=Array.isArray(product.productIds);
+    if(cart&&!cartCheckoutEnabled)throw new Error('cart_checkout_unavailable');
+    const purchase=cart?{productIds:product.productIds,...getCartAttempt(product,currency,fields.gateway,chargeMinor)}:{productId:product.id};
+    const order = await request(cart?'/cart-orders':'/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...fields, productId: product.id, amountMinor: product.amountMinor, currency, chargeMinor }),
+      body: JSON.stringify({ ...fields, ...purchase, amountMinor: product.amountMinor, currency, chargeMinor }),
     });
     const orderCurrency = order.currency || (currency === 'USD' ? 'USD' : undefined);
     const orderAmount = order.amountMinor ?? (currency === 'USD' ? product.amountMinor : undefined);
     if (orderCurrency !== currency || orderAmount !== chargeMinor) throw new Error('price_changed');
     saveOrderToken(order);
+    if(order.alreadyPaid===true){dialog.close();recordOrder(order,product.title);void showReceipt();return;}
     if (order.gateway === 'cashfree') {
       const result = await window.Cashfree({ mode: order.mode }).checkout({ paymentSessionId: order.sessionId, redirectTarget: '_self' });
       if (result?.error) throw new Error('gateway_unavailable');
@@ -1003,7 +1050,12 @@ form.addEventListener('submit', async event => {
     }
   } catch (error) {
     if (!dialog.open) dialog.showModal();
-    if (['product_unavailable', 'price_changed', 'quote_changed', 'currency_unavailable', 'unsupported_currency'].includes(error.message)) {
+    if(product.productIds){
+      const rejected=['invalid_cart','invalid_customer','product_unavailable','price_changed','quote_changed','currency_unavailable','unsupported_currency','overlapping_cart','product_temporarily_unavailable','cart_checkout_unavailable','invalid_catalogue'];
+      if(error.message==='cart_request_conflict'||error.message==='cart_creation_pending')message.textContent='This checkout may already exist. Keep the same cart, currency and customer details to retry. If payment was attempted, contact support before starting another order.';
+      else if(rejected.includes(error.message)){message.textContent='The cart, price or availability changed. Close checkout, refresh the catalogue and review your bag before paying. The existing retry ID will be preserved.';}
+      else message.textContent='We could not confirm checkout creation. Retry with the same details; do not start a second order.';
+    } else if (['product_unavailable', 'price_changed', 'quote_changed', 'currency_unavailable', 'unsupported_currency'].includes(error.message)) {
       dialog.close();
       await loadCatalogue();
       if (detailsDialog.classList.contains('store-product-page')) {

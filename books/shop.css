@@ -449,3 +449,5 @@ html[data-theme=contrast] .shop-wrap :is(.book-card,#letter-books .book-card) .b
 .shop-card-action[data-shop-action=bag]{border-color:var(--green);font-weight:750}
 #receipt{scroll-margin-top:90px}
 @media(max-width:520px){.bag-row{grid-template-columns:56px minmax(0,1fr);gap:8px}.bag-row img{height:78px}.bag-row-actions{grid-column:1/-1;flex-direction:row;justify-content:flex-end}.bag-row-actions .button{flex:1}.bag-total{align-items:flex-start}}
+
+.checkout-items{margin:8px 0 16px;padding-inline-start:24px;line-height:1.5;font-size:.9rem}.checkout-items li{margin:5px 0}.bag-checkout{width:100%;min-height:48px;margin-top:12px}.bag-checkout:disabled{opacity:.55;cursor:not-allowed}
