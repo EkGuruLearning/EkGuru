@@ -24,7 +24,10 @@ test("J1 home to learn to a guide", async ({ page }) => {
   }
   await page.locator("header nav").getByRole("link", { name: "Learn", exact: true }).click();
   await expect(page).toHaveURL(/\/learn\/$/);
-  await page.locator('a[href="hindi-alphabet-for-beginners/"]').click();
+  await page.locator('a.li-hindi[href="hindi/"]').click();
+  await expect(page).toHaveURL(/\/learn\/hindi\/$/);
+  await page.locator('#hh-guides summary').click();
+  await page.locator('#hh-guides a[href="../hindi-alphabet-for-beginners/"]').click();
   await expect(page).toHaveURL(/hindi-alphabet-for-beginners/);
   await expect(page.locator("h1")).toHaveCount(1);
 });
@@ -370,4 +373,17 @@ test('Hindi hub unifies Academy and proficiency course, with optional resources 
   for(let i=0;i<30;i++)await expect(days.nth(i)).toHaveAttribute('href','../../daily-hindi/day-'+(i+1)+'/');
   await page.goto(base+'/learn/hindi/academy/');
   await expect(page).toHaveURL(/\/learn\/hindi\/$/);
+});
+
+test('compact home prioritises learning and books',async({page})=>{
+  for(const width of [390,1280]){
+    await page.setViewportSize({width,height:844});await page.goto(base+'/');
+    await expect(page.locator('main.home-clean')).toHaveCount(1);
+    await expect(page.locator('.xp-hero a[href="learn/hindi/"]')).toBeVisible();
+    await expect(page.locator('.xp-hero a[href="books/"]')).toBeVisible();
+    await expect(page.locator('.xp-hero a[href="learn/hindi/academy/"]')).toHaveCount(0);
+    await expect(page.locator('.xp-rail')).toHaveCount(0);
+    await expect(page.locator('#quick-tools .home-action-grid a')).toHaveCount(6);
+    expect(await page.locator('#hindi-pdf-books').evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(await page.locator('#tutors').evaluate(el=>el.getBoundingClientRect().top));
+  }
 });
