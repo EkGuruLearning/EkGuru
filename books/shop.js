@@ -193,7 +193,7 @@ function renderBookDetails(product, resetForm = false) {
     detail: { product: canPurchase(product) ? product : undefined, resetForm },
   }));
   byId('book-details-currency').hidden = Boolean(product && !canPurchase(product));
-  if (!product) return;
+  if (!product) {byId('bundle-previews').hidden=true;byId('bundle-preview-jump').hidden=true;return;}
   byId('book-details-age').textContent = product.age;
   byId('book-details-description').textContent = descriptions[product.id] || 'Printable Hindi learning PDF.';
   renderPrice(byId('book-details-price'), product);
@@ -208,6 +208,8 @@ function renderBookDetails(product, resetForm = false) {
   const contents = bundle && Array.isArray(product.contents) ? product.contents : [];
   included.hidden = !contents.length;
   included.replaceChildren(...contents.map(title => element('li', title)));
+  if(bundle && bundleMembers(product).length) included.hidden=true;
+  renderBundlePreviews(product);
 }
 
 function openBookDetails(product) {
@@ -231,6 +233,76 @@ function openBookDetails(product) {
 
 function bookUrl(product) { return '/books/?book=' + encodeURIComponent(product.id); }
 
+// Public titles and asset IDs from the existing two collection pages.
+const legacyBundleBooks = [
+  ['01','My First Hindi Photo Book'],['02','My First Hindi Words'],
+  ['03','My First Hindi Conversations'],['04','My First Hindi Actions and Opposites'],
+  ['05','My First Hindi Stories and Rhymes'],['06','Hindi Sound Play: Swar'],
+  ['07','Pre-Writing and Swar Companion'],['08','Hindi Vyanjan and First Decoding'],
+  ['09','Hindi Matras and Barakhadi'],['10','Hindi Advanced Reading'],
+  ['306-01','Meri Pehli Hindi Swar Kitaab'],['306-02','Hindi Swar Practice'],
+  ['306-03','Meri Pehli Hindi Vyanjan Kitaab'],['306-04','Meri Pehli Hindi Shabd Aur Matra Kitaab'],
+  ['306-05','Meri Pehli Hindi Barakhadi Kitaab'],['306-06','Meri Pehli Hindi Aadhe Akshar Kitaab']
+];
+function bundleMembers(product) {
+  if (!isCollection(product)) return [];
+  const knownCount=product.id==='bundle'?10:product.id==='classic-16'?16:0;
+  const known=knownCount===product.bookCount?legacyBundleBooks.slice(0,knownCount):[];
+  const contents=Array.isArray(product.contents)?product.contents.filter(x=>typeof x==='string'&&x.trim()):[];
+  const normalizeTitle=t=>String(t).normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'');
+  const live=catalogue.filter(p=>!isCollection(p));
+  if (known.length) {
+    // These are fixed published collection IDs, independent of individual sale visibility.
+    return known.map(([id,title])=>({id,title:live.find(p=>p.id===id)?.title||contents.find(t=>normalizeTitle(t)===normalizeTitle(title))||title}));
+  }
+  return contents.map(title=>{
+    const match=live.find(p=>normalizeTitle(p.title)===normalizeTitle(title));
+    return {id:match?.id||null,title};
+  });
+}
+function bundleMedia(members) {
+  return members.filter(m=>m.id&&/^[a-z0-9-]+$/i.test(m.id)).flatMap(m=>[
+    {src:'./covers/'+encodeURIComponent(m.id)+'.jpg',label:m.title+' — Front cover'},
+    {src:'./previews/'+encodeURIComponent(m.id)+'.jpg',label:m.title+' — Sample pages'}
+  ]);
+}
+function openGalleryAt(src) {
+  const index=galleryImages.findIndex(item=>item.src===src);
+  if(index<0)return;
+  const lightbox=byId('gallery-lightbox');
+  if(!lightbox.open)lightbox.showModal();
+  showGalleryImage(index);
+}
+function renderBundlePreviews(product) {
+  const section=byId('bundle-previews'), grid=byId('bundle-preview-grid');
+  const members=bundleMembers(product);
+  section.hidden=!isCollection(product);
+  byId('bundle-preview-jump').hidden=!members.length;
+  grid.replaceChildren();
+  byId('bundle-preview-summary').textContent=members.length?members.length+' included titles · Browse covers and sample pages below.':'Individual preview details are not currently available.';
+  if(!members.length)return;
+  members.forEach((member,i)=>{
+    const card=element('article',null,'bundle-preview-card');
+    card.append(element('p','Book '+String(i+1).padStart(2,'0'),'eyebrow'),element('h4',member.title));
+    if(member.id&&/^[a-z0-9-]+$/i.test(member.id)){
+      const pair=element('div',null,'bundle-preview-pair');
+      for(const item of bundleMedia([member])){
+        const button=element('button',null,'bundle-image-button');button.type='button';
+        button.setAttribute('aria-label','Enlarge '+item.label);
+        const img=element('img');img.src=item.src;img.width=438;img.height=620;img.alt='';img.loading='lazy';img.decoding='async';
+        const label=element('span',item.src.includes('/covers/')?'Front cover':'Sample pages');
+        img.addEventListener('error',()=>{img.hidden=true;button.disabled=true;label.textContent='Preview unavailable';});
+        button.append(img,label);button.addEventListener('click',()=>openGalleryAt(item.src));pair.append(button);
+      }
+      card.append(pair);
+      const live=catalogue.find(p=>p.id===member.id&&!isCollection(p));
+      if(live){const a=element('a','View individual book →','bundle-individual-link');a.href=bookUrl(live);card.append(a);}
+      else if(member.id==='01'&&sampleInCatalogue){const a=element('a','View free book →','bundle-individual-link');a.href='/books/#free-hindi-book';card.append(a);}
+    }else card.append(element('p','Preview not currently available.','detail'));
+    grid.append(card);
+  });
+}
+
 let gallerySequence=0, galleryImages=[], galleryIndex=0, galleryProduct=null;
 function showGalleryImage(index) {
   if(!galleryImages.length)return;
@@ -241,14 +313,15 @@ function showGalleryImage(index) {
   const position=(galleryIndex+1)+' / '+galleryImages.length;
   byId('gallery-position').textContent=position;byId('gallery-large-position').textContent=position;
   byId('gallery-caption').textContent=item.label;
+  byId('gallery-large-caption').textContent=item.label;
   [...byId('product-thumbnails').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===galleryIndex)));
 }
 function buildGallery(product,extra=[]) {
   const current=galleryProduct?.id===product.id?galleryImages[galleryIndex]?.src:null;
   const defaults=isCollection(product)
-    ? catalogue.filter(p=>Array.isArray(product.contents)&&product.contents.includes(p.title)&&!isCollection(p)).map(p=>({src:'./covers/'+encodeURIComponent(p.id)+'.jpg',label:p.title}))
+    ? bundleMedia(bundleMembers(product))
     : [{src:'./covers/'+encodeURIComponent(product.id)+'.jpg',label:'Front cover'},{src:'./previews/'+encodeURIComponent(product.id)+'.jpg',label:'Sample pages'}];
-  galleryImages=[...defaults,...extra].filter((v,i,all)=>all.findIndex(x=>x.src===v.src)===i).slice(0,40);
+  galleryImages=[...defaults,...extra].filter((v,i,all)=>all.findIndex(x=>x.src===v.src)===i).slice(0,isCollection(product)?Math.max(40,defaults.length):40);
   galleryProduct=product;
   byId('product-gallery').hidden=!galleryImages.length;
   byId('book-details-product').classList.toggle('product-is-bundle',!galleryImages.length);
@@ -272,6 +345,12 @@ for(const id of ['gallery-next','gallery-large-next'])byId(id).addEventListener(
 byId('product-zoom').addEventListener('click',()=>{if(galleryImages.length){byId('gallery-lightbox').showModal();showGalleryImage(galleryIndex);}});
 byId('product-gallery').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();showGalleryImage(galleryIndex+(e.key==='ArrowLeft'?-1:1));}});
 byId('gallery-close').addEventListener('click',()=>byId('gallery-lightbox').close());
+for(const id of ['product-main-image','gallery-large-image']){
+  const image=byId(id);let start=null;
+  image.addEventListener('touchstart',e=>{start=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;},{passive:true});
+  image.addEventListener('touchend',e=>{if(!start||!e.changedTouches.length)return;const t=e.changedTouches[0],dx=t.clientX-start[0],dy=t.clientY-start[1];start=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)showGalleryImage(galleryIndex+(dx<0?1:-1));},{passive:true});
+  image.addEventListener('touchcancel',()=>{start=null;},{passive:true});
+}
 byId('gallery-lightbox').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();showGalleryImage(galleryIndex+(e.key==='ArrowLeft'?-1:1));}});
 function renderProductPage(product) {
   byId('product-crumb-title').textContent = product.title;
@@ -280,7 +359,8 @@ function renderProductPage(product) {
   byId('product-highlights').replaceChildren(...highlights.map(t=>element('li',t)));
   byId('product-availability-text').textContent=canPurchase(product)?(methods.length?'Available to purchase online':'Request a payment link'):'Preview only — not currently for sale';
   byId('product-buy-actions').append(payBookButton);
-  const related = catalogue.filter(item => item.id !== product.id).sort((a,b) => Number(b.collection === product.collection)-Number(a.collection === product.collection)).slice(0,4);
+  const memberIds=new Set(bundleMembers(product).map(m=>m.id));
+  const related = catalogue.filter(item => item.id !== product.id && !memberIds.has(item.id)).sort((a,b) => Number(b.collection === product.collection)-Number(a.collection === product.collection)).slice(0,4);
   byId('product-related-grid').replaceChildren(...related.map(productCard));
   byId('product-related').hidden = !related.length;
   resetReviewVerification();
@@ -516,7 +596,7 @@ function renderCatalogue(products, sampleVisible = false) {
   if (products.length && (openBookOnLoad || (openRequestOnLoad && requestable.length))) {
     const linkedProduct = openBookOnLoad && products.find(product => product.id === linkedBook);
     if (linkedProduct || openRequestOnLoad) openBookDetails(linkedProduct || undefined);
-    else if (openBookOnLoad) byId('book-details-title').textContent = 'Book unavailable';
+    else if (openBookOnLoad) { byId('catalogue-status').textContent = 'The requested book is not currently listed. Browse available titles below.'; }
     openBookOnLoad = false;
     openRequestOnLoad = false;
   }
@@ -531,7 +611,7 @@ async function loadCatalogue() {
     methods = gateways.filter(gateway => Object.hasOwn(names, gateway) && (!razorpayLink || gateway === 'razorpay'));
     loadCurrencies(fx);
     renderCatalogue(products, sampleVisible === true);
-    message.textContent = products.length || sampleVisible === true ? '' : 'There are no books available right now.';
+    message.textContent = linkedBook && !activeOrder && !products.some(p=>p.id===linkedBook) ? 'The requested book is not currently listed. Browse available titles below.' : products.length || sampleVisible === true ? '' : 'There are no books available right now.';
   } catch {
     methods = [];
     loadCurrencies();
