@@ -885,6 +885,16 @@ function saveOrderToken({ id, access }) {
 }
 
 function showVerifiedReceipt(result) {
+  const bill=result.paid===true?result.receipt:null;
+  const billing=byId('receipt-billing');
+  billing.hidden=!bill||!Array.isArray(bill.items);
+  byId('receipt-billing-items').replaceChildren();
+  if(!billing.hidden){
+    const money=(minor,currency)=>{const fmt=new Intl.NumberFormat(undefined,{style:'currency',currency});return fmt.format(minor/10**fmt.resolvedOptions().maximumFractionDigits)+' '+currency;};
+    for(const item of bill.items)byId('receipt-billing-items').append(element('li',item.title+' · '+money(item.amountMinor,bill.baseCurrency)+' · '+item.bookCount+' PDF'+(item.bookCount===1?'':'s')));
+    byId('receipt-billing-subtotal').textContent='Subtotal: '+money(bill.subtotalMinor,bill.baseCurrency);
+    byId('receipt-billing-total').textContent='Total paid: '+money(bill.totalMinor,bill.currency);
+  }
   if(Array.isArray(result.purchasedProductIds)&&result.paid===true){
     const bought=new Set(result.purchasedProductIds);shopLists.bag=shopLists.bag.filter(id=>!bought.has(id));saveShopLists();updateShopControls();
     try{const saved=JSON.parse(sessionStorage.getItem(cartAttemptStorage)||'null');if(saved?.requestId===activeOrder?.id)sessionStorage.removeItem(cartAttemptStorage);}catch{}
@@ -976,6 +986,7 @@ function recordOrder(order, title) {
   activeOrder = { id: order.id, token: order.access, title };
   byId('receipt').hidden = true;
   byId('receipt-downloads').hidden = true;
+  byId('receipt-billing').hidden = true;
   byId('downloads').replaceChildren();
   history.replaceState(null, '', '?order=' + encodeURIComponent(order.id));
   return activeOrder;
