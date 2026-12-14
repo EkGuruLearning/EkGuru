@@ -18,11 +18,11 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/style.min.css">
-  <link rel="stylesheet" href="./shop.css?v=shopping-experience-20261214-3">
+  <link rel="stylesheet" href="./shop.css?v=advanced-store-20261214-4">
   <script defer src="../js/site-config.js"></script>
   <script defer src="../js/intake.js"></script>
-  <script defer src="./shop.js?v=shopping-experience-20261214-3"></script>
-  <script defer src="./requests.js?v=shopping-experience-20261214-3"></script>
+  <script defer src="./shop.js?v=advanced-store-20261214-4"></script>
+  <script defer src="./requests.js?v=advanced-store-20261214-4"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
@@ -84,11 +84,11 @@
       </div>
       <div class="store-trust" aria-label="About our books"><span>Digital PDF editions</span><span>Preview before purchase</span><span>Payment through available gateways</span><a href="/contact/">Customer support</a></div>
       <nav class="store-quick-nav" aria-label="Bookshop categories"><button type="button" data-shop-category="all" aria-pressed="true">All books</button><button type="button" data-shop-category="hindi-letters" aria-pressed="false">Letters &amp; numbers</button><button type="button" data-shop-category="ages-0-3" aria-pressed="false">Ages 0–3</button><button type="button" data-shop-category="ages-3-6" aria-pressed="false">Ages 3–6</button><button type="button" data-shop-category="bundles" aria-pressed="false">Collections</button><button type="button" data-shop-category="free" aria-pressed="false">Free sample</button></nav>
-      <div class="store-shopping-tools"><button type="button" class="store-secondary" data-shop-open="saved">♡ Saved books <span data-shop-count="saved">0</span></button><button type="button" class="store-secondary" data-shop-open="compare">Compare <span data-shop-count="compare">0</span>/3</button><button type="button" class="store-secondary" data-shop-open="recent">Recently viewed</button></div>
+      <div class="store-shopping-tools"><button type="button" class="store-secondary" data-shop-open="saved">♡ Saved books <span data-shop-count="saved">0</span></button><button type="button" class="store-secondary" data-shop-open="compare">Compare <span data-shop-count="compare">0</span>/3</button><button type="button" class="store-secondary" data-shop-open="recent">Recently viewed</button><button type="button" class="store-secondary bag-open" data-shop-open="bag">Shopping bag <span data-shop-count="bag">0</span></button></div>
       <div class="store-toolbar">
-        <div class="store-search"><label for="book-search">Find a book</label><input id="book-search" type="search" placeholder="Search Hindi books, स्वर, numbers…" autocomplete="off"><button class="store-secondary" type="button" id="clear-book-search" hidden>Clear</button></div>
+        <div class="store-search"><label for="book-search">Find a book</label><input id="book-search" type="search" placeholder="Search Hindi books, स्वर, numbers…" autocomplete="off" list="book-search-suggestions"><button class="store-secondary" type="button" id="clear-book-search" hidden>Clear</button><datalist id="book-search-suggestions"></datalist></div>
         <div id="store-filters" class="store-filters" hidden>
-          <label for="book-category">Category<select id="book-category"><option value="all">All books</option><option value="hindi-letters">Hindi letters &amp; numbers</option><option value="ages-0-3">Ages 0–3</option><option value="ages-3-6">Ages 3–6</option><option value="bundles">Bundles</option><option value="free">Free sample</option></select></label>
+          <label for="book-category">Category<select id="book-category"><option value="all">All books</option><option value="hindi-letters">Hindi letters &amp; numbers</option><option value="ages-0-3">Ages 0–3</option><option value="ages-3-6">Ages 3–6</option><option value="bundles">Bundles</option><option value="free">Free sample</option><option value="other">More books</option></select></label>
           <label for="book-sort">Sort within collections<select id="book-sort"><option value="default">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="title">Title: A to Z</option></select></label>
         </div>
         <p id="book-search-status" role="status" aria-live="polite"></p>
@@ -139,6 +139,7 @@
         </div>
         <div id="books-ages-3-6" class="book-grid"></div>
       </section>
+      <section id="other" class="book-collection" hidden aria-labelledby="other-books-heading"><div class="section-header"><h3 id="other-books-heading">More books</h3></div><div class="book-grid" id="other-books"></div></section>
       <div id="store-empty" class="store-empty" hidden><h3>No matching books</h3><p>Try a different search or category.</p><button type="button" id="reset-book-filters" class="button">Show all books</button></div>
       <noscript><p>Enable JavaScript to see book details and request a payment link.</p></noscript>
     </section>
