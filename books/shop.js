@@ -591,9 +591,9 @@ document.addEventListener('click',e=>{
   if(button.dataset.shopOpen){openShoppingPanel(button.dataset.shopOpen);return;}
   const key=button.dataset.shopAction,id=button.dataset.shopId;
   if(!catalogue.some(p=>p.id===id))return;
-  if(!toggleShopItem(key,id)){shopFeedback(key==='compare'?'Compare up to 3 books. Remove one first.':'Your saved list is full.');return;}
+  if(!toggleShopItem(key,id)){const msg=key==='compare'?'Compare up to 3 books. Remove one first.':'Your saved list is full.';if(byId('shopping-panel').open)byId('shopping-panel-info').textContent=msg;shopFeedback(msg);return;}
   saveShopLists();updateShopControls();
-  if(byId('shopping-panel').open&&shoppingPanelKind===key)renderShoppingPanel();
+  if(byId('shopping-panel').open&&shoppingPanelKind===key){renderShoppingPanel();byId('shopping-panel-close').focus({preventScroll:true});}
   shopFeedback(shopLists[key].includes(id)?(key==='saved'?'Book saved':'Added to comparison'):(key==='saved'?'Book removed':'Removed from comparison'));
 });
 byId('shopping-panel-close').addEventListener('click',()=>byId('shopping-panel').close());
@@ -612,7 +612,8 @@ function renderProductShopping(product){
     const link=element('a','Open shareable book link');link.href=url;link.className='shop-card-action';share.replaceWith(link);link.focus();
   });
   const compare=element('button','Open comparison','shop-card-action');compare.type='button';compare.dataset.shopOpen='compare';
-  actions.replaceChildren(shopActionButton('saved',product),shopActionButton('compare',product),compare,share);
+  const saved=element('button','Saved books','shop-card-action');saved.type='button';saved.dataset.shopOpen='saved';
+  actions.replaceChildren(shopActionButton('saved',product),shopActionButton('compare',product),compare,saved,share);
   renderMobilePurchase(product);
 }
 function renderMobilePurchase(product){
@@ -630,6 +631,26 @@ byId('mobile-purchase-action').addEventListener('click',()=>{
   byId('payment-link-request').querySelector('input').focus({preventScroll:true});
 });
 
+let quickPreviewProduct;
+function quickPreviewImage(kind){
+  if(!quickPreviewProduct)return;
+  const img=byId('quick-preview-image'),source='./'+(kind==='cover'?'covers':'previews')+'/'+encodeURIComponent(quickPreviewProduct.id)+'.jpg';
+  img.hidden=false;byId('quick-preview-status').textContent='';img.alt=quickPreviewProduct.title+' — '+(kind==='cover'?'Front cover':'Sample pages');img.src=source;
+  byId('quick-preview-original').href=source;byId('quick-preview-original').hidden=false;
+  byId('quick-preview-cover').setAttribute('aria-pressed',String(kind==='cover'));
+  byId('quick-preview-sample').setAttribute('aria-pressed',String(kind!=='cover'));
+}
+function openQuickPreview(product){
+  quickPreviewProduct=product;
+  byId('quick-preview-title').textContent=product.title;
+  byId('quick-preview-details').href=bookUrl(product);
+  quickPreviewImage('sample');
+  const panel=byId('quick-book-preview');if(!panel.open)panel.showModal();
+}
+byId('quick-preview-close').addEventListener('click',()=>byId('quick-book-preview').close());
+byId('quick-preview-cover').addEventListener('click',()=>quickPreviewImage('cover'));
+byId('quick-preview-sample').addEventListener('click',()=>quickPreviewImage('sample'));
+byId('quick-preview-image').addEventListener('error',()=>{byId('quick-preview-image').hidden=true;byId('quick-preview-original').hidden=true;byId('quick-preview-status').textContent='This preview is temporarily unavailable.';});
 function productCard(product) {
   const bundle = isCollection(product);
   const card = element('article', null, bundle ? 'bundle' : 'book-card');
@@ -682,7 +703,8 @@ function productCard(product) {
     preview.href = './previews/' + product.id + '.jpg';
     preview.target = '_blank';
     preview.rel = 'noopener';
-    preview.setAttribute('aria-label', 'Preview contents of ' + product.title + ' (opens in a new tab)');
+    preview.setAttribute('aria-label', 'Preview contents of ' + product.title);
+    preview.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();openQuickPreview(product);});
     description.append(preview, cardActions, purchase);
     card.append(art, description);
   }
