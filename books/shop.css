@@ -422,3 +422,13 @@ html[data-theme=contrast] .shop-wrap :is(.book-card,#letter-books .book-card) .b
  .shopping-feedback{bottom:95px}
 }
 @media(max-width:380px){.shop-list-grid{grid-template-columns:1fr}.bundle-card-mosaic{display:none}.shop-card-actions .shop-card-action{font-size:.72rem}}
+
+
+/* Fast in-place sample viewer, including from saved and related lists. */
+#quick-book-preview{width:min(720px,calc(100% - 24px))}
+#quick-preview-image{display:block;max-width:100%;width:auto;height:auto;max-height:52dvh;object-fit:contain;margin:12px auto}
+.quick-preview-tabs,.quick-preview-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.quick-preview-tabs .store-secondary[aria-pressed=true]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.quick-preview-actions a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+#quick-preview-status{color:var(--muted);font-size:.85rem}
+@media(max-width:520px){.quick-preview-actions a{flex:1 1 100%}.shopping-panel .dialog-inner{padding:16px}.shopping-panel .close{right:4px;top:4px}}
