@@ -251,3 +251,86 @@ for (const width of [390, 1280]) {
     expect(await page.locator('script[src*="adsbygoogle"]').count()).toBe(0);
   });
 }
+
+const cartFixture = {
+  products:[
+    {id:'ginti',title:'Hindi Numbers',age:'128 pages',collection:'hindi-letters',bookCount:1,amountMinor:500,baseMinor:500},
+    {id:'barakhadi',title:'Hindi Barakhadi',age:'100 pages',collection:'hindi-letters',bookCount:1,amountMinor:400,baseMinor:400},
+    {id:'02',title:'My First Hindi Words',age:'12–24 months',bookCount:1,amountMinor:300,baseMinor:300},
+    {id:'bundle',title:'Complete Hindi PDF Bundle',age:'0–3 years',bookCount:10,amountMinor:2000,baseMinor:2000}
+  ], gateways:['razorpay'],fx:{rates:{USD:1,INR:90},defaultCurrency:'USD'},sampleVisible:false
+};
+async function cartMocks(page, enabled, state) {
+  // Deny every payment/checkout provider request except these synthetic fixtures.
+  await page.route(/https?:\/\/(?:127\.0\.0\.1:8787|checkout\.ekguru\.shop)\//,async route=>{
+    const req=route.request(), path=new URL(req.url()).pathname;
+    const cors={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,OPTIONS'};
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+    const respond=(json,status=200)=>route.fulfill({status,json,headers:cors});
+    if(path==='/catalog')return respond({...cartFixture,cartCheckout:enabled});
+    if(path==='/cart-orders'){
+      const body=req.postDataJSON();state.requests.push(body);
+      if(state.rejectFirst&&state.requests.length===1)return respond({error:'temporarily_unavailable'},503);
+      state.id=body.requestId;
+      return respond({id:state.id,access:'a'.repeat(72),gateway:'razorpay',currency:body.currency,amountMinor:body.chargeMinor,keyId:'rzp_test_fixture',providerId:'order_fixture'},201);
+    }
+    if(path==='/orders/'+state.id)return respond({productTitle:'Shopping bag',paid:state.paid===true,emailSent:state.paid===true,downloads:state.paid?[{title:'Hindi Numbers',url:'https://checkout.ekguru.shop/download/fixture/ginti'},{title:'Hindi Barakhadi',url:'https://checkout.ekguru.shop/download/fixture/barakhadi'}]:[],purchasedProductIds:state.paid?['ginti','barakhadi']:[]});
+    return respond({error:'not_found'},404);
+  });
+  await page.route('https://checkout.razorpay.com/**',route=>route.fulfill({contentType:'application/javascript',body:'window.Razorpay=class { constructor(options){window.fixturePayment=options;} open(){window.fixturePaymentOpened=true;} };'}));
+  await page.route('https://sdk.cashfree.com/**',route=>route.abort());
+}
+async function addCartBooks(page, ids) {
+  for(const id of ids) await page.locator('#catalogue [data-book="'+id+'"] [data-shop-action="bag"]').click();
+  await page.locator('[data-shop-open="bag"]').first().click();
+}
+for(const width of [390,1280]){
+  test('secure combined bag checkout '+width,async({page})=>{
+    await page.setViewportSize({width,height:844});
+    const state={requests:[],rejectFirst:true};
+    await cartMocks(page,true,state);
+    await page.goto(base+'/books/');
+    await addCartBooks(page,['ginti','barakhadi']);
+    const buy=page.getByRole('button',{name:'Buy entire bag'});
+    await expect(buy).toBeEnabled();await buy.click();
+    await expect(page.locator('#checkout-items')).toContainText('Hindi Numbers');
+    await expect(page.locator('#checkout-items')).toContainText('Hindi Barakhadi');
+    await page.locator('#payment-form [name="name"]').fill('Synthetic Buyer');
+    await page.locator('#payment-form [name="email"]').fill('fixture@example.invalid');
+    const submit=page.locator('#payment-form [type="submit"]');
+    await submit.click();
+    await expect(page.locator('#checkout-status')).toContainText('Retry with the same details');
+    await submit.click();
+    await expect.poll(()=>state.requests.length).toBe(2);
+    expect(state.requests[0].requestId).toBe(state.requests[1].requestId);
+    expect(state.requests[0].requestKey).toBe(state.requests[1].requestKey);
+    expect(state.requests[1].productIds).toEqual(['barakhadi','ginti']);
+    expect(state.requests[1].amountMinor).toBe(900);
+    expect(state.requests[1].chargeMinor).toBe(900);
+    await expect.poll(()=>page.evaluate(()=>window.fixturePaymentOpened)).toBe(true);
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('ekguru:book-shopping:v1')).bag)).toHaveLength(2);
+    // A browser callback is not payment proof. Only the status response can clear the bag.
+    await page.evaluate(()=>{window.fixturePayment.handler();});
+    await expect(page.locator('#receipt-message')).toContainText('Checking your payment');
+    await expect(page.locator('#receipt-downloads')).toBeHidden();
+    state.paid=true;
+    await expect(page.locator('#receipt-downloads')).toBeVisible({timeout:15000});
+    await expect(page.locator('#downloads a')).toHaveCount(2);
+    await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ekguru:book-shopping:v1')).bag.length)).toBe(0);
+  });
+}
+test('combined bag hides payment until capability is enabled',async({page})=>{
+  await cartMocks(page,false,{requests:[]});
+  await page.goto(base+'/books/');
+  await addCartBooks(page,['ginti','barakhadi']);
+  await expect(page.getByRole('button',{name:'Buy entire bag'})).toHaveCount(0);
+  await expect(page.locator('#shopping-panel-content')).toContainText('currently unavailable');
+});
+test('combined bag rejects overlap before checkout',async({page})=>{
+  const state={requests:[]};await cartMocks(page,true,state);
+  await page.goto(base+'/books/');
+  await addCartBooks(page,['02','bundle']);
+  await expect(page.getByRole('button',{name:'Buy entire bag'})).toBeDisabled();
+  await expect(page.locator('#shopping-panel-content')).toContainText('Some books are included more than once');
+  expect(state.requests).toHaveLength(0);
+});
