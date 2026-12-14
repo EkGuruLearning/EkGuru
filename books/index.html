@@ -18,11 +18,11 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/style.min.css">
-  <link rel="stylesheet" href="./shop.css?v=smooth-store-20261214-1">
+  <link rel="stylesheet" href="./shop.css?v=bundle-preview-20261214-2">
   <script defer src="../js/site-config.js"></script>
   <script defer src="../js/intake.js"></script>
-  <script defer src="./shop.js?v=smooth-store-20261214-1"></script>
-  <script defer src="./requests.js?v=smooth-store-20261214-1"></script>
+  <script defer src="./shop.js?v=bundle-preview-20261214-2"></script>
+  <script defer src="./requests.js?v=bundle-preview-20261214-2"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
@@ -213,6 +213,7 @@
           <h3 class="product-subheading">About this book</h3><p id="book-details-description"></p><ul id="product-highlights" class="product-highlights"></ul>
           <dl class="product-specs"><div><dt>Format</dt><dd>Digital PDF</dd></div><div><dt>Publisher</dt><dd>EkGuru</dd></div><div><dt>Delivery</dt><dd>Download after payment confirmation</dd></div></dl>
           <ul id="book-details-included" hidden></ul>
+          <a id="bundle-preview-jump" class="contents-preview" href="#bundle-previews" hidden>See all included books and previews ↓</a>
           <a id="book-details-preview" class="contents-preview" target="_blank" rel="noopener">Preview contents</a>
         </div>
         <aside class="product-buybox"><p class="eyebrow">Digital edition</p><p id="book-details-price" class="price"></p><div id="product-buy-actions"></div><p id="product-availability-text"></p><ul class="purchase-facts"><li>Digital PDF edition</li><li>Download after confirmed payment</li><li>No physical shipping</li></ul><a href="/terms/#pdf-refunds">PDF refund policy</a><br><a href="/contact/">Order support</a></aside>
@@ -231,6 +232,11 @@
         <p class="request-note"><a href="/privacy/">Privacy policy</a></p>
       </form>
       <p id="payment-link-status" role="status" aria-live="polite" tabindex="-1"></p>
+      <section id="bundle-previews" class="product-section" hidden aria-labelledby="bundle-previews-heading">
+        <div class="bundle-preview-header"><div><p class="eyebrow">Inside this collection</p><h3 id="bundle-previews-heading">Explore every included book</h3><p id="bundle-preview-summary"></p></div><a href="#book-details-title">Back to product details ↑</a></div>
+        <p class="detail">Select any cover or sample page to enlarge it. Only public previews are shown; complete paid PDFs are delivered after payment confirmation.</p>
+        <div id="bundle-preview-grid" class="bundle-preview-grid"></div>
+      </section>
       <section id="product-reviews" class="product-section" hidden aria-labelledby="product-reviews-heading">
         <h3 id="product-reviews-heading">Customer reviews</h3><div id="product-review-summary" role="status"></div><div class="review-filter" id="review-filter" hidden><label for="review-sort">Sort reviews</label><select id="review-sort"><option value="recent">Most recent</option><option value="high">Highest rating</option><option value="low">Lowest rating</option></select><label for="review-rating-filter">Rating</label><select id="review-rating-filter"><option value="all">All ratings</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></div><div id="product-review-list"></div>
         <details class="review-write"><summary>Write a verified purchase review</summary>
@@ -250,7 +256,7 @@
       <section id="product-related" class="product-section" hidden aria-labelledby="product-related-heading"><h3 id="product-related-heading">Explore more books</h3><div id="product-related-grid" class="book-grid"></div></section>
     </div>
   </dialog>
-  <dialog id="gallery-lightbox" aria-labelledby="gallery-lightbox-title"><div class="dialog-inner"><button class="close" type="button" id="gallery-close" aria-label="Close image viewer">×</button><h3 id="gallery-lightbox-title">Product preview</h3><img id="gallery-large-image" alt=""><div class="gallery-controls"><button id="gallery-large-prev" type="button" aria-label="Previous image">‹</button><span id="gallery-large-position"></span><button id="gallery-large-next" type="button" aria-label="Next image">›</button></div></div></dialog>
+  <dialog id="gallery-lightbox" aria-labelledby="gallery-lightbox-title"><div class="dialog-inner"><button class="close" type="button" id="gallery-close" aria-label="Close image viewer">×</button><h3 id="gallery-lightbox-title">Product preview</h3><img id="gallery-large-image" alt=""><p id="gallery-large-caption" class="gallery-hint" aria-live="polite"></p><div class="gallery-controls"><button id="gallery-large-prev" type="button" aria-label="Previous image">‹</button><span id="gallery-large-position" aria-live="polite"></span><button id="gallery-large-next" type="button" aria-label="Next image">›</button></div></div></dialog>
   <dialog id="checkout" aria-labelledby="checkout-heading">
     <div class="dialog-inner">
       <button id="close-checkout" class="close" type="button" aria-label="Close checkout">×</button>
