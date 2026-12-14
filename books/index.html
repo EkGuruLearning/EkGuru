@@ -18,11 +18,11 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/style.min.css">
-  <link rel="stylesheet" href="./shop.css?v=bundle-preview-20261214-2">
+  <link rel="stylesheet" href="./shop.css?v=shopping-experience-20261214-3">
   <script defer src="../js/site-config.js"></script>
   <script defer src="../js/intake.js"></script>
-  <script defer src="./shop.js?v=bundle-preview-20261214-2"></script>
-  <script defer src="./requests.js?v=bundle-preview-20261214-2"></script>
+  <script defer src="./shop.js?v=shopping-experience-20261214-3"></script>
+  <script defer src="./requests.js?v=shopping-experience-20261214-3"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
@@ -83,6 +83,8 @@
         <button class="button" id="open-payment-request" type="button" hidden>Request a payment link</button>
       </div>
       <div class="store-trust" aria-label="About our books"><span>Digital PDF editions</span><span>Preview before purchase</span><span>Payment through available gateways</span><a href="/contact/">Customer support</a></div>
+      <nav class="store-quick-nav" aria-label="Bookshop categories"><button type="button" data-shop-category="all" aria-pressed="true">All books</button><button type="button" data-shop-category="hindi-letters" aria-pressed="false">Letters &amp; numbers</button><button type="button" data-shop-category="ages-0-3" aria-pressed="false">Ages 0–3</button><button type="button" data-shop-category="ages-3-6" aria-pressed="false">Ages 3–6</button><button type="button" data-shop-category="bundles" aria-pressed="false">Collections</button><button type="button" data-shop-category="free" aria-pressed="false">Free sample</button></nav>
+      <div class="store-shopping-tools"><button type="button" class="store-secondary" data-shop-open="saved">♡ Saved books <span data-shop-count="saved">0</span></button><button type="button" class="store-secondary" data-shop-open="compare">Compare <span data-shop-count="compare">0</span>/3</button><button type="button" class="store-secondary" data-shop-open="recent">Recently viewed</button></div>
       <div class="store-toolbar">
         <div class="store-search"><label for="book-search">Find a book</label><input id="book-search" type="search" placeholder="Search Hindi books, स्वर, numbers…" autocomplete="off"><button class="store-secondary" type="button" id="clear-book-search" hidden>Clear</button></div>
         <div id="store-filters" class="store-filters" hidden>
@@ -101,6 +103,7 @@
         </div>
       </div>
       <p id="catalogue-status" role="status">Loading books…</p>
+      <div id="catalogue-skeleton" class="catalogue-skeleton" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
       <button class="button" type="button" id="retry-catalogue" hidden>Reload books</button>
       <section id="hindi-letters" class="book-collection" aria-labelledby="letters-heading" hidden>
         <div class="section-header"><h3 id="letters-heading">Hindi letters</h3><p>Look, listen and write · For beginners of all ages</p></div>
@@ -196,6 +199,7 @@
       <button id="close-book-details" class="close" type="button" aria-label="Close book details">×</button>
       <nav id="product-breadcrumb" class="product-breadcrumb" hidden aria-label="Breadcrumb"><a href="/books/">Books</a> / <span id="product-crumb-title"></span></nav>
       <h2 id="book-details-title" tabindex="-1"></h2>
+      <div id="product-shop-actions" class="product-shop-actions" hidden></div>
       <label id="payment-link-book-picker" hidden>Book or bundle
         <select id="payment-link-product"></select>
       </label>
@@ -216,7 +220,7 @@
           <a id="bundle-preview-jump" class="contents-preview" href="#bundle-previews" hidden>See all included books and previews ↓</a>
           <a id="book-details-preview" class="contents-preview" target="_blank" rel="noopener">Preview contents</a>
         </div>
-        <aside class="product-buybox"><p class="eyebrow">Digital edition</p><p id="book-details-price" class="price"></p><div id="product-buy-actions"></div><p id="product-availability-text"></p><ul class="purchase-facts"><li>Digital PDF edition</li><li>Download after confirmed payment</li><li>No physical shipping</li></ul><a href="/terms/#pdf-refunds">PDF refund policy</a><br><a href="/contact/">Order support</a></aside>
+        <aside class="product-buybox"><p class="eyebrow">Digital edition</p><p id="book-details-price" class="price"></p><div id="product-buy-actions"></div><a id="product-request-link" href="#payment-link-request" class="button store-outline" hidden>Request a payment link</a><p id="product-availability-text"></p><ul class="purchase-facts"><li>Digital PDF edition</li><li>Download after confirmed payment</li><li>No physical shipping</li></ul><a href="/terms/#pdf-refunds">PDF refund policy</a><br><a href="/contact/">Order support</a></aside>
       </div>
       <p id="book-payment-availability" class="request-note" hidden>Razorpay checkout is currently unavailable. You can send EkGuru a request for this book below.</p>
       <button class="button" id="pay-book-now" type="button" hidden>Pay now</button>
@@ -253,9 +257,12 @@
           <button class="button" type="submit">Submit review</button><p id="product-review-status" role="status"></p>
         </form></details>
       </section>
+      <div id="mobile-purchase-bar" class="mobile-purchase-bar" hidden><div><span>Digital PDF</span><strong id="mobile-purchase-price"></strong></div><button type="button" class="button" id="mobile-purchase-action">Buy now</button></div>
       <section id="product-related" class="product-section" hidden aria-labelledby="product-related-heading"><h3 id="product-related-heading">Explore more books</h3><div id="product-related-grid" class="book-grid"></div></section>
     </div>
   </dialog>
+  <dialog id="shopping-panel" class="shopping-panel" aria-labelledby="shopping-panel-title"><div class="dialog-inner"><button type="button" class="close" id="shopping-panel-close" aria-label="Close shopping panel">×</button><h2 id="shopping-panel-title"></h2><p id="shopping-panel-info" role="status"></p><div id="shopping-panel-content"></div><button type="button" id="shopping-panel-clear" class="store-secondary" hidden>Clear list</button></div></dialog>
+  <p id="shopping-feedback" class="shopping-feedback" role="status" aria-live="polite" hidden></p>
   <dialog id="gallery-lightbox" aria-labelledby="gallery-lightbox-title"><div class="dialog-inner"><button class="close" type="button" id="gallery-close" aria-label="Close image viewer">×</button><h3 id="gallery-lightbox-title">Product preview</h3><img id="gallery-large-image" alt=""><p id="gallery-large-caption" class="gallery-hint" aria-live="polite"></p><div class="gallery-controls"><button id="gallery-large-prev" type="button" aria-label="Previous image">‹</button><span id="gallery-large-position" aria-live="polite"></span><button id="gallery-large-next" type="button" aria-label="Next image">›</button></div></div></dialog>
   <dialog id="checkout" aria-labelledby="checkout-heading">
     <div class="dialog-inner">
