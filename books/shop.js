@@ -236,13 +236,15 @@ function showGalleryImage(index) {
   if(!galleryImages.length)return;
   galleryIndex=(index+galleryImages.length)%galleryImages.length;
   const item=galleryImages[galleryIndex];
-  for(const id of ['product-main-image','gallery-large-image']){const img=byId(id);img.src=item.src;img.alt=galleryProduct.title+' — '+item.label;}
+  const targets=byId('gallery-lightbox').open?['product-main-image','gallery-large-image']:['product-main-image'];
+  for(const id of targets){const img=byId(id);if(img.getAttribute('src')!==item.src)img.src=item.src;img.alt=galleryProduct.title+' — '+item.label;}
   const position=(galleryIndex+1)+' / '+galleryImages.length;
   byId('gallery-position').textContent=position;byId('gallery-large-position').textContent=position;
   byId('gallery-caption').textContent=item.label;
   [...byId('product-thumbnails').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===galleryIndex)));
 }
 function buildGallery(product,extra=[]) {
+  const current=galleryProduct?.id===product.id?galleryImages[galleryIndex]?.src:null;
   const defaults=isCollection(product)
     ? catalogue.filter(p=>Array.isArray(product.contents)&&product.contents.includes(p.title)&&!isCollection(p)).map(p=>({src:'./covers/'+encodeURIComponent(p.id)+'.jpg',label:p.title}))
     : [{src:'./covers/'+encodeURIComponent(product.id)+'.jpg',label:'Front cover'},{src:'./previews/'+encodeURIComponent(product.id)+'.jpg',label:'Sample pages'}];
@@ -252,7 +254,7 @@ function buildGallery(product,extra=[]) {
   byId('book-details-product').classList.toggle('product-is-bundle',!galleryImages.length);
   const nodes=galleryImages.map((item,i)=>{const b=element('button',null,'gallery-thumb');b.type='button';b.setAttribute('aria-label',item.label);const img=element('img');img.src=item.src;img.alt='';img.loading='lazy';b.append(img);b.addEventListener('click',()=>showGalleryImage(i));return b;});
   byId('product-thumbnails').replaceChildren(...nodes);
-  if(galleryImages.length)showGalleryImage(0);
+  if(galleryImages.length)showGalleryImage(Math.max(0,galleryImages.findIndex(item=>item.src===current)));
 }
 async function loadGalleryExtras(product) {
   const seq=++gallerySequence;
@@ -267,7 +269,8 @@ async function loadGalleryExtras(product) {
 }
 for(const id of ['gallery-prev','gallery-large-prev'])byId(id).addEventListener('click',()=>showGalleryImage(galleryIndex-1));
 for(const id of ['gallery-next','gallery-large-next'])byId(id).addEventListener('click',()=>showGalleryImage(galleryIndex+1));
-byId('product-zoom').addEventListener('click',()=>{if(galleryImages.length){showGalleryImage(galleryIndex);byId('gallery-lightbox').showModal();}});
+byId('product-zoom').addEventListener('click',()=>{if(galleryImages.length){byId('gallery-lightbox').showModal();showGalleryImage(galleryIndex);}});
+byId('product-gallery').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();showGalleryImage(galleryIndex+(e.key==='ArrowLeft'?-1:1));}});
 byId('gallery-close').addEventListener('click',()=>byId('gallery-lightbox').close());
 byId('gallery-lightbox').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();showGalleryImage(galleryIndex+(e.key==='ArrowLeft'?-1:1));}});
 function renderProductPage(product) {
@@ -362,13 +365,56 @@ byId('product-review-form').addEventListener('submit',async event=>{
   }catch(err){status.textContent=reviewError(err);}
   finally{button.disabled=false;}
 });
-byId('book-search').addEventListener('input',()=>{
-  const term=byId('book-search').value.trim().toLowerCase();let count=0;
-  for(const card of document.querySelectorAll('#catalogue [data-book]')){
-    card.hidden=Boolean(term&&!card.textContent.toLowerCase().includes(term));if(!card.hidden)count++;
+let sampleInCatalogue = false;
+const normalizeSearch = value => String(value || '').normalize('NFC').toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
+function filterCatalogue() {
+  const words = normalizeSearch(byId('book-search').value).split(' ').filter(Boolean);
+  const category = byId('book-category').value;
+  const sort = byId('book-sort').value;
+  const products = new Map(catalogue.map((p,i)=>[String(p.id),{p,i}]));
+  const sections = ['hindi-letters','classic-set','ages-0-3','ages-3-6'];
+  let count = 0;
+  for (const id of sections) {
+    const section=byId(id);
+    for (const card of section.querySelectorAll('[data-book]')) {
+      const item=products.get(card.dataset.book)?.p;
+      const bundle=item && isCollection(item);
+      const categoryMatch=category==='all'||(category==='bundles'&&bundle)||(!bundle&&category===id);
+      const haystack=normalizeSearch([card.textContent,item?.title,item?.age,descriptions[item?.id],item?.id,item?.collection].join(' '));
+      card.hidden=!(item&&categoryMatch&&words.every(word=>haystack.includes(word)));
+      if(!card.hidden)count++;
+    }
+    section.hidden=![...section.querySelectorAll('[data-book]')].some(card=>!card.hidden);
   }
-  byId('book-search-status').textContent=term?count+' matching books or bundles':'';
-});
+  for (const id of ['letter-books','books','books-ages-3-6']) {
+    const grid=byId(id);
+    const cards=[...grid.children];
+    cards.sort((a,b)=>{
+      const x=products.get(a.dataset.book),y=products.get(b.dataset.book);
+      if(!x||!y)return 0;
+      const pa=Number.isSafeInteger(x.p.amountMinor)?x.p.amountMinor:null,pb=Number.isSafeInteger(y.p.amountMinor)?y.p.amountMinor:null;
+      if(sort==='title')return String(x.p.title).localeCompare(String(y.p.title))||x.i-y.i;
+      if(sort==='low'||sort==='high'){
+        if(pa===null||pb===null)return (pa===null)-(pb===null)||x.i-y.i;
+        return (sort==='low'?pa-pb:pb-pa)||x.i-y.i;
+      }
+      return x.i-y.i;
+    });
+    if(cards.some((card,i)=>grid.children[i]!==card))grid.append(...cards);
+  }
+  const sample=byId('free-hindi-book');
+  sample.hidden=!(sampleInCatalogue&&(category==='all'||category==='free'||category==='ages-0-3')&&words.every(word=>normalizeSearch(sample.textContent).includes(word)));
+  if(!sample.hidden)count++;
+  const ready=catalogue.length>0||sampleInCatalogue;
+  byId('clear-book-search').hidden=!byId('book-search').value;
+  byId('store-empty').hidden=!ready||count>0;
+  byId('book-search-status').textContent=ready?count+' '+(count===1?'result':'results'):'';
+}
+byId('book-search').addEventListener('input',filterCatalogue);
+byId('book-category').addEventListener('change',filterCatalogue);
+byId('book-sort').addEventListener('change',filterCatalogue);
+byId('clear-book-search').addEventListener('click',()=>{byId('book-search').value='';filterCatalogue();byId('book-search').focus();});
+byId('reset-book-filters').addEventListener('click',()=>{byId('book-search').value='';byId('book-category').value='all';byId('book-sort').value='default';filterCatalogue();byId('book-search').focus();});
 
 function productCard(product) {
   const bundle = isCollection(product);
@@ -409,6 +455,7 @@ function productCard(product) {
     image.width = 438;
     image.height = 620;
     image.loading = 'lazy';
+    image.decoding = 'async';
     image.alt = '';
     art.append(image);
     const preview = element('a', product.collection === 'hindi-letters' ? 'Preview two pages' : 'Preview contents', 'contents-preview');
@@ -443,6 +490,8 @@ function renderCatalogue(products, sampleVisible = false) {
   }));
   hero.hidden = !art.length;
   catalogue = products;
+  sampleInCatalogue = sampleVisible;
+  byId('store-filters').hidden = !(products.length || sampleVisible);
   document.dispatchEvent(new CustomEvent('ekguru:book-catalogue', { detail: products }));
   const bundle = products.find(product => product.id === 'bundle');
   const books = products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01');
@@ -457,6 +506,7 @@ function renderCatalogue(products, sampleVisible = false) {
   byId('ages-0-3').hidden = !bundle && !books.length;
   byId('books-ages-3-6').replaceChildren(...olderBooks.map(productCard));
   byId('ages-3-6').hidden = !olderBooks.length;
+  filterCatalogue();
   if (!activeOrder && location.hash === '#classic-set' && classics) byId('classic-set').scrollIntoView();
   if (!activeOrder && location.hash === '#hindi-letters' && letters.length) byId('hindi-letters').scrollIntoView();
   if (scrollToOlderBooks && olderBooks.length) {
@@ -481,7 +531,7 @@ async function loadCatalogue() {
     methods = gateways.filter(gateway => Object.hasOwn(names, gateway) && (!razorpayLink || gateway === 'razorpay'));
     loadCurrencies(fx);
     renderCatalogue(products, sampleVisible === true);
-    message.textContent = products.length ? '' : 'There are no books available right now.';
+    message.textContent = products.length || sampleVisible === true ? '' : 'There are no books available right now.';
   } catch {
     methods = [];
     loadCurrencies();
