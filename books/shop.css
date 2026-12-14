@@ -432,3 +432,20 @@ html[data-theme=contrast] .shop-wrap :is(.book-card,#letter-books .book-card) .b
 .quick-preview-actions a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 #quick-preview-status{color:var(--muted);font-size:.85rem}
 @media(max-width:520px){.quick-preview-actions a{flex:1 1 100%}.shopping-panel .dialog-inner{padding:16px}.shopping-panel .close{right:4px;top:4px}}
+
+/* Digital shopping bag */
+.bag-open{font-weight:750!important;border-color:var(--green)!important}
+.bag-note{font-size:.86rem;color:var(--muted);line-height:1.5}
+.bag-total{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-block:1px solid var(--line);padding:14px 0}
+.bag-total strong{font-size:1.3rem}
+.bag-warning{border:1px solid var(--line);border-left:4px solid var(--green);background:var(--paper);padding:12px;border-radius:8px;margin:12px 0}
+.bag-warning p{margin:7px 0;font-size:.86rem;line-height:1.45}
+.bag-rows{display:grid;gap:10px;margin:14px 0}
+.bag-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:12px}
+.bag-row img{width:100%;height:100px;object-fit:contain}
+.bag-row a:not(.button){font-weight:650;overflow-wrap:anywhere}
+.bag-row .detail{margin:5px 0}
+.bag-row-actions{display:flex;flex-direction:column;gap:6px}
+.shop-card-action[data-shop-action=bag]{border-color:var(--green);font-weight:750}
+#receipt{scroll-margin-top:90px}
+@media(max-width:520px){.bag-row{grid-template-columns:56px minmax(0,1fr);gap:8px}.bag-row img{height:78px}.bag-row-actions{grid-column:1/-1;flex-direction:row;justify-content:flex-end}.bag-row-actions .button{flex:1}.bag-total{align-items:flex-start}}
