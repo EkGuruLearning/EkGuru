@@ -986,15 +986,12 @@ function getCartAttempt(product,currency,gateway,chargeMinor){
   // Only product IDs, quote and random request keys are persisted, never customer details.
   const fingerprint=JSON.stringify([product.productIds,product.amountMinor,currency,gateway,chargeMinor]);
   if(!cartAttempt){try{cartAttempt=JSON.parse(sessionStorage.getItem(cartAttemptStorage)||'null');}catch{}}
-  if(cartAttempt&&cartAttempt.fingerprint!==fingerprint)throw new Error('cart_attempt_unresolved');
+  // Reuse the same ID even if the bag or quote changes. The server rejects changed payloads for any existing order.
   if(!cartAttempt){
     cartAttempt={fingerprint,requestId:crypto.randomUUID(),requestKey:crypto.randomUUID()+crypto.randomUUID()};
     try{sessionStorage.setItem(cartAttemptStorage,JSON.stringify(cartAttempt));}catch{}
   }
   return {requestId:cartAttempt.requestId,requestKey:cartAttempt.requestKey};
-}
-function releaseRejectedCartAttempt(){
-  cartAttempt=null;try{sessionStorage.removeItem(cartAttemptStorage);}catch{}
 }
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -1044,9 +1041,8 @@ form.addEventListener('submit', async event => {
     if (!dialog.open) dialog.showModal();
     if(product.productIds){
       const rejected=['invalid_cart','invalid_customer','product_unavailable','price_changed','quote_changed','currency_unavailable','unsupported_currency','overlapping_cart','product_temporarily_unavailable','cart_checkout_unavailable','invalid_catalogue'];
-      if(rejected.includes(error.message))releaseRejectedCartAttempt();
-      if(error.message==='cart_request_conflict'||error.message==='cart_creation_pending'||error.message==='cart_attempt_unresolved')message.textContent='This checkout may already exist. Keep the same cart, currency and customer details to retry. If payment was attempted, contact support before starting another order.';
-      else if(rejected.includes(error.message)){message.textContent='The cart, price or availability changed. Close checkout, refresh the catalogue and review your bag before paying.';submit.disabled=true;}
+      if(error.message==='cart_request_conflict'||error.message==='cart_creation_pending')message.textContent='This checkout may already exist. Keep the same cart, currency and customer details to retry. If payment was attempted, contact support before starting another order.';
+      else if(rejected.includes(error.message)){message.textContent='The cart, price or availability changed. Close checkout, refresh the catalogue and review your bag before paying. The existing retry ID will be preserved.';}
       else message.textContent='We could not confirm checkout creation. Retry with the same details; do not start a second order.';
     } else if (['product_unavailable', 'price_changed', 'quote_changed', 'currency_unavailable', 'unsupported_currency'].includes(error.message)) {
       dialog.close();
