@@ -110,6 +110,13 @@
 .ac-hub .hh-day-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;padding:0;list-style:none}
 .ac-hub .hh-day-list a{display:block;padding:8px;border:1px solid var(--line);border-radius:8px;text-decoration:none}
 .ac-hub .hh-days{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+.ac-hub .hh-resource{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;background:var(--card,#fff);scroll-margin-top:85px}
+.ac-hub .hh-resource>summary{cursor:pointer;font-weight:700;min-height:36px;line-height:1.5}
+.ac-hub .hh-resource>summary:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.ac-hub .hh-stage{display:block;text-decoration:none;color:var(--ink)}
+.ac-hub .hh-stage small{display:block;font-size:.94rem;margin-top:3px}
+.ac-hub .hh-support{display:inline-block;font-size:.83rem;margin-top:6px}
+.ac-hub .hh-resource .hh-card span:not(.hh-meta){display:none}
 .hh-nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px;padding:0;list-style:none}
 .hh-nav a{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.9rem;text-decoration:none;color:var(--ink);background:var(--card,#fff)}
 .hh-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin:14px 0 22px}
@@ -130,28 +137,30 @@
 .hh-rungs a{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:8px 12px;text-decoration:none;background:var(--card,#fff);color:var(--ink);font-weight:600}
 </style>
 <section class="hh-intro" aria-label="Welcome to Hindi"><p>हिंदी पढ़ें, लिखें, सुनें और बोलें। Follow the lessons in order. Free practice, no account needed.</p><p><a href="foundation/swar/">Start with the vowels →</a> · <a href="my-progress/">Your learning progress</a> · <a href="#hh-tools">Printables and tools</a></p></section>
-<ul class="hh-nav" aria-label="On this page"><li><a href="#hh-levels">01 · Course</a></li><li><a href="#hh-graded">02 · A1–C2</a></li><li><a href="#hh-daily">03 · Daily lessons</a></li><li><a href="#hh-guides">04 · Guides</a></li><li><a href="#hh-topics">05 · Topics</a></li><li><a href="#hh-practice">06 · Practice</a></li><li><a href="#hh-tools">07 · Books &amp; tools</a></li><li><a href="#hh-start">08 · Goals</a></li><li><a href="#hh-questions">09 · Questions</a></li><li><a href="#hh-tutors">10 · Tutor help</a></li><li><a href="#hh-other">11 · Other languages</a></li></ul>
-<h2 id="hh-levels">01 · हिंदी पाठ्यक्रम — Course roadmap</h2>
-<p>Start at Foundation if you are new to Hindi. Follow the numbered levels, or choose the level that matches your skills.</p>
-<div class="hh-grid">
-<a class="hh-card" href="foundation/"><b>01 · Foundation — हिंदी की नींव</b><span>स्वर, व्यंजन, मात्रा, शब्द और कहानी · Script and reading</span></a>
-<a class="hh-card" href="beginner/"><b>02 · Beginner — शुरुआती हिंदी</b><span>शब्द, गिनती, अभिवादन और वाक्य · First words and sentences</span></a>
-<a class="hh-card" href="elementary/"><b>03 · Elementary — प्रारंभिक स्तर</b><span>बातचीत, काल और परसर्ग · Conversation and grammar</span></a>
-<a class="hh-card" href="intermediate/"><b>04 · Intermediate — मध्यम स्तर</b><span>शुद्ध प्रयोग, अलग-अलग बोलचाल और काल · Hindi usage</span></a>
-<a class="hh-card" href="advanced/"><b>05 · Advanced — उन्नत स्तर</b><span>घर, विद्यालय, कार्यालय और अन्य स्थितियाँ · Six modules</span></a>
-</div>
-<h2 id="hh-graded">02 · स्तरवार पाठ — A1–C2</h2>
-<p>The same ground as a graded course, one page per rung. What each rung means is explained in <a href="../../how-levels-work/">How EkGuru levels work — A1 to C2, and why C4 does</a>.</p>
-<ul class="hh-rungs">
-<li><a href="../../languages/hi/level/a1/" title="Hindi A1 — Starter: greetings, है, first verbs">A1</a></li>
-<li><a href="../../languages/hi/level/a2/" title="Hindi A2 — Elementary: past, future, postpositions, food">A2</a></li>
-<li><a href="../../languages/hi/level/b1/" title="Hindi B1 — Intermediate: ने, commands, family, opinions">B1</a></li>
-<li><a href="../../languages/hi/level/b2/" title="Hindi B2 — Advanced: subjunctive, passive, debate">B2</a></li>
-<li><a href="../../languages/hi/level/c1/" title="Hindi C1 — Nuanced Professional and Academic Discourse">C1</a></li>
-<li><a href="../../languages/hi/level/c2/" title="Hindi C2 — Semantic, Rhetorical, and Stylistic Mastery">C2</a></li>
-<li><a href="../../languages/hi/level/">All Hindi levels</a></li>
+<ul class="hh-nav" aria-label="On this page"><li><a href="#hh-levels">Course</a></li><li><a href="#hh-practice">Practice</a></li><li><a href="#hh-tools">Books &amp; tools</a></li><li><a href="#hh-daily">Daily study</a></li></ul>
+<h2 id="hh-levels">हिंदी पाठ्यक्रम · Hindi course</h2>
+<p>Start at Foundation, then follow A1 → A2 → B1 → B2 → C1 → C2. Practice links supplement the lessons; they are not separate courses.</p>
+<ol class="hh-steps" id="hh-sequence">
+<li><a class="hh-stage" href="foundation/"><b>Foundation — वर्णमाला और पढ़ना</b><small lang="hi">स्वर, व्यंजन, मात्राएँ, शब्द और कहानी</small></a></li>
+<li><a class="hh-stage" href="../../languages/hi/level/a1/"><b>A1 — शुरुआती हिंदी</b><small lang="hi">अभिवादन, परिचय, गिनती और छोटे वाक्य</small></a><a class="hh-support" href="beginner/">Beginner practice</a></li>
+<li><a class="hh-stage" href="../../languages/hi/level/a2/"><b>A2 — प्रारंभिक हिंदी</b><small lang="hi">भोजन, खरीदारी, समय और सरल काल</small></a><a class="hh-support" href="elementary/">Elementary practice</a></li>
+<li><a class="hh-stage" href="../../languages/hi/level/b1/"><b>B1 — मध्यम हिंदी</b><small lang="hi">परिवार, निर्देश, बातचीत और विचार</small></a><a class="hh-support" href="intermediate/">Intermediate practice</a></li>
+<li><a class="hh-stage" href="../../languages/hi/level/b2/"><b>B2 — उन्नत हिंदी</b><small lang="hi">व्याकरण, समाचार, चर्चा और संस्कृति</small></a><a class="hh-support" href="advanced/">Advanced practice</a></li>
+<li><a class="hh-stage" href="../../languages/hi/level/c1/"><b>C1 — प्रवीण हिंदी</b><small lang="hi">औपचारिक, शैक्षणिक और व्यावसायिक भाषा</small></a></li>
+<li><a class="hh-stage" href="../../languages/hi/level/c2/"><b>C2 — उच्च प्रवीणता</b><small lang="hi">साहित्य, शैली और सूक्ष्म भाषा प्रयोग</small></a></li>
+</ol>
+<details class="hh-resource" id="hh-graded"><summary>अतिरिक्त पाठ · Optional EkGuru extensions</summary>
+<p>A3, B3 and C3–C5 are optional EkGuru tracks, not official CEFR levels.</p>
+<ul class="hh-cols">
+<li><a href="../../languages/hi/level/a3/">A3 · Additional practice</a></li>
+<li><a href="../../languages/hi/level/b3/">B3 · Argument and register</a></li>
+<li><a href="../../languages/hi/level/c3/">C3 · Media and regional usage</a></li>
+<li><a href="../../languages/hi/level/c4/">C4 · Literature and academic Hindi</a></li>
+<li><a href="../../languages/hi/level/c5/">C5 · Translation and teaching</a></li>
 </ul>
-<h2 id="hh-daily">03 · दैनिक हिंदी — 30 days</h2>
+<p><a href="../../how-levels-work/">About proficiency levels</a> · <a href="../../languages/hi/level/">Detailed level reference</a></p>
+</details>
+<details class="hh-resource" id="hh-daily"><summary>दैनिक अभ्यास · 30 days</summary>
 <div class="hh-grid">
 <a class="hh-card" href="../../daily-hindi/"><b>Daily Hindi — Free 30-Day Beginner Course</b><span>A free thirty-day Hindi path: one idea, one task and a short word list a day, about twenty minutes.</span> <span class="hh-meta">30 days</span></a>
 <a class="hh-card" href="../practice/daily/"><b>Daily Hindi Practice — 5, 10 or 20 Questions</b><span>A short mixed Hindi practice run every day: five, ten or twenty questions across vocabulary, grammar and verbs.</span></a>
@@ -188,7 +197,8 @@
 <li><a href="../../daily-hindi/day-29/">Day 29</a></li>
 <li><a href="../../daily-hindi/day-30/">Day 30</a></li>
 </ol></details>
-<h2 id="hh-guides">04 · विस्तृत पाठ — 20 guides</h2>
+</details>
+<details class="hh-resource" id="hh-guides"><summary>विस्तृत पाठ · 20 guides</summary>
 <p>Detailed guides with examples and practice.</p>
 <ol class="hh-cols">
 <li><a href="../hindi-alphabet-for-beginners/">The Hindi Alphabet — A Beginner&#x27;s Guide</a></li>
@@ -212,7 +222,8 @@
 <li><a href="../hindi-100-most-common-words/">100 Most Common Hindi Words — With Pronunciation</a></li>
 <li><a href="../hindi-speaking-practice-alone/">How to Practise Speaking Hindi Alone — A Realistic Plan</a></li>
 </ol>
-<h2 id="hh-topics">05 · विषय — All 34 topics</h2>
+</details>
+<details class="hh-resource" id="hh-topics"><summary>विषयवार संदर्भ · 34 topics</summary>
 <p>Reference chapters for revision. Follow the course roadmap above for sequential study.</p>
 <h3 class="hh-h3">Start here</h3>
 <div class="hh-grid">
@@ -269,7 +280,8 @@
 <a class="hh-card" href="../../hindi/flashcards-topic/"><b>How to actually remember words</b><span>Spaced repetition, what it is good at, and the point at which it stops helping.</span></a>
 <a class="hh-card" href="../../hindi/name-topic/"><b>Writing a name in Devanagari</b><span>Transliteration, not translation — and why there is often more than one correct answer.</span></a>
 </div>
-<h2 id="hh-practice">06 · अभ्यास — Practice and review</h2>
+</details>
+<details class="hh-resource" id="hh-practice"><summary>अभ्यास · Reading, writing, speaking and quizzes</summary>
 <p><a href="academy/vowels/">Vowel writing practice</a> · <a href="academy/worksheet/">Vowel worksheet</a> · <a href="academy/answers/">Worksheet answers</a></p>
 <p><a href="practice/#hindi-learning-library"><strong>From first letters to advanced reading</strong></a> — explore 1,000+ distinct letter, word, sentence and paragraph models, with optional Hindi listening and English support.</p>
 <h3 class="hh-h3">Learning paths</h3>
@@ -307,7 +319,8 @@
 <a class="hh-card" href="../../toolbox/hindi-flashcards/"><b>Hindi Flashcards — Free, No Sign-Up, Saves Progress</b><span>Spaced-repetition Hindi flashcards for phrases, numbers, letters, verbs and dates. Progress saved in your browser.</span></a>
 <a class="hh-card" href="../../toolbox/hindi-level-test/"><b>What Level Is My Hindi? — Free Self-Assessment</b><span>Eight honest questions place your Hindi from absolute beginner to advanced, and tell you what to work on next.</span></a>
 </div>
-<h2 id="hh-tools">07 · पुस्तकें और साधन — Books and tools</h2>
+</details>
+<details class="hh-resource" id="hh-tools"><summary>पुस्तकें और साधन · Books, worksheets and tools</summary>
 <p><a href="../../books/#free-hindi-book">Free Hindi photo book</a> · <a href="beginner/">Beginner collection</a> · <a href="../../materials/">Worksheets and charts</a> · <a href="../../ask/hindi-for-kids-how-to-start/">Teaching children</a> · <a href="../../ask/is-italki-or-preply-better-for-hindi/#teaching-notes">Teaching notes</a></p>
 <h3 class="hh-h3">Free tools — no sign-up</h3>
 <ul class="hh-cols">
@@ -345,7 +358,8 @@
 <li><a href="../../materials/writing/writing-practice/">Writing Practice — Form the Letters Yourself</a></li>
 </ul>
 <p><a href="../../materials/">All printable materials →</a> · <a href="../../toolbox/">All tools →</a></p>
-<h2 id="hh-start">08 · अपना लक्ष्य — Learning goals</h2>
+</details>
+<details class="hh-resource" id="hh-start"><summary>विशेष अभ्यास · Learning goals</summary>
 <div class="hh-grid">
 <a class="hh-card" href="../paths/hindi-from-zero/"><b>I have never studied Hindi</b><span>The complete beginner track, in the order that actually works.</span></a>
 <a class="hh-card" href="foundation/"><b>I want to read the script</b><span>Learn Devanagari the way Indian children do — one sign per lesson.</span></a>
@@ -356,7 +370,8 @@
 <a class="hh-card" href="../common-hindi-mistakes/"><b>Fix my mistakes</b><span>The errors that mark you out as a learner, and the fix for each.</span></a>
 <a class="hh-card" href="../../name-in-hindi/"><b>Write my name in Hindi</b><span>Type any name and see it in Devanagari, letter by letter.</span></a>
 </div>
-<h2 id="hh-questions">09 · प्रश्न — Questions</h2>
+</details>
+<details class="hh-resource" id="hh-questions"><summary>प्रश्न और उत्तर · Questions</summary>
 <div class="hh-grid">
 <a class="hh-card" href="../../ask/"><b>Hindi Questions, Answered Directly</b><span>Direct answers to the questions people actually ask about Hindi — thank you, hello, I love you, how hard it is, how…</span> <span class="hh-meta">81 questions</span></a>
 <a class="hh-card" href="../../answers/"><b>Hindi Answers</b><span>Straight answers to real questions about learning Hindi, written by independent tutors. Hindi answers</span> <span class="hh-meta">28 answers</span></a>
@@ -369,6 +384,8 @@
 <a class="hh-card" href="../../learn-hindi-for-speakers/"><b>Learn Hindi for Speakers of Your Language</b><span>Hindi is hard in different places depending on where you start.</span></a>
 <a class="hh-card" href="../../learn-hindi-by-country/"><b>Learn Hindi by Country — Times, Prices, What Helps</b><span>Country-by-country guidance for learning Hindi online: local lesson times, prices in your currency, and what your own…</span></a>
 </div>
+</details>
+<details class="hh-resource"><summary>शिक्षक सहायता · Optional tutor help</summary>
 <section data-eg-hindi-help aria-labelledby="hh-tutors">
 <h2 id="hh-tutors">10 · शिक्षक सहायता — Want help speaking Hindi?</h2>
 <p>The self-paced materials are free. Independent Hindi tutoring is optional and separate from the free courses; tutor lessons are not included.</p>
@@ -381,8 +398,10 @@
 <p><a class="btn btn-primary" href="../../find-tutors.html" data-goatcounter-click="hindi_help_tutor_directory">Compare Hindi tutor profiles</a></p>
 <p>If no suitable tutor is listed, you can <a href="../practice/">continue learning Hindi for free</a>. No booking or account is needed to use the self-paced materials.</p>
 </section>
-<h2 id="hh-other">11 · अन्य भाषाएँ — Other languages</h2>
+</details>
+<details class="hh-resource" id="hh-other"><summary>अन्य भाषाएँ · Other languages</summary>
 <p><a href="../../learn/">All language courses →</a></p>
+</details>
 <!-- ekguru:hindi-hub:end -->
 
 </div>
