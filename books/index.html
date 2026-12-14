@@ -18,11 +18,11 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/style.min.css">
-  <link rel="stylesheet" href="./shop.css?v=verified-gallery-20261213-3">
+  <link rel="stylesheet" href="./shop.css?v=smooth-store-20261214-1">
   <script defer src="../js/site-config.js"></script>
   <script defer src="../js/intake.js"></script>
-  <script defer src="./shop.js?v=verified-gallery-20261213-3"></script>
-  <script defer src="./requests.js?v=verified-gallery-20261213-3"></script>
+  <script defer src="./shop.js?v=smooth-store-20261214-1"></script>
+  <script defer src="./requests.js?v=smooth-store-20261214-1"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
@@ -83,7 +83,14 @@
         <button class="button" id="open-payment-request" type="button" hidden>Request a payment link</button>
       </div>
       <div class="store-trust" aria-label="About our books"><span>Digital PDF editions</span><span>Preview before purchase</span><span>Payment through available gateways</span><a href="/contact/">Customer support</a></div>
-      <div class="store-search"><label for="book-search">Find a book</label><input id="book-search" type="search" placeholder="Search by title, topic or age"><p id="book-search-status" role="status"></p></div>
+      <div class="store-toolbar">
+        <div class="store-search"><label for="book-search">Find a book</label><input id="book-search" type="search" placeholder="Search Hindi books, स्वर, numbers…" autocomplete="off"><button class="store-secondary" type="button" id="clear-book-search" hidden>Clear</button></div>
+        <div id="store-filters" class="store-filters" hidden>
+          <label for="book-category">Category<select id="book-category"><option value="all">All books</option><option value="hindi-letters">Hindi letters &amp; numbers</option><option value="ages-0-3">Ages 0–3</option><option value="ages-3-6">Ages 3–6</option><option value="bundles">Bundles</option><option value="free">Free sample</option></select></label>
+          <label for="book-sort">Sort within collections<select id="book-sort"><option value="default">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="title">Title: A to Z</option></select></label>
+        </div>
+        <p id="book-search-status" role="status" aria-live="polite"></p>
+      </div>
       <div id="catalogue-currency">
         <div class="currency-bar" id="currency-options">
           <label for="display-currency">Currency</label>
@@ -129,6 +136,7 @@
         </div>
         <div id="books-ages-3-6" class="book-grid"></div>
       </section>
+      <div id="store-empty" class="store-empty" hidden><h3>No matching books</h3><p>Try a different search or category.</p><button type="button" id="reset-book-filters" class="button">Show all books</button></div>
       <noscript><p>Enable JavaScript to see book details and request a payment link.</p></noscript>
     </section>
     <section id="book-requests" class="book-requests" aria-labelledby="book-request-heading">
