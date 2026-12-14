@@ -338,3 +338,21 @@ test('combined bag rejects overlap before checkout',async({page})=>{
   await expect(page.locator('#shopping-panel-content')).toContainText('Some books are included more than once');
   expect(state.requests).toHaveLength(0);
 });
+
+test('Hindi course roadmap leads from Foundation to Advanced without gaps', async ({page})=>{
+  await page.goto(base+'/learn/hindi/');
+  const levels=page.locator('#hh-levels + p + p + .hh-grid .hh-card');
+  await expect(levels).toHaveCount(5);
+  for(const [i,slug] of ['foundation','beginner','elementary','intermediate','advanced'].entries()){
+    await expect(levels.nth(i)).toHaveAttribute('href',slug+'/');
+  }
+  await page.goto(base+'/learn/hindi/foundation/');
+  await expect(page.locator('.fd-ladder li[data-n]')).toHaveCount(18);
+  await expect(page.locator('main a[href="swar/"]').first()).toBeVisible();
+  await page.goto(base+'/learn/hindi/foundation/pahli-kahani/');
+  await expect(page.locator('main a[href="../../../../learn/hindi/beginner/"]')).toHaveCount(1);
+  for(const [from,to] of [['beginner','elementary'],['elementary','intermediate'],['intermediate','advanced']]){
+    await page.goto(base+'/learn/hindi/'+from+'/');
+    await expect(page.locator('main a[href="../'+to+'/"]').first()).toBeVisible();
+  }
+});
