@@ -269,3 +269,73 @@ html[data-theme=dark] :is(.product-rating,.review-rating){color:#ffca70}
 .verified-review-label{font-size:.82rem;font-weight:700;color:var(--green);margin:4px 0}
 @media(max-width:950px){#book-details.store-product-page #book-details-product:not([hidden]){grid-template-columns:1fr 1fr}.product-buybox{grid-column:1/-1}}
 @media(max-width:600px){#book-details.store-product-page #book-details-product:not([hidden]){grid-template-columns:1fr}.product-buybox{grid-column:auto}#book-details.store-product-page .product-gallery{grid-template-columns:1fr}.product-thumbs{flex-direction:row;max-height:none;overflow-x:auto;order:2}.product-thumbs .gallery-thumb{flex:0 0 58px}#product-zoom{min-height:0}#product-main-image{max-height:380px}}
+
+
+/* Shop-only responsive storefront refresh: real catalogue, existing checkout. */
+.shop-wrap {width:min(1280px,calc(100% - 48px));}
+.shop-wrap .shop-hero{min-height:260px;padding:26px 0;gap:28px;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)}
+.shop-wrap .shop-hero h1{font-size:clamp(2rem,4.3vw,3.8rem);line-height:1.08}
+.shop-wrap .hero-books{min-height:245px}
+.shop-wrap .hero-books img{max-width:145px}
+.shop-wrap #catalogue{margin-top:30px;scroll-margin-top:90px}
+.shop-wrap .store-toolbar{padding:16px;background:var(--white);border:1px solid var(--line);border-radius:12px;margin:0 0 14px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px 20px;align-items:end}
+.shop-wrap .store-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;margin:0}
+.shop-wrap .store-search label{grid-column:1/-1}
+.shop-wrap .store-search input{width:100%;max-width:none;min-width:0;margin:0;background:var(--white);color:var(--ink)}
+.shop-wrap .store-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+.shop-wrap .store-filters label{min-width:0}
+.shop-wrap .store-filters select,.shop-wrap .currency-bar select{background:var(--white);color:var(--ink);min-width:0}
+.shop-wrap #book-search-status{grid-column:1/-1;margin:0;font-size:.85rem;color:var(--muted)}
+.shop-wrap #book-search-status:empty{display:none}
+.shop-wrap .store-secondary{border:1px solid var(--line);background:var(--white);color:var(--ink);border-radius:7px;padding:0 12px;cursor:pointer;min-height:44px}
+.shop-wrap .store-empty{padding:32px 20px;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+.shop-wrap :is(.book-grid,#letter-books){grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.shop-wrap :is(.book-grid,#letter-books) .book-card{min-width:0;border-radius:12px;overflow:hidden;box-shadow:0 2px 7px #00000008}
+.shop-wrap :is(.book-grid,#letter-books) .book-art{padding:16px 10px;min-height:0;aspect-ratio:1.14;overflow:hidden}
+.shop-wrap :is(.book-grid,#letter-books) .book-art img{height:100%;width:100%;max-height:230px;max-width:100%;object-fit:contain;border-radius:3px;box-shadow:none;transition:transform .18s ease}
+.shop-wrap :is(.book-grid,#letter-books) .book-meta{padding:15px;gap:8px}
+.shop-wrap .book-meta h4{font:650 1.05rem/1.35 system-ui,sans-serif;letter-spacing:0}
+.shop-wrap #letter-books .hindi-name{font-size:1.18rem;line-height:1.35}
+.shop-wrap .book-meta .book-title-button{font:inherit;text-decoration:none;overflow-wrap:anywhere}
+.shop-wrap .book-meta .synopsis{font-size:.85rem;line-height:1.5;margin:0;color:var(--muted)}
+.shop-wrap .book-meta .contents-preview{font-size:.85rem;margin:4px 0}
+.shop-wrap .book-meta .purchase{display:grid;grid-template-columns:1fr;gap:8px;align-items:start}
+.shop-wrap .book-meta .purchase .button{width:100%;min-height:44px}
+.shop-wrap .price{font-size:1.1rem;white-space:normal;overflow-wrap:anywhere}
+.shop-wrap .price del{font-size:.78em}
+.shop-wrap .pending-price{font-size:.86rem}
+.shop-wrap .book-collection{scroll-margin-top:90px}
+#book-details.store-product-page .product-gallery{min-width:0}
+#book-details.store-product-page .gallery-stage{min-width:0}
+#book-details.store-product-page .product-thumbs{overscroll-behavior:contain;scrollbar-width:thin}
+#book-details.store-product-page .product-buybox{box-shadow:0 3px 14px #0000000a}
+#book-details.store-product-page .product-buybox .button{min-height:48px}
+#book-details.store-product-page #product-related-grid .book-art img{max-width:100%;object-fit:contain}
+html[data-theme=dark] .shop-wrap :is(.book-card,#letter-books .book-card) .book-art{background:#324638}
+html[data-theme=contrast] .shop-wrap :is(.book-card,#letter-books .book-card) .book-art{background:#fff}
+@media(hover:hover) and (pointer:fine){.shop-wrap .book-art:hover img{transform:scale(1.035)}}
+@media(max-width:1000px){.shop-wrap :is(.book-grid,#letter-books){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:730px){
+ .shop-wrap{width:calc(100% - 28px)}
+ .shop-wrap .shop-hero{grid-template-columns:minmax(0,1fr) minmax(0,.6fr);gap:12px;padding:20px 0}
+ .shop-wrap .hero-books{min-height:170px}
+ .shop-wrap .hero-books img{max-width:105px;width:51%}
+ .shop-wrap .shop-hero .lede{margin:12px 0;font-size:.92rem}
+ .shop-wrap .store-toolbar{grid-template-columns:1fr;padding:12px}
+ .shop-wrap :is(.book-grid,#letter-books){grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .shop-wrap :is(.book-grid,#letter-books) .book-meta{padding:12px}
+ .shop-wrap :is(.book-grid,#letter-books) .book-art{padding:12px 8px}
+ .shop-wrap .store-trust{padding:11px 12px;gap:7px 12px}
+ #book-details.store-product-page .product-buybox{position:static}
+}
+@media(max-width:420px){
+ .shop-wrap .shop-hero{grid-template-columns:1fr}
+ .shop-wrap .hero-books{display:none}
+ .shop-wrap .book-meta h4{font-size:.94rem}
+ .shop-wrap .book-meta .detail,.shop-wrap .book-meta .synopsis{font-size:.8rem}
+ .shop-wrap #letter-books .hindi-name{font-size:1.02rem}
+ .shop-wrap .store-filters select{font-size:.85rem;padding:8px 5px}
+ .shop-wrap .store-filters label{font-size:.8rem}
+}
+@media(max-width:320px){.shop-wrap :is(.book-grid,#letter-books){grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.shop-wrap .book-card,.shop-wrap .book-art img{transition:none}.shop-wrap .book-art:hover img{transform:none}}
