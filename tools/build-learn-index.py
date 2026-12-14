@@ -287,17 +287,6 @@ def build_region() -> tuple[str, dict]:
       f'<li><b>{len(hi_sheets)}</b> printable sheets</li></ul>'
       '<span class="li-go">Open the Hindi course →</span></a>')
     a('</div>')
-    a('<h3 class="li-h3">Jump straight in</h3>')
-    a('<ul class="li-cols">')
-    for t, label in (("learn/hindi/foundation", None), ("learn/hindi-alphabet-for-beginners", None),
-                     ("learn/paths/hindi-from-zero", None), ("daily-hindi", None),
-                     # 17 Nov 2026 — "hindi" (the topic index) is merged into
-                     # learn/hindi/ (canonical + refresh); not listed twice.
-                     ("learn/practice", None), ("toolbox", None),
-                     ("name-in-hindi", None), ("learn/practice/placement", None), ("learn/contexts", None)):
-        a(li(t, label))
-    a('</ul>')
-
     # 2. Indian languages
     a(f'<h2 id="li-indian">Indian languages — {len(indian)} learning paths</h2>')
     a('<p>Each language has its own course page built the same way as Hindi: levels in order, topic chapters, '
