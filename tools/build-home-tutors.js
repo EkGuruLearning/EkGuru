@@ -224,14 +224,14 @@ function tutorIntroBlock(roster) {
       const media = id
         ? `<figure class="xp-quote-video"><a href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener noreferrer" aria-label="Watch ${esc(t.name)}’s tutor introduction"><img alt="${esc(t.name)}, tutor-provided Hindi introduction video" decoding="async" height="360" loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg" width="480"/><span aria-hidden="true" class="xp-play">▶</span></a></figure>`
         : "";
-      return `<article class="xp-card"><h3>${esc(t.name)}</h3><p>${esc(intro)}</p>${media}<p><a href="${profile}">View current public profile →</a></p></article>`;
+      return `<article class="xp-card"><h3>${esc(t.name)}</h3>${media}<p><a href="${profile}">View current public profile →</a></p></article>`;
     }).join("\n");
-    section = `<section class="xp-sec soft" id="tutor-introductions">
+    section = `<details class="xp-sec home-extra" id="tutor-introductions"><summary>Tutor introductions</summary>
 <div class="xp-wrap">
-<div class="xp-head xp-rise"><span class="xp-kicker">Current public tutors</span><h2>Meet the Hindi tutors</h2><p>Profiles and introductions below come from tutors who are currently listed for learners.</p><div aria-hidden="true" class="xp-rule"></div></div>
+
 <div class="xp-grid xp-grid-3 xp-stagger">${cards}</div>
 </div>
-</section>`;
+</details>`;
   }
   return INTRO_START + "\n" + section + "\n" + INTRO_END;
 }
