@@ -645,11 +645,7 @@ def render_level(level):
     if level == "beginner":
         body.append('  <p style="margin-top:26px">Next level: <a href="../elementary/">Elementary</a> · <a href="../">All of Learn Hindi</a></p>')
     else:
-        body.append('  <p style="margin-top:26px" class="note">The next stage after Elementary would be an '
-                    'Intermediate level — but we will not ship an empty page. Until there is enough real '
-                    'intermediate content, the deeper material lives in '
-                    '<a href="../daily-life/">Daily life &amp; culture</a> and '
-                    '<a href="../grammar/">Grammar</a>. <a href="../">Back to Learn Hindi</a>.</p>')
+        body.append('  <p style="margin-top:26px" class="note">Next level: <a href="../intermediate/">Intermediate · मध्यम स्तर →</a>. For revision: <a href="../daily-life/">Daily life &amp; culture</a> · <a href="../grammar/">Grammar</a> · <a href="../">Course roadmap</a>.</p>')
     description = meta.get('description', meta['outcomes'])
     j = jsonld("CollectionPage", title, description, canon)
     html = shell(depth, title, description, canon, meta["h1"], lede, "\n".join(body), j)
