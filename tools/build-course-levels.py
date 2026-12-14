@@ -968,6 +968,15 @@ def level_page(code, course, level, data, rungmap, figs, levels):
     cards.append('<div class="lv-card"><b>Play this level</b><span>Keeps score and unlocks the next '
                  'level on this device.</span><a href="/courses/#/%s/%s">Open the player</a></div>'
                  % (code, level.lower()))
+    if code == "hi":
+        sequence = ["A1", "A2", "B1", "B2", "C1", "C2"]
+        links = '<nav class="lv-sequence" aria-label="Hindi course sequence"><a href="/learn/hindi/#hh-levels">← Hindi course</a>'
+        if level in sequence[:-1]:
+            following = sequence[sequence.index(level) + 1]
+            links += ' · <a href="../%s/">Next · %s →</a>' % (following.lower(), following)
+        elif level == "C2":
+            links += ' · <a href="/learn/hindi/#hh-graded">Optional advanced practice →</a>'
+        body.append(links + "</nav>")
     body.append("<h2>Keep going</h2>")
     body.append('<div class="lv-cards">%s</div>' % "".join(cards))
 
@@ -1162,6 +1171,9 @@ def annotated_course_copy(text, code, language_name):
 
 
 def rail_block(code, course, levels, loaded):
+    if code == 'hi':
+        # Hindi's primary course sequence is already rendered by build-hindi-hub.py.
+        return RAIL_START + '\n' + RAIL_END + '\n'
     rows = []
     for lv, data in zip(levels, loaded):
         if not is_publishable(data, code, lv):
