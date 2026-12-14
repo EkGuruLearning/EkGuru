@@ -146,6 +146,7 @@ displayCurrency.addEventListener('change', () => {
     renderPrice(node, { amountMinor: Number(node.dataset.amountMinor), baseMinor: Number(node.dataset.baseMinor) });
   }
   if(detailProduct&&detailsDialog.open)renderMobilePurchase(detailProduct);
+  if(byId('shopping-panel').open&&shoppingPanelKind==='bag')renderShoppingPanel();
   if (dialog.open) renderCheckout();
   else renderCurrencyStatus();
 });
@@ -456,7 +457,7 @@ function filterCatalogue() {
   const category = byId('book-category').value;
   const sort = byId('book-sort').value;
   const products = new Map(catalogue.map((p,i)=>[String(p.id),{p,i}]));
-  const sections = ['hindi-letters','classic-set','ages-0-3','ages-3-6'];
+  const sections = ['hindi-letters','classic-set','ages-0-3','ages-3-6','other'];
   let count = 0;
   for (const id of sections) {
     const section=byId(id);
@@ -464,13 +465,13 @@ function filterCatalogue() {
       const item=products.get(card.dataset.book)?.p;
       const bundle=item && isCollection(item);
       const categoryMatch=category==='all'||(category==='bundles'&&bundle)||(!bundle&&category===id);
-      const haystack=normalizeSearch([card.textContent,item?.title,item?.age,descriptions[item?.id],item?.id,item?.collection].join(' '));
+      const haystack=normalizeSearch([item?.title,item?.age,descriptions[item?.id],item?.id,item?.collection,({swar:'स्वर vowel',vyanjan:'व्यंजन consonant',barakhadi:'बारहखड़ी matra',ginti:'गिनती counting numbers'})[item?.id],...(item&&isCollection(item)?bundleMembers(item).map(m=>m.title):[])].join(' '));
       card.hidden=!(item&&categoryMatch&&words.every(word=>haystack.includes(word)));
       if(!card.hidden)count++;
     }
     section.hidden=![...section.querySelectorAll('[data-book]')].some(card=>!card.hidden);
   }
-  for (const id of ['letter-books','books','books-ages-3-6']) {
+  for (const id of ['letter-books','books','books-ages-3-6','other-books']) {
     const grid=byId(id);
     const cards=[...grid.children];
     cards.sort((a,b)=>{
@@ -504,7 +505,7 @@ byId('reset-book-filters').addEventListener('click',()=>{byId('book-search').val
 
 // Store shopping preferences: only product IDs, never payment or personal data.
 const shopListsKey='ekguru:book-shopping:v1';
-const shopLimits={saved:100,compare:3,recent:12};
+const shopLimits={saved:100,compare:3,recent:12,bag:30};
 function cleanShopLists(raw) {
   const result={};
   for(const [key,max] of Object.entries(shopLimits)){
@@ -517,7 +518,7 @@ function loadShopLists(){try{return cleanShopLists(JSON.parse(localStorage.getIt
 let shopLists=loadShopLists(), shoppingPanelKind='saved', feedbackTimer;
 function saveShopLists(){try{localStorage.setItem(shopListsKey,JSON.stringify(shopLists));}catch{}}
 function toggleShopItem(key,id){
-  if(!['saved','compare'].includes(key))return false;
+  if(!['saved','compare','bag'].includes(key))return false;
   const list=shopLists[key];
   if(list.includes(id)){shopLists[key]=list.filter(x=>x!==id);return true;}
   if(list.length>=shopLimits[key])return false;
@@ -527,21 +528,25 @@ function shopFeedback(message){
   const node=byId('shopping-feedback');node.textContent=message;node.hidden=false;
   clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>{node.hidden=true;},3500);
 }
+function shopActionLabel(key,selected){
+  if(key==='bag')return selected?'✓ In bag':'Add to bag';
+  return key==='saved'?(selected?'♥ Saved':'♡ Save'):(selected?'✓ Added to compare':'Compare');
+}
 function updateShopControls(){
   for(const node of document.querySelectorAll('[data-shop-count]'))node.textContent=shopLists[node.dataset.shopCount].length;
   for(const button of document.querySelectorAll('[data-shop-action]')){
     const {shopAction:key,shopId:id}=button.dataset;
     const selected=shopLists[key].includes(id);
     button.setAttribute('aria-pressed',String(selected));
-    button.textContent=key==='saved'?(selected?'♥ Saved':'♡ Save'):(selected?'✓ Added to compare':'Compare');
+    button.textContent=button.dataset.shopRemove?'Remove':shopActionLabel(key,selected);
   }
 }
 function shopActionButton(key,product){
   const button=element('button',null,'shop-card-action');button.type='button';
   button.dataset.shopAction=key;button.dataset.shopId=product.id;
   const selected=shopLists[key].includes(product.id);
-  button.setAttribute('aria-pressed',String(selected));button.setAttribute('aria-label',(key==='saved'?'Save or remove ':'Compare or remove ')+product.title);
-  button.textContent=key==='saved'?(selected?'♥ Saved':'♡ Save'):(selected?'✓ Added to compare':'Compare');
+  button.setAttribute('aria-pressed',String(selected));button.setAttribute('aria-label',(key==='bag'?'Add to or remove from shopping bag: ':key==='saved'?'Save or remove ':'Compare or remove ')+product.title);
+  button.textContent=shopActionLabel(key,selected);
   return button;
 }
 function rememberProduct(product){
@@ -551,12 +556,13 @@ function rememberProduct(product){
 function shoppingProducts(kind){return shopLists[kind].map(id=>catalogue.find(p=>p.id===id)).filter(Boolean);}
 function renderShoppingPanel(){
   const kind=shoppingPanelKind, items=shoppingProducts(kind);
-  byId('shopping-panel-title').textContent=({saved:'Saved books',compare:'Compare books',recent:'Recently viewed'})[kind];
+  byId('shopping-panel-title').textContent=({saved:'Saved books',compare:'Compare books',recent:'Recently viewed',bag:'Shopping bag'})[kind];
   const missing=shopLists[kind].length-items.length;
   byId('shopping-panel-info').textContent=(items.length?items.length+' available '+(items.length===1?'book':'books'):(kind==='compare'?'Select Compare on up to 3 books to compare them here.':'No available books in this list yet.'))+(missing?' · '+missing+' currently unlisted.':'')+' Lists are stored on this device.';
   const content=byId('shopping-panel-content');content.replaceChildren();
   byId('shopping-panel-clear').hidden=!shopLists[kind].length;
   if(!items.length)return;
+  if(kind==='bag'){renderBag(content,items);updateShopControls();return;}
   if(kind==='compare'){
     const scroll=element('div',null,'shop-compare-scroll'),table=element('table',null,'shop-compare-table');
     const thead=element('thead'),head=element('tr');head.append(element('th','Book'));
@@ -580,6 +586,42 @@ function renderShoppingPanel(){
   }
   updateShopControls();
 }
+function overlappingTitles(items){
+  const seen=new Map();
+  for(const p of items){
+    const members=isCollection(p)?bundleMembers(p):[{id:p.id,title:p.title}];
+    for(const m of members){
+      const key=m.id||m.title.toLowerCase().trim();
+      const previous=seen.get(key);
+      if(previous)previous.count++;
+      else seen.set(key,{title:m.title,count:1});
+    }
+  }
+  return [...seen.values()].filter(x=>x.count>1).map(x=>x.title);
+}
+function renderBag(content,items){
+  content.append(element('p','Items are purchased individually. This is not a combined checkout. Prices are confirmed at checkout.','bag-note'));
+  const payable=items.filter(canPurchase);
+  const total=payable.reduce((sum,p)=>sum+p.amountMinor,0);
+  const summary=element('p',null,'bag-total');
+  summary.append(element('span','Estimated subtotal of available items'),element('strong',displayPrice(total)||'—'));
+  content.append(summary);
+  const overlap=overlappingTitles(payable);
+  if(overlap.length){const warning=element('div',null,'bag-warning');warning.append(element('strong','Some books are included more than once'),element('p',overlap.join(' · ')),element('p','Review your selections to avoid buying overlapping collections.'));content.append(warning);}
+  const rows=element('div',null,'bag-rows');
+  for(const p of items){
+    const row=element('article',null,'bag-row');
+    const cover=isCollection(p)?bundleMembers(p).find(m=>m.id):p;
+    if(cover)row.append(shopCover(cover.id));else row.append(element('span','Collection'));
+    const info=element('div'),title=element('a',p.title);title.href=bookUrl(p);info.append(title,element('p',p.age||'Digital PDF','detail'));
+    const price=element('span',null,'price');renderPrice(price,p);info.append(price);
+    const controls=element('div',null,'bag-row-actions');
+    const remove=element('button','Remove','shop-card-action');remove.type='button';remove.dataset.shopAction='bag';remove.dataset.shopId=p.id;remove.dataset.shopRemove='true';controls.append(remove);
+    const buy=element('a',canPurchase(p)?'Buy this item':'View details','button');buy.href=bookUrl(p);controls.append(buy);
+    row.append(info,controls);rows.append(row);
+  }
+  content.append(rows);
+}
 function shopCover(id){
   const img=element('img');img.src='./covers/'+encodeURIComponent(id)+'.jpg';img.alt='';img.width=438;img.height=620;img.loading='lazy';img.decoding='async';return img;
 }
@@ -590,11 +632,12 @@ document.addEventListener('click',e=>{
   if(button.dataset.shopCategory){byId('book-category').value=button.dataset.shopCategory;filterCatalogue();return;}
   if(button.dataset.shopOpen){openShoppingPanel(button.dataset.shopOpen);return;}
   const key=button.dataset.shopAction,id=button.dataset.shopId;
-  if(!catalogue.some(p=>p.id===id))return;
-  if(!toggleShopItem(key,id)){const msg=key==='compare'?'Compare up to 3 books. Remove one first.':'Your saved list is full.';if(byId('shopping-panel').open)byId('shopping-panel-info').textContent=msg;shopFeedback(msg);return;}
+  const item=catalogue.find(p=>p.id===id);
+  if(!item||key==='bag'&&!canPurchase(item)&&!shopLists.bag.includes(id))return;
+  if(!toggleShopItem(key,id)){const msg=key==='compare'?'Compare up to 3 books. Remove one first.':key==='bag'?'Your shopping bag is full.':'Your saved list is full.';if(byId('shopping-panel').open)byId('shopping-panel-info').textContent=msg;shopFeedback(msg);return;}
   saveShopLists();updateShopControls();
   if(byId('shopping-panel').open&&shoppingPanelKind===key){renderShoppingPanel();byId('shopping-panel-close').focus({preventScroll:true});}
-  shopFeedback(shopLists[key].includes(id)?(key==='saved'?'Book saved':'Added to comparison'):(key==='saved'?'Book removed':'Removed from comparison'));
+  shopFeedback(shopLists[key].includes(id)?(key==='bag'?'Added to shopping bag':key==='saved'?'Book saved':'Added to comparison'):(key==='bag'?'Removed from bag':key==='saved'?'Book removed':'Removed from comparison'));
 });
 byId('shopping-panel-close').addEventListener('click',()=>byId('shopping-panel').close());
 byId('shopping-panel-clear').addEventListener('click',()=>{shopLists[shoppingPanelKind]=[];saveShopLists();renderShoppingPanel();updateShopControls();});
@@ -613,7 +656,8 @@ function renderProductShopping(product){
   });
   const compare=element('button','Open comparison','shop-card-action');compare.type='button';compare.dataset.shopOpen='compare';
   const saved=element('button','Saved books','shop-card-action');saved.type='button';saved.dataset.shopOpen='saved';
-  actions.replaceChildren(shopActionButton('saved',product),shopActionButton('compare',product),compare,saved,share);
+  const bag=element('button','Shopping bag','shop-card-action');bag.type='button';bag.dataset.shopOpen='bag';
+  actions.replaceChildren(...(canPurchase(product)?[shopActionButton('bag',product)]:[]),shopActionButton('saved',product),shopActionButton('compare',product),compare,saved,bag,share);
   renderMobilePurchase(product);
 }
 function renderMobilePurchase(product){
@@ -655,7 +699,7 @@ function productCard(product) {
   const bundle = isCollection(product);
   const card = element('article', null, bundle ? 'bundle' : 'book-card');
   card.dataset.book = product.id;
-  const cardActions=element('div',null,'shop-card-actions');cardActions.append(shopActionButton('saved',product),shopActionButton('compare',product));
+  const cardActions=element('div',null,'shop-card-actions');cardActions.append(...(canPurchase(product)?[shopActionButton('bag',product)]:[]),shopActionButton('saved',product),shopActionButton('compare',product));
   const description = element('div', null, bundle ? 'bundle-meta' : 'book-meta');
   const price = element('span', null, 'price');
   renderPrice(price, product);
@@ -737,8 +781,12 @@ function renderCatalogue(products, sampleVisible = false) {
   byId('store-filters').hidden = !(products.length || sampleVisible);
   document.dispatchEvent(new CustomEvent('ekguru:book-catalogue', { detail: products }));
   const bundle = products.find(product => product.id === 'bundle');
-  const books = products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01');
-  const olderBooks = products.filter(product => product.collection === 'ages-3-6');
+  const books = products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01' && product.collection!=='ages-3-6' && !letters.includes(product));
+  const olderBooks = products.filter(product => product.collection === 'ages-3-6' && !letters.includes(product));
+  const known=new Set([...letters,...books,...olderBooks,bundle,classics].filter(Boolean).map(p=>p.id));
+  const other=products.filter(p=>!known.has(p.id)&&p.id!=='01');
+  byId('other-books').replaceChildren(...other.map(productCard));
+  byId('book-search-suggestions').replaceChildren(...[...new Set(products.map(p=>p.title).filter(Boolean))].map(title=>{const option=element('option');option.value=title;return option;}));
   byId('browse-ages-3-6').hidden = !olderBooks.length;
   const requestable = products.filter(canPurchase);
   productPicker.replaceChildren(new Option('Choose a book or bundle', ''),
@@ -858,6 +906,7 @@ async function showReceipt() {
   byId('receipt').hidden = false;
   check.hidden = true;
   heading.focus();
+  byId('receipt').scrollIntoView({block:'start'});
   if (!order.token) {
     message.textContent = 'If you completed payment, look for the PDF download email at the address you used at checkout.';
     return;
