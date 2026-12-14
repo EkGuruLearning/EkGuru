@@ -341,7 +341,7 @@ test('combined bag rejects overlap before checkout',async({page})=>{
 
 test('Hindi course roadmap leads from Foundation to Advanced without gaps', async ({page})=>{
   await page.goto(base+'/learn/hindi/');
-  const levels=page.locator('#hh-levels + p + p + .hh-grid .hh-card');
+  const levels=page.locator('#hh-levels + p + .hh-grid .hh-card');
   await expect(levels).toHaveCount(5);
   for(const [i,slug] of ['foundation','beginner','elementary','intermediate','advanced'].entries()){
     await expect(levels.nth(i)).toHaveAttribute('href',slug+'/');
@@ -355,4 +355,15 @@ test('Hindi course roadmap leads from Foundation to Advanced without gaps', asyn
     await page.goto(base+'/learn/hindi/'+from+'/');
     await expect(page.locator('main a[href="../'+to+'/"]').first()).toBeVisible();
   }
+});
+
+test('Hindi hub has a single ordered directory with all thirty daily lessons',async({page})=>{
+  await page.goto(base+'/learn/hindi/');
+  const ids=['hh-levels','hh-graded','hh-daily','hh-guides','hh-topics','hh-practice','hh-tools','hh-start','hh-questions','hh-tutors','hh-other'];
+  expect(await page.locator('main h2[id^="hh-"]').evaluateAll(nodes=>nodes.map(n=>n.id))).toEqual(ids);
+  expect(await page.locator('.hh-nav a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href')))).toEqual(ids.map(id=>'#'+id));
+  await page.locator('.hh-days summary').click();
+  const days=page.locator('.hh-day-list a');await expect(days).toHaveCount(30);
+  for(let i=0;i<30;i++)await expect(days.nth(i)).toHaveAttribute('href','../../daily-hindi/day-'+(i+1)+'/');
+  await expect(page.locator('.hh-day-list')).toBeVisible();
 });
