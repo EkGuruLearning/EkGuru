@@ -89,6 +89,13 @@ HUB_INTRO_CSS = [
     ".ac-hub .hh-day-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;padding:0;list-style:none}",
     ".ac-hub .hh-day-list a{display:block;padding:8px;border:1px solid var(--line);border-radius:8px;text-decoration:none}",
     ".ac-hub .hh-days{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}",
+    ".ac-hub .hh-resource{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;background:var(--card,#fff);scroll-margin-top:85px}",
+    ".ac-hub .hh-resource>summary{cursor:pointer;font-weight:700;min-height:36px;line-height:1.5}",
+    ".ac-hub .hh-resource>summary:focus-visible{outline:2px solid currentColor;outline-offset:4px}",
+    ".ac-hub .hh-stage{display:block;text-decoration:none;color:var(--ink)}",
+    ".ac-hub .hh-stage small{display:block;font-size:.94rem;margin-top:3px}",
+    ".ac-hub .hh-support{display:inline-block;font-size:.83rem;margin-top:6px}",
+    ".ac-hub .hh-resource .hh-card span:not(.hh-meta){display:none}",
 ]
 
 HUB_CSS = [
@@ -258,6 +265,25 @@ STARTS = [  # (target, label, blurb)
 QA = ["ask/is-hindi-hard-to-learn", "ask/how-long-to-learn-hindi"]
 
 
+def fold_hub_resources(region: str) -> str:
+    labels = {
+    "hh-daily": "दैनिक अभ्यास · 30 days",
+    "hh-guides": "विस्तृत पाठ · 20 guides",
+    "hh-topics": "विषयवार संदर्भ · 34 topics",
+    "hh-practice": "अभ्यास · Reading, writing, speaking and quizzes",
+    "hh-tools": "पुस्तकें और साधन · Books, worksheets and tools",
+    "hh-start": "विशेष अभ्यास · Learning goals",
+    "hh-questions": "प्रश्न और उत्तर · Questions",
+    "hh-other": "अन्य भाषाएँ · Other languages"
+}
+    pattern = r'(?m)^<h2 id="(hh-(?:daily|guides|topics|practice|tools|start|questions|other))">[^<]*</h2>\n'
+    boundary = r'(?=^<h2 id="hh-|^<section data-eg-hindi-help|^<!-- ekguru:hindi-hub:end -->)'
+    region = re.sub(pattern + r'([\s\S]*?)' + boundary,
+                    lambda m: '<details class="hh-resource" id="' + m[1] + '"><summary>' + labels[m[1]] + '</summary>\n' + m[2].rstrip() + '\n</details>\n', region, flags=re.M)
+    return re.sub(r'(?m)^<section data-eg-hindi-help[\s\S]*?^</section>\n',
+                    lambda m: '<details class="hh-resource"><summary>शिक्षक सहायता · Optional tutor help</summary>\n' + m[0].rstrip() + '\n</details>\n', region)
+
+
 def build_region() -> str:
     """The hub region for learn/hindi/index.html (depth 2)."""
     global DEPTH
@@ -293,27 +319,8 @@ def build_region() -> str:
       '<p><a href="foundation/swar/">Start with the vowels →</a> · '
       '<a href="my-progress/">Your learning progress</a> · '
       '<a href="#hh-tools">Printables and tools</a></p></section>')
-    a('<ul class="hh-nav" aria-label="On this page"><li><a href="#hh-levels">01 · Course</a></li><li><a href="#hh-graded">02 · A1–C2</a></li><li><a href="#hh-daily">03 · Daily lessons</a></li><li><a href="#hh-guides">04 · Guides</a></li><li><a href="#hh-topics">05 · Topics</a></li><li><a href="#hh-practice">06 · Practice</a></li><li><a href="#hh-tools">07 · Books &amp; tools</a></li><li><a href="#hh-start">08 · Goals</a></li><li><a href="#hh-questions">09 · Questions</a></li><li><a href="#hh-tutors">10 · Tutor help</a></li><li><a href="#hh-other">11 · Other languages</a></li></ul>')
-
-    # The actual level pages and Foundation are the primary entry, not an
-    # additional Academy directory. Retain all existing resources below.
-    a('<h2 id="hh-levels">01 · हिंदी पाठ्यक्रम — Course roadmap</h2>')
-    a('<p>Start at Foundation if you are new to Hindi. Follow the numbered levels, or choose the level that matches your skills.</p>')
-    a('<div class="hh-grid">')
-    for t, label, blurb in LEVELS:
-        a(card(t, label, blurb))
-    a('</div>')
-
-    # Graded levels remain separate from age and the collections above.
-    a('<h2 id="hh-graded">02 · स्तरवार पाठ — A1–C2</h2>')
-    a(f'<p>The same ground as a graded course, one page per rung. What each rung means is explained in '
-      f'<a href="{href("how-levels-work")}">{escape(title_of("how-levels-work"))}</a>.</p>')
-    a('<ul class="hh-rungs">')
-    for d in rungs:
-        code = d.rsplit("/", 1)[-1].upper()
-        a(f'<li><a href="{href(d)}" title="{escape(title_of(d))}">{code}</a></li>')
-    a(f'<li><a href="{href("languages/hi/level")}">All Hindi levels</a></li>')
-    a('</ul>')
+    a("<ul class=\"hh-nav\" aria-label=\"On this page\"><li><a href=\"#hh-levels\">Course</a></li><li><a href=\"#hh-practice\">Practice</a></li><li><a href=\"#hh-tools\">Books &amp; tools</a></li><li><a href=\"#hh-daily\">Daily study</a></li></ul>")
+    a("<h2 id=\"hh-levels\">हिंदी पाठ्यक्रम · Hindi course</h2>\n<p>Start at Foundation, then follow A1 → A2 → B1 → B2 → C1 → C2. Practice links supplement the lessons; they are not separate courses.</p>\n<ol class=\"hh-steps\" id=\"hh-sequence\">\n<li><a class=\"hh-stage\" href=\"foundation/\"><b>Foundation — वर्णमाला और पढ़ना</b><small lang=\"hi\">स्वर, व्यंजन, मात्राएँ, शब्द और कहानी</small></a></li>\n<li><a class=\"hh-stage\" href=\"../../languages/hi/level/a1/\"><b>A1 — शुरुआती हिंदी</b><small lang=\"hi\">अभिवादन, परिचय, गिनती और छोटे वाक्य</small></a><a class=\"hh-support\" href=\"beginner/\">Beginner practice</a></li>\n<li><a class=\"hh-stage\" href=\"../../languages/hi/level/a2/\"><b>A2 — प्रारंभिक हिंदी</b><small lang=\"hi\">भोजन, खरीदारी, समय और सरल काल</small></a><a class=\"hh-support\" href=\"elementary/\">Elementary practice</a></li>\n<li><a class=\"hh-stage\" href=\"../../languages/hi/level/b1/\"><b>B1 — मध्यम हिंदी</b><small lang=\"hi\">परिवार, निर्देश, बातचीत और विचार</small></a><a class=\"hh-support\" href=\"intermediate/\">Intermediate practice</a></li>\n<li><a class=\"hh-stage\" href=\"../../languages/hi/level/b2/\"><b>B2 — उन्नत हिंदी</b><small lang=\"hi\">व्याकरण, समाचार, चर्चा और संस्कृति</small></a><a class=\"hh-support\" href=\"advanced/\">Advanced practice</a></li>\n<li><a class=\"hh-stage\" href=\"../../languages/hi/level/c1/\"><b>C1 — प्रवीण हिंदी</b><small lang=\"hi\">औपचारिक, शैक्षणिक और व्यावसायिक भाषा</small></a></li>\n<li><a class=\"hh-stage\" href=\"../../languages/hi/level/c2/\"><b>C2 — उच्च प्रवीणता</b><small lang=\"hi\">साहित्य, शैली और सूक्ष्म भाषा प्रयोग</small></a></li>\n</ol>\n<details class=\"hh-resource\" id=\"hh-graded\"><summary>अतिरिक्त पाठ · Optional EkGuru extensions</summary>\n<p>A3, B3 and C3–C5 are optional EkGuru tracks, not official CEFR levels.</p>\n<ul class=\"hh-cols\">\n<li><a href=\"../../languages/hi/level/a3/\">A3 · Additional practice</a></li>\n<li><a href=\"../../languages/hi/level/b3/\">B3 · Argument and register</a></li>\n<li><a href=\"../../languages/hi/level/c3/\">C3 · Media and regional usage</a></li>\n<li><a href=\"../../languages/hi/level/c4/\">C4 · Literature and academic Hindi</a></li>\n<li><a href=\"../../languages/hi/level/c5/\">C5 · Translation and teaching</a></li>\n</ul>\n<p><a href=\"../../how-levels-work/\">About proficiency levels</a> · <a href=\"../../languages/hi/level/\">Detailed level reference</a></p>\n</details>")
 
     # 5. daily
     a('<h2 id="hh-daily">03 · दैनिक हिंदी — 30 days</h2>')
@@ -409,7 +416,7 @@ def build_region() -> str:
     a('<h2 id="hh-other">11 · अन्य भाषाएँ — Other languages</h2>')
     a(f'<p><a href="{href("learn")}">All language courses →</a></p>')
     a(END)
-    return "\n".join(out)
+    return fold_hub_resources("\n".join(out))
 
 
 def topic_groups(a) -> None:
