@@ -142,9 +142,10 @@ displayCurrency.addEventListener('change', () => {
   try { localStorage.setItem(currencyPreferenceKey, preferredCurrency); } catch {
     // Currency selection still works for the current page when storage is blocked.
   }
-  for (const node of document.querySelectorAll('#catalogue .price[data-amount-minor], #product-related .price[data-amount-minor], #book-details-price[data-amount-minor]')) {
+  for (const node of document.querySelectorAll('#catalogue .price[data-amount-minor], #product-related .price[data-amount-minor], #book-details-price[data-amount-minor], #shopping-panel .price[data-amount-minor]')) {
     renderPrice(node, { amountMinor: Number(node.dataset.amountMinor), baseMinor: Number(node.dataset.baseMinor) });
   }
+  if(detailProduct&&detailsDialog.open)renderMobilePurchase(detailProduct);
   if (dialog.open) renderCheckout();
   else renderCurrencyStatus();
 });
@@ -193,7 +194,7 @@ function renderBookDetails(product, resetForm = false) {
     detail: { product: canPurchase(product) ? product : undefined, resetForm },
   }));
   byId('book-details-currency').hidden = Boolean(product && !canPurchase(product));
-  if (!product) {byId('bundle-previews').hidden=true;byId('bundle-preview-jump').hidden=true;return;}
+  if (!product) {byId('bundle-previews').hidden=true;byId('bundle-preview-jump').hidden=true;renderProductShopping(null);return;}
   byId('book-details-age').textContent = product.age;
   byId('book-details-description').textContent = descriptions[product.id] || 'Printable Hindi learning PDF.';
   renderPrice(byId('book-details-price'), product);
@@ -210,6 +211,7 @@ function renderBookDetails(product, resetForm = false) {
   included.replaceChildren(...contents.map(title => element('li', title)));
   if(bundle && bundleMembers(product).length) included.hidden=true;
   renderBundlePreviews(product);
+  renderProductShopping(product);
 }
 
 function openBookDetails(product) {
@@ -225,9 +227,11 @@ function openBookDetails(product) {
     detailsDialog.classList.add('store-product-page');
     document.querySelector('main.shop-wrap').hidden = true;
     detailsDialog.show();
+    rememberProduct(product);
     document.title = product.title + ' | EkGuru Books';
     window.scrollTo(0, 0);
     byId('book-details-title').focus({preventScroll:true});
+    if(location.hash==='#bundle-previews'&&isCollection(product))requestAnimationFrame(()=>byId('bundle-previews').scrollIntoView());
   }
 }
 
@@ -489,6 +493,7 @@ function filterCatalogue() {
   byId('clear-book-search').hidden=!byId('book-search').value;
   byId('store-empty').hidden=!ready||count>0;
   byId('book-search-status').textContent=ready?count+' '+(count===1?'result':'results'):'';
+  for(const button of document.querySelectorAll('[data-shop-category]'))button.setAttribute('aria-pressed',String(button.dataset.shopCategory===category));
 }
 byId('book-search').addEventListener('input',filterCatalogue);
 byId('book-category').addEventListener('change',filterCatalogue);
@@ -496,10 +501,140 @@ byId('book-sort').addEventListener('change',filterCatalogue);
 byId('clear-book-search').addEventListener('click',()=>{byId('book-search').value='';filterCatalogue();byId('book-search').focus();});
 byId('reset-book-filters').addEventListener('click',()=>{byId('book-search').value='';byId('book-category').value='all';byId('book-sort').value='default';filterCatalogue();byId('book-search').focus();});
 
+
+// Store shopping preferences: only product IDs, never payment or personal data.
+const shopListsKey='ekguru:book-shopping:v1';
+const shopLimits={saved:100,compare:3,recent:12};
+function cleanShopLists(raw) {
+  const result={};
+  for(const [key,max] of Object.entries(shopLimits)){
+    const list=Array.isArray(raw?.[key])?raw[key]:[];
+    result[key]=[...new Set(list.filter(x=>typeof x==='string'&&/^[a-z0-9-]{1,64}$/i.test(x)))].slice(0,max);
+  }
+  return result;
+}
+function loadShopLists(){try{return cleanShopLists(JSON.parse(localStorage.getItem(shopListsKey)||'{}'));}catch{return cleanShopLists({});}}
+let shopLists=loadShopLists(), shoppingPanelKind='saved', feedbackTimer;
+function saveShopLists(){try{localStorage.setItem(shopListsKey,JSON.stringify(shopLists));}catch{}}
+function toggleShopItem(key,id){
+  if(!['saved','compare'].includes(key))return false;
+  const list=shopLists[key];
+  if(list.includes(id)){shopLists[key]=list.filter(x=>x!==id);return true;}
+  if(list.length>=shopLimits[key])return false;
+  shopLists[key]=[...list,id];return true;
+}
+function shopFeedback(message){
+  const node=byId('shopping-feedback');node.textContent=message;node.hidden=false;
+  clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>{node.hidden=true;},3500);
+}
+function updateShopControls(){
+  for(const node of document.querySelectorAll('[data-shop-count]'))node.textContent=shopLists[node.dataset.shopCount].length;
+  for(const button of document.querySelectorAll('[data-shop-action]')){
+    const {shopAction:key,shopId:id}=button.dataset;
+    const selected=shopLists[key].includes(id);
+    button.setAttribute('aria-pressed',String(selected));
+    button.textContent=key==='saved'?(selected?'♥ Saved':'♡ Save'):(selected?'✓ Added to compare':'Compare');
+  }
+}
+function shopActionButton(key,product){
+  const button=element('button',null,'shop-card-action');button.type='button';
+  button.dataset.shopAction=key;button.dataset.shopId=product.id;
+  const selected=shopLists[key].includes(product.id);
+  button.setAttribute('aria-pressed',String(selected));button.setAttribute('aria-label',(key==='saved'?'Save or remove ':'Compare or remove ')+product.title);
+  button.textContent=key==='saved'?(selected?'♥ Saved':'♡ Save'):(selected?'✓ Added to compare':'Compare');
+  return button;
+}
+function rememberProduct(product){
+  shopLists.recent=[product.id,...shopLists.recent.filter(id=>id!==product.id)].slice(0,shopLimits.recent);
+  saveShopLists();updateShopControls();
+}
+function shoppingProducts(kind){return shopLists[kind].map(id=>catalogue.find(p=>p.id===id)).filter(Boolean);}
+function renderShoppingPanel(){
+  const kind=shoppingPanelKind, items=shoppingProducts(kind);
+  byId('shopping-panel-title').textContent=({saved:'Saved books',compare:'Compare books',recent:'Recently viewed'})[kind];
+  const missing=shopLists[kind].length-items.length;
+  byId('shopping-panel-info').textContent=(items.length?items.length+' available '+(items.length===1?'book':'books'):(kind==='compare'?'Select Compare on up to 3 books to compare them here.':'No available books in this list yet.'))+(missing?' · '+missing+' currently unlisted.':'')+' Lists are stored on this device.';
+  const content=byId('shopping-panel-content');content.replaceChildren();
+  byId('shopping-panel-clear').hidden=!shopLists[kind].length;
+  if(!items.length)return;
+  if(kind==='compare'){
+    const scroll=element('div',null,'shop-compare-scroll'),table=element('table',null,'shop-compare-table');
+    const thead=element('thead'),head=element('tr');head.append(element('th','Book'));
+    for(const item of items){const th=element('th');th.scope='col';const a=element('a',item.title);a.href=bookUrl(item);th.append(a);head.append(th);}
+    thead.append(head);table.append(thead);
+    const tbody=element('tbody');
+    const rows=[
+      ['Cover',p=>{const member=isCollection(p)?bundleMembers(p).find(m=>m.id):p;return member?shopCover(member.id):element('span','Collection');}],
+      ['Price',p=>{const price=element('span',null,'price');renderPrice(price,p);return price;}],
+      ['Age / level',p=>element('span',p.age||'See details')],
+      ['Included PDFs',p=>element('span',String(p.bookCount||1))],
+      ['Format',()=>element('span','Digital PDF')],
+      ['Availability',p=>element('span',canPurchase(p)?'Available to order':'Preview only')],
+      ['Preview',p=>{const a=element('a','Explore previews');a.href=bookUrl(p)+(isCollection(p)?'#bundle-previews':'');return a;}],
+      ['Selection',p=>shopActionButton('compare',p)]
+    ];
+    for(const [label,make] of rows){const tr=element('tr'),th=element('th',label);th.scope='row';tr.append(th);for(const p of items){const td=element('td');td.append(make(p));tr.append(td);}tbody.append(tr);}
+    table.append(tbody);scroll.append(table);content.append(scroll);
+  }else{
+    const grid=element('div',null,'shop-list-grid');grid.append(...items.map(productCard));content.append(grid);
+  }
+  updateShopControls();
+}
+function shopCover(id){
+  const img=element('img');img.src='./covers/'+encodeURIComponent(id)+'.jpg';img.alt='';img.width=438;img.height=620;img.loading='lazy';img.decoding='async';return img;
+}
+function openShoppingPanel(kind){shoppingPanelKind=kind;renderShoppingPanel();const panel=byId('shopping-panel');if(!panel.open)panel.showModal();}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('[data-shop-action],[data-shop-open],[data-shop-category]');
+  if(!button)return;
+  if(button.dataset.shopCategory){byId('book-category').value=button.dataset.shopCategory;filterCatalogue();return;}
+  if(button.dataset.shopOpen){openShoppingPanel(button.dataset.shopOpen);return;}
+  const key=button.dataset.shopAction,id=button.dataset.shopId;
+  if(!catalogue.some(p=>p.id===id))return;
+  if(!toggleShopItem(key,id)){shopFeedback(key==='compare'?'Compare up to 3 books. Remove one first.':'Your saved list is full.');return;}
+  saveShopLists();updateShopControls();
+  if(byId('shopping-panel').open&&shoppingPanelKind===key)renderShoppingPanel();
+  shopFeedback(shopLists[key].includes(id)?(key==='saved'?'Book saved':'Added to comparison'):(key==='saved'?'Book removed':'Removed from comparison'));
+});
+byId('shopping-panel-close').addEventListener('click',()=>byId('shopping-panel').close());
+byId('shopping-panel-clear').addEventListener('click',()=>{shopLists[shoppingPanelKind]=[];saveShopLists();renderShoppingPanel();updateShopControls();});
+window.addEventListener('storage',e=>{if(e.key===shopListsKey){shopLists=loadShopLists();updateShopControls();if(byId('shopping-panel').open)renderShoppingPanel();}});
+function renderProductShopping(product){
+  const actions=byId('product-shop-actions');
+  actions.hidden=!product;
+  const bar=byId('mobile-purchase-bar');
+  bar.hidden=!canPurchase(product);
+  if(!product){actions.replaceChildren();return;}
+  const share=element('button','Share book','shop-card-action');share.type='button';
+  share.addEventListener('click',async()=>{
+    const url=new URL(bookUrl(product),location.origin).href;
+    try{if(navigator.share){await navigator.share({title:product.title,url});return;}if(navigator.clipboard){await navigator.clipboard.writeText(url);shopFeedback('Book link copied');return;}}catch(e){if(e?.name==='AbortError')return;}
+    const link=element('a','Open shareable book link');link.href=url;link.className='shop-card-action';share.replaceWith(link);link.focus();
+  });
+  const compare=element('button','Open comparison','shop-card-action');compare.type='button';compare.dataset.shopOpen='compare';
+  actions.replaceChildren(shopActionButton('saved',product),shopActionButton('compare',product),compare,share);
+  renderMobilePurchase(product);
+}
+function renderMobilePurchase(product){
+  const can=canPurchase(product);
+  byId('mobile-purchase-bar').hidden=!can;
+  byId('product-request-link').hidden=!can;
+  if(!can)return;
+  byId('mobile-purchase-price').textContent=displayPrice(product.amountMinor);
+  byId('mobile-purchase-action').textContent=methods.length?'Buy now':'Request payment link';
+}
+byId('mobile-purchase-action').addEventListener('click',()=>{
+  if(!canPurchase(detailProduct))return;
+  if(methods.length){payBookButton.click();return;}
+  byId('payment-link-request').scrollIntoView({block:'start'});
+  byId('payment-link-request').querySelector('input').focus({preventScroll:true});
+});
+
 function productCard(product) {
   const bundle = isCollection(product);
   const card = element('article', null, bundle ? 'bundle' : 'book-card');
   card.dataset.book = product.id;
+  const cardActions=element('div',null,'shop-card-actions');cardActions.append(shopActionButton('saved',product),shopActionButton('compare',product));
   const description = element('div', null, bundle ? 'bundle-meta' : 'book-meta');
   const price = element('span', null, 'price');
   renderPrice(price, product);
@@ -524,6 +659,11 @@ function productCard(product) {
     description.append(element('p', descriptions[product.id], 'synopsis'));
   }
   if (bundle) {
+    const mosaic=element('a',null,'bundle-card-mosaic');mosaic.href=bookUrl(product);mosaic.setAttribute('aria-label','Explore '+product.title);
+    const members=bundleMembers(product).filter(m=>m.id).slice(0,4);
+    mosaic.append(...members.map(m=>shopCover(m.id)));
+    description.append(element('p',product.bookCount+' included digital PDFs','bundle-count'),cardActions);
+    if(members.length)card.append(mosaic);
     card.append(description, purchase);
   } else {
     const art = element('a', null, 'book-art');
@@ -543,7 +683,7 @@ function productCard(product) {
     preview.target = '_blank';
     preview.rel = 'noopener';
     preview.setAttribute('aria-label', 'Preview contents of ' + product.title + ' (opens in a new tab)');
-    description.append(preview, purchase);
+    description.append(preview, cardActions, purchase);
     card.append(art, description);
   }
   return card;
@@ -552,6 +692,7 @@ function productCard(product) {
 function renderCatalogue(products, sampleVisible = false) {
   const visible = id => id === '01' ? sampleVisible : products.some(item => item.id === id);
   for (const node of document.querySelectorAll('[data-listing]')) node.hidden = !visible(node.dataset.listing);
+  catalogue = products;
   const letters = products.filter(p => p.collection === 'hindi-letters');
   const classics = products.find(p => p.id === 'classic-16');
   byId('letter-books').replaceChildren(...letters.map(productCard));
@@ -587,6 +728,7 @@ function renderCatalogue(products, sampleVisible = false) {
   byId('books-ages-3-6').replaceChildren(...olderBooks.map(productCard));
   byId('ages-3-6').hidden = !olderBooks.length;
   filterCatalogue();
+  updateShopControls();
   if (!activeOrder && location.hash === '#classic-set' && classics) byId('classic-set').scrollIntoView();
   if (!activeOrder && location.hash === '#hindi-letters' && letters.length) byId('hindi-letters').scrollIntoView();
   if (scrollToOlderBooks && olderBooks.length) {
@@ -605,6 +747,7 @@ function renderCatalogue(products, sampleVisible = false) {
 async function loadCatalogue() {
   const message = byId('catalogue-status');
   message.textContent = 'Loading books…';
+  byId('catalogue-skeleton').hidden=false;
   byId('retry-catalogue').hidden = true;
   try {
     const { products, gateways, fx, sampleVisible } = await request('/catalog', { cache: 'no-store' });
@@ -618,7 +761,7 @@ async function loadCatalogue() {
     renderCatalogue([]);
     message.textContent = 'The bookshop could not load. Please reload to see available titles.';
     byId('retry-catalogue').hidden = false;
-  }
+  } finally {byId('catalogue-skeleton').hidden=true;}
 }
 
 function showPhone() {
