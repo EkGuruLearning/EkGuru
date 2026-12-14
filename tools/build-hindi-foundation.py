@@ -428,7 +428,7 @@ def lesson_page(L, prev, nxt, total):
     if nxt:
         b.append('<a class="btn btn-primary" href="../%s/">Lesson %d →</a>' % (nxt["slug"], nxt["n"]))
     else:
-        b.append('<a class="btn btn-primary" href="%slearn/hindi/beginner/">Next level · Beginner →</a>' % up)
+        b.append('<a class="btn btn-primary" href="%slanguages/hi/level/a1/">Next level · A1 →</a>' % up)
     b.append("</div>")
 
     b.append('<aside class="note" role="note"><b>A note on the Hindi spellings</b>'
@@ -514,7 +514,7 @@ def hub_page(total):
              "slow, graded walk between the two — the one a child actually takes.</p>" % (up, up, up, up))
     b.append('<aside class="cta" aria-label="Next step"><b>Finished all eighteen?</b>'
              '<p>Review the reading lessons, then continue to Beginner Hindi.</p>'
-             '<a class="btn btn-primary" href="%slearn/hindi/beginner/">Next level · Beginner →</a>'
+             '<a class="btn btn-primary" href="%slanguages/hi/level/a1/">Next level · A1 →</a>'
              '<a class="btn btn-ghost" href="%sdaily-hindi/">Daily Hindi — 30 days</a></aside>' % (up, up))
     b.append('<h2>Also on the site</h2><div class="chips">'
              '<a href="%stoolbox/hindi-alphabet/">Alphabet explorer</a>'
