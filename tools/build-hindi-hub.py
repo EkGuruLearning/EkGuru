@@ -403,7 +403,7 @@ def build_region() -> str:
     a('</div>')
 
     # 9. tutors
-    a(hindi_learner_offer("hh-tutors", href("find-tutors.html"), href("learn/practice")).replace('<h2 id="hh-tutors">Want help speaking Hindi?</h2>', '<h2 id="hh-tutors">10 · शिक्षक सहायता — Optional tutor help</h2>'))
+    a(hindi_learner_offer("hh-tutors", href("find-tutors.html"), href("learn/practice")).replace('<h2 id="hh-tutors">Want help speaking Hindi?</h2>', '<h2 id="hh-tutors">10 · शिक्षक सहायता — Want help speaking Hindi?</h2>'))
 
     # 10. other languages — one door for those too
     a('<h2 id="hh-other">11 · अन्य भाषाएँ — Other languages</h2>')
