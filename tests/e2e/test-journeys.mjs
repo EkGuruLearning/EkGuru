@@ -274,7 +274,7 @@ async function cartMocks(page, enabled, state) {
       state.id=body.requestId;
       return respond({id:state.id,access:'a'.repeat(72),gateway:'razorpay',currency:body.currency,amountMinor:body.chargeMinor,keyId:'rzp_test_fixture',providerId:'order_fixture'},201);
     }
-    if(path==='/orders/'+state.id)return respond({productTitle:'Shopping bag',paid:state.paid===true,emailSent:state.paid===true,downloads:state.paid?[{title:'Hindi Numbers',url:'https://checkout.ekguru.shop/download/fixture/ginti'},{title:'Hindi Barakhadi',url:'https://checkout.ekguru.shop/download/fixture/barakhadi'}]:[],purchasedProductIds:state.paid?['ginti','barakhadi']:[]});
+    if(path==='/orders/'+state.id)return respond({productTitle:'Shopping bag',paid:state.paid===true,emailSent:state.paid===true,downloads:state.paid?[{title:'Hindi Numbers',url:'https://checkout.ekguru.shop/download/fixture/ginti'},{title:'Hindi Barakhadi',url:'https://checkout.ekguru.shop/download/fixture/barakhadi'}]:[],purchasedProductIds:state.paid?['ginti','barakhadi']:[],receipt:state.paid?{items:[{id:'ginti',title:'Hindi Numbers',amountMinor:500,bookCount:1},{id:'barakhadi',title:'Hindi Barakhadi',amountMinor:400,bookCount:1}],subtotalMinor:900,baseCurrency:'USD',totalMinor:900,currency:'USD'}:undefined});
     return respond({error:'not_found'},404);
   });
   await page.route('https://checkout.razorpay.com/**',route=>route.fulfill({contentType:'application/javascript',body:'window.Razorpay=class { constructor(options){window.fixturePayment=options;} open(){window.fixturePaymentOpened=true;} };'}));
@@ -313,9 +313,13 @@ for(const width of [390,1280]){
     await page.evaluate(()=>{window.fixturePayment.handler();});
     await expect(page.locator('#receipt-message')).toContainText('Checking your payment');
     await expect(page.locator('#receipt-downloads')).toBeHidden();
+    await expect(page.locator('#receipt-billing')).toBeHidden();
     state.paid=true;
     await expect(page.locator('#receipt-downloads')).toBeVisible({timeout:15000});
     await expect(page.locator('#downloads a')).toHaveCount(2);
+    await expect(page.locator('#receipt-billing')).toBeVisible();
+    await expect(page.locator('#receipt-billing-items li')).toHaveCount(2);
+    await expect(page.locator('#receipt-billing-total')).toContainText('9.00');
     await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ekguru:book-shopping:v1')).bag.length)).toBe(0);
   });
 }
