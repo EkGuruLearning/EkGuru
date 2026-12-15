@@ -41,7 +41,8 @@
     if (target && target.textContent.trim()) return target;
     
     // Select the actual reading area, not the surrounding navigation shell.
-    var marked = document.querySelector(".worksheet, .print-area, .quiz-sheet, .lv-main, .art, .hsl-lesson, main article, main");
+    var marked = document.querySelector(".worksheet, .print-area, .quiz-sheet, .lv-main, .hsl-lesson") ||
+      document.querySelector("main") || document.querySelector(".art");
     if (marked && marked.textContent.trim()) return marked;
     return null;
   }
@@ -76,13 +77,20 @@
 
     var clone = el.cloneNode(true);
     clone.removeAttribute("data-print-target");
+    clone.removeAttribute("data-print-chain");
     clone.style.cssText = 'background:#fff;color:#000;padding:0;margin:0;max-width:none;box-shadow:none;border:none';
     
     // Strip website chrome and controls, preserving educational figures and tables.
-    var kills = clone.querySelectorAll("header, footer, nav, aside[role=navigation], .no-print, .noprint, [data-no-print], [data-eg-chrome], .sb-hint, .hi-listen, .say, .spk, button, select, input, textarea, script, iframe, audio, video, .hdr, .ftr, .crumb, .pw-support, .pw-next, .prevnext, .art-nav, .rel, .related, .cta, .cta-box, .sb-band, .sb-chapter, .sb-toc, .htr-nav, .navrow, .course-tools, .course-hero, .xp-orb, .xp-progress, .adsbygoogle, .ad-slot, #ekguru-consent, #ekguru-cookie-settings, #ekguru-print-src, .eg-voice-note, .toast-stack, .eg-toast, .bk-rail, .bk-nav, .eg-appearance, [role=dialog]");
+    var kills = clone.querySelectorAll(".hdr, .ftr, header[role=banner], footer[role=contentinfo], nav, aside[role=navigation], .no-print, .noprint, .eg-screen-only, [data-no-print], [data-eg-chrome], .sb-hint, .hi-listen, .say, .spk, button, select, input, textarea, script, iframe, audio, video, .hdr, .ftr, .crumb, .pw-support, .pw-next, .prevnext, .art-nav, .rel, .related, .cta, .cta-box, .sb-band, .sb-chapter, .sb-toc, .htr-nav, .navrow, .course-tools, .course-hero, .xp-orb, .xp-progress, .adsbygoogle, .ad-slot, #ekguru-consent, #ekguru-cookie-settings, #ekguru-print-src, .eg-voice-note, .toast-stack, .eg-toast, .bk-rail, .bk-nav, .eg-appearance, [role=dialog]");
     for (var i = 0; i < kills.length; i++) kills[i].remove();
-    // Closed answers remain closed; never reveal the answer key by print CSS.
-    clone.querySelectorAll("details:not([open])").forEach(function (node) { node.remove(); });
+    // Keep the visible prompt of a closed disclosure, not its hidden answer.
+    clone.querySelectorAll("details:not([open])").forEach(function (node) {
+      var summary = node.querySelector("summary");
+      if (summary && !/answer|solution|उत्तर/i.test(summary.textContent)) {
+        var prompt = document.createElement("p"); prompt.textContent = summary.textContent;
+        node.replaceWith(prompt);
+      } else node.remove();
+    });
     clone.querySelectorAll("img").forEach(function (img) { img.loading = "eager"; });
     clone.querySelectorAll("[data-print-chain]").forEach(function (node) { node.removeAttribute("data-print-chain"); });
     if (!clone.querySelector("h1,h2") && !clone.matches("h1,h2")) {
@@ -116,6 +124,7 @@
         '#' + ROOT_ID + ' tr,#' + ROOT_ID + ' figure{break-inside:avoid}' +
         '#' + ROOT_ID + ' h1,#' + ROOT_ID + ' h2,#' + ROOT_ID + ' h3{break-after:avoid}' +
         '#' + ROOT_ID + ' [hidden]{display:none!important}' +
+        '#' + ROOT_ID + ' .bk-leaf[hidden]{display:block!important}' +
         '#' + ROOT_ID + ' .ws-page{padding:0 !important;margin:0 !important;border:none !important}' +
       '}';
     document.head.appendChild(style);
