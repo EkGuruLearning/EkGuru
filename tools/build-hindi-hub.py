@@ -98,7 +98,7 @@ HUB_INTRO_CSS = [
     "[data-theme=contrast] .hh-intro{background:var(--card);color:var(--ink);border-color:var(--line)}",
     "[data-theme=contrast] .hh-intro :is(p,h2,h2 span,a){color:var(--ink)}",
     "[data-theme=contrast] .hh-actions a:first-child{background:var(--card);color:var(--ink)}",
-    "@media(max-width:480px){.hh-actions a{width:100%;justify-content:center}.hh-intro{border-radius:16px}}",
+    "@media(max-width:480px){.hh-actions a{width:100%;justify-content:center}\n.hh-intro{border-radius:16px}}",
 ]
 
 HUB_CSS = [
