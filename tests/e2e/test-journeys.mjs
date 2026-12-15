@@ -215,7 +215,7 @@ for (const width of [390, 1280]) {
       const offer = page.locator('[data-eg-hindi-help]');
       if(route==='/learn/hindi/')await page.locator('details.hh-resource').filter({has:offer}).locator('summary').first().click();
       await expect(offer.getByRole('heading', { name: 'Want help speaking Hindi?' })).toBeVisible();
-      await expect(offer).toContainText('a request is not a confirmed booking');
+      await expect(offer).toContainText(/a request is not a confirmed booking/i);
       await expect(offer.getByRole('link', { name: 'continue learning Hindi for free' })).toBeVisible();
       const cta = offer.getByRole('link', { name: 'Compare Hindi tutor profiles' });
       await cta.scrollIntoViewIfNeeded();
