@@ -6167,17 +6167,3 @@ html[dir="rtl"] .xp-hero-copy > .ekg-greeting-line {
    still moving. Sizes come from width/height attributes; this only stops
    a missing attribute from collapsing the box to 0 and "appearing" late. */
 .tcard-photo img, .pf-photo img { min-width: 1px; min-height: 1px; }
-
-/* Compact homepage: learning, books and practice precede optional directories. */
-.home-clean{--xp-sec:clamp(32px,5vw,64px)}
-.home-clean .xp-hero-in{gap:clamp(18px,4vw,52px)}
-.home-clean .xp-hero-copy .xp-stats{grid-template-columns:minmax(0,1fr);max-width:220px}
-.home-clean .xp-hero-copy .xp-stat{min-height:0;padding:10px 14px}
-.home-clean .home-action-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
-.home-clean .home-action-grid a{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;min-width:0}
-.home-clean .home-action-grid a:hover,.home-clean .home-action-grid a:focus-visible{border-color:currentColor;text-decoration:underline}
-.home-clean .home-action-grid span{font-size:.88rem;color:var(--muted)}
-.home-clean .home-extra{margin:16px auto;max-width:min(1100px,94%);padding:14px;border:1px solid var(--line);border-radius:12px}
-.home-clean .home-extra>summary{cursor:pointer;font-weight:700;padding:8px;min-height:44px}
-.home-clean .home-extra[open]>.xp-wrap{padding-top:16px}
-@media(max-width:600px){.home-clean .home-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-clean .home-action-grid a{padding:12px}.home-clean .xp-hero-copy .xp-stats{max-width:none}}
