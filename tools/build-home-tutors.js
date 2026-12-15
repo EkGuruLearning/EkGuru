@@ -162,7 +162,7 @@ function block(roster, site) {
       attrs: 'class="t-empty empty" data-eg-empty="1"'
     }) + "\n        " + END;
   }
-  return START + "\n" + roster.map(card).join("\n") + "\n        " + END;
+  return START + "\n" + roster.slice(0, 6).map(card).join("\n") + "\n        " + END;
 }
 
 function findBlock(roster, site) {
