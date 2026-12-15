@@ -16,11 +16,22 @@ try {
   assert.equal(staticImage.getAttribute('loading'),'lazy');
   assert.equal(staticImage.getAttribute('width'),'96');
   assert.equal(staticImage.getAttribute('height'),'96');
+  assert.deepEqual(Array.from(w.document.querySelectorAll('.hero-tutor-mini img')).map((img) => img.getAttribute('src')), [
+    'images/neha-sharma.webp', 'images/shakshi-jain.jpg', 'images/sabitha-mamunuri.jpg'
+  ]);
   assert.equal(w.document.querySelector('.xp-world').getAttribute('loading'),'lazy');
-  w.EKGURU_TUTORS=[{id:'sushila-g',name:'Sushila G.',country:'India',photo:'images/sushila.jpg',thumb:'images/sushila.jpg'}];
+  w.EKGURU_TUTORS=[
+    {id:'sushila-g',name:'Sushila G.',country:'India',photo:'images/sushila.jpg',thumb:'images/sushila.jpg'},
+    {id:'neha-sharma',name:'Neha Sharma',photo:'images/neha-sharma.webp',thumb:'images/neha-sharma.webp'},
+    {id:'shakshi-jain',name:'Shakshi Jain',photo:'images/shakshi-jain.jpg',thumb:'images/shakshi-jain.jpg'},
+    {id:'sabitha-mamunuri',name:'Sabitha Mamunuri',photo:'images/sabitha-mamunuri.jpg',thumb:'images/sabitha-mamunuri.jpg'}
+  ];
   w.eval(fs.readFileSync('js/main.js','utf8'));
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   assert.equal(w.document.querySelector('#hero-tutor img').getAttribute('src'),'images/sushila-176.jpg');
+  assert.deepEqual(Array.from(w.document.querySelectorAll('.hero-tutor-mini img')).map((img) => img.getAttribute('src')), [
+    'images/neha-sharma.webp', 'images/shakshi-jain.jpg', 'images/sabitha-mamunuri.jpg'
+  ]);
   w.EKGURU_TUTORS[0].photo='images/new-portrait.jpg';
   w.EkGuruRepaint({loaded:true,changed:1});
   const img=w.document.querySelector('#hero-tutor img');
