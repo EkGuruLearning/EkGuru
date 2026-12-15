@@ -117,5 +117,21 @@ console.log("\n3. dynamic worksheet target, keyboard printing and cleanup\n");
   w.dispatchEvent(new w.Event("afterprint"));
   dom.window.close();
 }
+console.log("\n4. lesson title and non-learning pages\n");
+{
+  const dom = new JSDOM('<main><header><h1>Lesson heading</h1></header><article><h2>Vocabulary</h2><p>Learning content</p><details><summary>Read this prompt</summary>Hidden explanation</details><div class="eg-screen-only">Browser instructions</div></article></main>', {url:"https://ekguru.shop/learn/hindi/example/",runScripts:"outside-only"});
+  const w=dom.window,d=w.document; w.eval(read("js/print-sheet.js"));
+  w.EKGURU_PRINT_SHEET.build();
+  const t=d.getElementById("ekguru-print-root").textContent;
+  ok("lesson title is preserved",t.includes("Lesson heading"));
+  ok("closed prompt remains but hidden text and browser instructions do not",t.includes("Read this prompt")&&!t.includes("Hidden explanation")&&!t.includes("Browser instructions"));
+  w.EKGURU_PRINT_SHEET.clear(); w.close();
+}
+{
+  const dom = new JSDOM('<main><h1>Shop</h1></main>',{url:"https://ekguru.shop/books/",runScripts:"outside-only"});
+  dom.window.eval(read("js/print-sheet.js"));
+  ok("non-learning page is not converted into a worksheet",!dom.window.EKGURU_PRINT_SHEET.build());
+  dom.window.close();
+}
 console.log(`\n${fail ? "FAIL" : "PASS"}  ${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);
