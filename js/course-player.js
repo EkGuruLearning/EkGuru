@@ -711,16 +711,16 @@ Player.prototype.renderLesson = function (d, key, lessonId) {
   h += "<h2>Flashcards</h2><div class='fc-grid' id='egc-fc'></div>";
   if (ls.worksheet) {
     var w = ls.worksheet;
-    h += "<h2>Worksheet: " + esc(w.title || "") + "</h2>";
+    h += '<section data-course-worksheet><h2>Worksheet: ' + esc(w.title || "") + "</h2>";
     (w.tasks || []).forEach(function (t, ti) {
       h += "<p><b>Task " + (ti + 1) + ".</b> " + esc(t.instruction || "") + "</p><ol>";
       (t.items || []).forEach(function (it) { h += "<li>" + esc(it) + "</li>"; });
       h += "</ol>";
     });
-    h += '<div class="noprint"><button class="btn ghost" onclick="window.print()">🖨️ Print worksheet</button></div>';
+    h += '<div class="noprint"><button class="btn ghost" data-print-selector="[data-course-worksheet]" onclick="window.print()">🖨️ Print worksheet</button></div>';
     h += "<details><summary>Answer key</summary><ol>";
     (w.tasks || []).forEach(function (t) { (t.key || []).forEach(function (k) { h += "<li>" + esc(k) + "</li>"; }); });
-    h += "</ol></details>";
+    h += "</ol></details></section>";
   }
   var prevH = f.prev ? '<a class="btn ghost" href="#/' + code + "/" + lv + "/" + f.prev + '">← Previous</a>' : "";
   var nextH = f.next ? '<a class="btn" href="#/' + code + "/" + lv + "/" + f.next + '">Next →</a>' : '<a class="btn green" href="#/' + code + "/" + lv + '/test">Take the test →</a>';
