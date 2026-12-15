@@ -5,6 +5,7 @@
 (function () {
   "use strict";
 
+  if (window.EKGURU_PRINT_SHEET) return;
   var ROOT_ID = "ekguru-print-root";
   var CLASS = "eg-printing";
   var BRAND = "EkGuru";
@@ -17,7 +18,10 @@
     return el && el.textContent ? el.textContent.trim() : "One Student. One Goal. One Guru.";
   }
 
-  function sheetElement() {
+  function sheetElement(explicit) {
+    if (explicit && explicit.nodeType === 1) return explicit;
+    var courseSheet = document.querySelector("[data-course-worksheet]");
+    if (courseSheet) return courseSheet;
     // Priority 1: built worksheet
     var built = document.querySelector("#w-sheet .ws-page") ||
       document.querySelector(".ws-page");
@@ -36,41 +40,15 @@
     var target = document.querySelector("[data-print-target]");
     if (target && target.textContent.trim()) return target;
     
-    // Priority 4: any worksheet-like element
-    var marked = document.querySelector(".worksheet, .print-area, .flashcards, .quiz-sheet, .lv-main, .art");
-    if (marked && marked.textContent.trim()) {
-      // For lesson pages, create a clean worksheet version
-      if (marked.classList.contains('art') || marked.classList.contains('lv-main')) {
-        return createWorksheetFromContent(marked);
-      }
-      return marked;
-    }
+    // Select the actual reading area, not the surrounding navigation shell.
+    var marked = document.querySelector(".worksheet, .print-area, .quiz-sheet, .lv-main, .art, .hsl-lesson, main article, main");
+    if (marked && marked.textContent.trim()) return marked;
     return null;
   }
 
-  function createWorksheetFromContent(contentEl) {
-    // For non-worksheet pages, create a printable version with only essential content
-    var wrapper = document.createElement('div');
-    wrapper.className = 'ws-page print-worksheet';
-    
-    var title = document.querySelector('h1');
-    if (title) {
-      var h = document.createElement('h1');
-      h.textContent = title.textContent;
-      h.style.cssText = 'font-size:1.8rem;margin:0 0 16px;color:#000';
-      wrapper.appendChild(h);
-    }
-    
-    // Clone only learning content, not navigation
-    var clone = contentEl.cloneNode(true);
-    // Remove controls
-    var remove = clone.querySelectorAll('button, .no-print, .sb-hint, .hi-listen, .say, nav, .crumb, .pw-support, .pw-next, .prevnext, .chips, .facts');
-    for (var i = 0; i < remove.length; i++) {
-      if (remove[i].parentNode) remove[i].parentNode.removeChild(remove[i]);
-    }
-    
-    wrapper.appendChild(clone);
-    return wrapper;
+  function learningPage() {
+    return /^\/(learn|materials|courses|languages|answers|ask|daily-hindi|toolbox)(\/|$)/.test(location.pathname) ||
+      !!document.querySelector("[data-print-target], .ws-page, .worksheet, [data-course-worksheet]");
   }
 
   function stampLine() {
@@ -80,9 +58,10 @@
       "  ·  printed " + new Date().toISOString().slice(0, 10) + "  ·  ekguru.shop";
   }
 
-  function build() {
+  function build(explicit) {
+    if (!explicit && !learningPage()) return false;
     if (document.getElementById(ROOT_ID)) return true;
-    var el = sheetElement();
+    var el = sheetElement(explicit);
     if (!el) {
       // If no worksheet found, print main content only (not whole page)
       var main = document.querySelector('main, .art, .pw-legacy, .egc, .pw');
@@ -99,21 +78,18 @@
     clone.removeAttribute("data-print-target");
     clone.style.cssText = 'background:#fff;color:#000;padding:0;margin:0;max-width:none;box-shadow:none;border:none';
     
-    // Remove non-worksheet elements from clone
-    var kills = clone.querySelectorAll(".no-print, .sb-hint, .hi-listen, button, script, .hdr, .ftr, nav, .crumb, .pw-support, .pw-next, .prevnext, .course-tools, .course-hero, .xp-orb, .xp-progress, .adsbygoogle, #ekguru-consent");
-    for (var i = 0; i < kills.length; i++) {
-      if (kills[i].parentNode) kills[i].parentNode.removeChild(kills[i]);
+    // Strip website chrome and controls, preserving educational figures and tables.
+    var kills = clone.querySelectorAll("header, footer, nav, aside[role=navigation], .no-print, .noprint, [data-no-print], [data-eg-chrome], .sb-hint, .hi-listen, .say, .spk, button, select, input, textarea, script, iframe, audio, video, .hdr, .ftr, .crumb, .pw-support, .pw-next, .prevnext, .art-nav, .rel, .related, .cta, .cta-box, .sb-band, .sb-chapter, .sb-toc, .htr-nav, .navrow, .course-tools, .course-hero, .xp-orb, .xp-progress, .adsbygoogle, .ad-slot, #ekguru-consent, #ekguru-cookie-settings, #ekguru-print-src, .eg-voice-note, .toast-stack, .eg-toast, .bk-rail, .bk-nav, .eg-appearance, [role=dialog]");
+    for (var i = 0; i < kills.length; i++) kills[i].remove();
+    // Closed answers remain closed; never reveal the answer key by print CSS.
+    clone.querySelectorAll("details:not([open])").forEach(function (node) { node.remove(); });
+    clone.querySelectorAll("img").forEach(function (img) { img.loading = "eager"; });
+    clone.querySelectorAll("[data-print-chain]").forEach(function (node) { node.removeAttribute("data-print-chain"); });
+    if (!clone.querySelector("h1,h2") && !clone.matches("h1,h2")) {
+      var title = document.querySelector("main h1");
+      if (title) { var heading = document.createElement("h1"); heading.textContent = title.textContent; root.appendChild(heading); }
     }
-    
-    // Clean up styles for print
-    var all = clone.querySelectorAll('*');
-    for (var j = 0; j < all.length; j++) {
-      if (all[j].style) {
-        all[j].style.boxShadow = 'none';
-        all[j].style.background = all[j].style.background.includes('gradient') ? '#fff' : all[j].style.background;
-      }
-    }
-    
+
     root.appendChild(clone);
 
     var line = document.createElement("p");
@@ -131,9 +107,15 @@
     style.textContent = 
       '@media print {' +
         'html,body{background:#fff !important;margin:0 !important;padding:0 !important}' +
-        'body > *:not(#' + ROOT_ID + '){display:none !important}' +
+        'html.eg-printing body > *:not(#' + ROOT_ID + '){display:none !important}' +
         '#' + ROOT_ID + '{display:block !important;position:static !important;width:100% !important;max-width:none !important}' +
-        '#' + ROOT_ID + ' *{color:#000 !important;background:#fff !important;box-shadow:none !important}' +
+        '#' + ROOT_ID + ' {color:#000!important;background:#fff!important;overflow:visible!important}' +
+        '#' + ROOT_ID + ' :not(svg):not(svg *){color:#000!important;box-shadow:none!important;background-color:transparent!important;background-image:none!important;text-shadow:none!important}' +
+        '#' + ROOT_ID + ' img,#' + ROOT_ID + ' svg{max-width:100%!important;height:auto}' +
+        '#' + ROOT_ID + ' table{width:100%!important;max-width:100%!important;table-layout:auto}' +
+        '#' + ROOT_ID + ' tr,#' + ROOT_ID + ' figure{break-inside:avoid}' +
+        '#' + ROOT_ID + ' h1,#' + ROOT_ID + ' h2,#' + ROOT_ID + ' h3{break-after:avoid}' +
+        '#' + ROOT_ID + ' [hidden]{display:none!important}' +
         '#' + ROOT_ID + ' .ws-page{padding:0 !important;margin:0 !important;border:none !important}' +
       '}';
     document.head.appendChild(style);
@@ -150,7 +132,7 @@
   }
 
   // Hook into print events
-  window.addEventListener("beforeprint", build);
+  window.addEventListener("beforeprint", function () { build(); });
   window.addEventListener("afterprint", clear);
   
   if (window.matchMedia) {
@@ -160,46 +142,32 @@
     else if (mq.addListener) mq.addListener(handler);
   }
 
-  // Override all print buttons to use our method
-  document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('[onclick*="window.print"], .print-btn, #print-worksheet').forEach(function(btn) {
-      btn.addEventListener('click', function(e) {
-        e.preventDefault();
-        window.EKGURU_PRINT_SHEET.now();
-      });
-    });
-  });
+  // Delegation handles buttons inserted after the initial page load.
+  document.addEventListener("click", function (e) {
+    var button = e.target.closest && e.target.closest('button[data-print-selector], button[onclick*="window.print"], button[data-print], .print-btn, #print-worksheet');
+    if (!button || !learningPage()) return;
+    var selector = button.getAttribute("data-print-selector");
+    var target = null;
+    if (selector) { try { target = document.querySelector(selector); } catch (_) {} if (!target) return; }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.EKGURU_PRINT_SHEET.now(target);
+  }, true);
 
   window.EKGURU_PRINT_SHEET = {
     build: build,
     clear: clear,
-    now: function () {
-      var had = build();
-      // Small delay to ensure DOM is ready
-      setTimeout(function() {
-        window.print();
-        if (had) setTimeout(clear, 500);
-      }, 100);
+    now: function (target) {
+      clear();
+      build(target);
+      try { window.print(); } catch (err) { clear(); throw err; }
+      // afterprint and print-media change own cleanup; no timeout races.
     },
-    // New: print only worksheet element
-    printWorksheet: function(selector) {
-      var el = document.querySelector(selector || '.ws-page, [data-print-target]');
+    printWorksheet: function (selector) {
+      var el;
+      try { el = document.querySelector(selector || '.ws-page, [data-print-target]'); } catch (_) { return false; }
       if (!el) return false;
-      
-      var root = document.createElement("div");
-      root.id = ROOT_ID;
-      root.setAttribute("data-watermark", BRAND);
-      root.appendChild(el.cloneNode(true));
-      
-      var line = document.createElement("p");
-      line.className = "print-stamp";
-      line.textContent = stampLine();
-      root.appendChild(line);
-      
-      document.body.appendChild(root);
-      document.documentElement.classList.add(CLASS);
-      window.print();
-      setTimeout(clear, 500);
+      this.now(el);
       return true;
     }
   };
