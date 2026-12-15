@@ -11,3 +11,11 @@
 .home-clean .home-extra>summary{cursor:pointer;font-weight:700;padding:8px;min-height:44px}
 .home-clean .home-extra[open]>.xp-wrap{padding-top:16px}
 @media(max-width:600px){.home-clean .home-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-clean .home-action-grid a{padding:12px}.home-clean .xp-hero-copy .xp-stats{max-width:none}}
+
+/* Homepage-only refinements: compact cards without removing profile details. */
+.home-clean #tutor-list .tcard-body p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home-clean #tutor-list .tcard{min-width:0}
+.home-clean .xp-lead{max-width:43ch}
+.home-clean .xp-hero-actions{flex-wrap:wrap}
+.home-clean .home-action-grid a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:420px){.home-clean .home-action-grid{grid-template-columns:1fr}.home-clean .xp-hero-actions .btn{width:100%}}
