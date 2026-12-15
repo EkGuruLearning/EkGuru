@@ -387,3 +387,16 @@ test('compact home prioritises learning and books',async({page})=>{
     expect(await page.locator('#hindi-pdf-books').evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(await page.locator('#tutors').evaluate(el=>el.getBoundingClientRect().top));
   }
 });
+
+test('homepage primary destinations and compact tutor preview',async({page})=>{
+  await page.goto(base+'/');
+  expect(await page.locator('#tutor-list .tcard').count()).toBeLessThanOrEqual(6);
+  await expect(page.locator('#quick-tools a[href="learn/hindi/practice/"]')).toBeVisible();
+  await page.locator('#quick-tools a[href="learn/hindi/practice/"]').click();
+  await expect(page).toHaveURL(/\/learn\/hindi\/practice\/$/);
+  await expect(page.locator('h1')).toContainText('Hindi practice');
+  await page.goto(base+'/');
+  await page.locator('.xp-hero a[href="books/"]').click();
+  await expect(page).toHaveURL(/\/books\/$/);
+  await expect(page.locator('h1')).toBeVisible();
+});
