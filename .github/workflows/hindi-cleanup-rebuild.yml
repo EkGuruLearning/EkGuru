@@ -64,6 +64,8 @@ jobs:
           python3 tools/build-phase2-content-inventory.py
           python3 tools/build-phase3-originality-audit.py
           python3 tools/compact-hindi-guides.py --check
+          node --check js/main.js
+          node tools/build-home-tutors.js --check
           git diff --stat
           python3 - <<'PY'
           import subprocess, re
