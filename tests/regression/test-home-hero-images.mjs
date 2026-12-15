@@ -28,5 +28,8 @@ try {
   assert.equal(img.getAttribute('loading'),'lazy');
   img.dispatchEvent(new w.Event('error'));
   assert.ok(img.getAttribute('src').includes('placeholder-tutor'));
+  assert.ok(w.document.querySelectorAll('#tutor-list .tcard').length <= 6);
+  assert.ok(w.document.querySelectorAll('#faq-list details').length > 0, 'static FAQ survives absent dynamic data');
+  assert.equal(w.document.querySelector('#quick-tools a').getAttribute('href'), 'learn/hindi/practice/');
   console.log(`PASS home static and live hero images (${original} → ${small} bytes), photo updates and fallback`);
 } finally { w.close(); }
