@@ -148,6 +148,11 @@
      --------------------------------------------------------- */
   function boot() {
     try { stampSheets(); } catch (e) {}
+    // Older lesson templates do not include the shared print runtime.
+    if (/^\/(learn|materials|courses|languages|answers|ask|daily-hindi|toolbox)(\/|$)/.test(location.pathname) &&
+        !window.EKGURU_PRINT_SHEET && !doc.querySelector('script[src$="/js/print-sheet.js"],script[src="js/print-sheet.js"]')) {
+      var printer = doc.createElement("script"); printer.src = "/js/print-sheet.js"; doc.head.appendChild(printer);
+    }
     doc.addEventListener("copy", onCopy, true);
     window.addEventListener("beforeprint", beforePrint);
     /* Safari fires onafterprint only; Chrome and Firefox both */
