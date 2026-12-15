@@ -1390,7 +1390,7 @@ window.EKGURU_SHEET_TUTORS = [
     "experienceYears": 23,
     "youtubeId": "LRAPs5ujBt0",
     "trialAvailable": true,
-    "photo": "https://nehasharma.me/wp-content/uploads/2026/05/ChatGPT-Image-May-6-2026-11_21_14-AM.png",
+    "photo": "images/neha-sharma.webp",
     "videoTitle": "Hindi Tutor Intro",
     "countryFlag": "🇮🇳",
     "tags": [
@@ -1438,7 +1438,7 @@ window.EKGURU_SHEET_TUTORS = [
     "reviews": [],
     "reviewsCount": 0,
     "rating": 0,
-    "thumb": "https://nehasharma.me/wp-content/uploads/2026/05/ChatGPT-Image-May-6-2026-11_21_14-AM.png",
+    "thumb": "images/neha-sharma.webp",
     "sheetOnly": true
   }
 ];
