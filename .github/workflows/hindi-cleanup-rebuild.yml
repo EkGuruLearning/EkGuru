@@ -43,7 +43,7 @@ jobs:
           python3 tools/build-sitemaps.py
           python3 tools/build-search-index.py
           node tools/build-copy-index.js
-          python3 tools/update-editorial-metadata.py --date 2026-12-14
+          python3 tools/update-editorial-metadata.py
           python3 tools/apply-ultra.py
           # Do not publish incidental changes to other languages or unrelated pages.
           python3 - <<'PY'
@@ -57,13 +57,20 @@ jobs:
           # Regenerate indexes from the final scoped pages rather than from incidental changes.
           python3 tools/build-search-index.py
           node tools/build-copy-index.js
-          python3 tools/update-editorial-metadata.py --date 2026-12-14
+          python3 tools/update-editorial-metadata.py
           python3 tools/apply-ultra.py
           python3 tools/build-full-page-inventory.py
           python3 tools/build-phase2-content-inventory.py
           python3 tools/build-phase3-originality-audit.py
           git diff --stat
-          git add -u -- index.html learn/index.html learn/hindi/index.html hindi/index.html languages/hi/level css/style.min.css search-index.json search/index.html data/copy-index.json data/editorial/page-metadata.json data/quality/full-page-inventory.json data/quality/phase2-content-inventory.json data/quality/phase3-originality-audit.json
+          python3 - <<'PY'
+          import subprocess, re
+          paths=subprocess.check_output(['git','diff','--name-only','-z']).decode().split('\0')
+          for p in paths:
+              if not p: continue
+              if p in {'index.html','learn/index.html','learn/hindi/index.html','hindi/index.html','css/style.min.css','css/dark-fix.css','search-index.json','search/index.html','data/copy-index.json','data/editorial/page-metadata.json'} or re.fullmatch(r'languages/hi/level/(?:a[123]|b[123]|c[12345])/index\.html',p) or p.startswith('data/quality/') or p.startswith('data/editorial/'):
+                  subprocess.run(['git','add','--',p],check=True)
+          PY
           if test -f css/dark-fix.css; then git add -u -- css/dark-fix.css; fi
           git diff --cached --check
           git config user.name 'github-actions[bot]'
