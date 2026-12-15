@@ -872,13 +872,29 @@
          Only substitute for that exact source; a sheet-supplied photo must
          remain authoritative and must not show an old person's portrait. */
       var heroPhoto = x.photo === "images/sushila.jpg" ? "images/sushila-176.jpg" : x.photo;
+      var featuredIds = ["neha-sharma", "shakshi-jain", "sabitha-mamunuri"];
+      var featuredPhotos = featuredIds.map(function (id) {
+        return TUTORS.find(function (tutor) { return tutor.id === id && !tutor._hiddenBySheet; });
+      }).filter(Boolean);
+      var photoRoot = LANG !== "en" ? "../" : "";
+      var portraitStrip = featuredPhotos.length ?
+        '<div class="hero-tutor-photos" aria-label="More tutor profiles">' +
+          '<p class="hero-tutor-photos-label">Meet more Hindi tutors</p>' +
+          '<div class="hero-tutor-photos-list">' + featuredPhotos.map(function (tutor) {
+            var portrait = tutor.thumb || tutor.photo || "images/placeholder-tutor.jpg";
+            if (!/^https?:\/\//i.test(portrait) && !portrait.startsWith("/")) portrait = photoRoot + portrait;
+            return '<a class="hero-tutor-mini" href="' + langHref("tutor.html", "id=" + encodeURIComponent(tutor.id)) + '" aria-label="View ' + esc(tutor.name) + ' profile">' +
+              '<img data-safe src="' + esc(portrait) + '" alt="' + esc(tutor.name) + ', Hindi tutor" width="44" height="44" loading="lazy" decoding="async">' +
+              '<span>' + esc(tutor.name.split(/\s+/)[0]) + '</span></a>';
+          }).join("") + '</div></div>' : "";
       hc.innerHTML =
         '<a class="hc-link" href="' + langHref("tutor.html", "id=" + encodeURIComponent(x.id)) + '" aria-label="' + esc(x.name) + ' — view profile"></a>' +
         '<img data-safe src="' + esc(heroPhoto) + '" alt="' + esc(x.name) + '" loading="lazy" decoding="async" width="96" height="96">' +
         '<p class="hc-name">' + esc(x.name) + "</p>" +
         '<p class="sm">' + esc(t("card.tutor")) + " · " + esc(x.country) + "</p>" +
         (x.reviewsCount ? '<p class="stars" style="margin:6px 0 10px">' + stars(x.rating) + " " + (x.rating || 0).toFixed(1) + "</p>" : "") +
-        '<a class="btn btn-primary btn-sm btn-block" href="' + langHref("tutor.html", "id=" + encodeURIComponent(x.id)) + '">' + esc(t("hero.viewProfile")) + "</a>";
+        '<a class="btn btn-primary btn-sm btn-block" href="' + langHref("tutor.html", "id=" + encodeURIComponent(x.id)) + '">' + esc(t("hero.viewProfile")) + "</a>" +
+        portraitStrip;
       $all("[data-safe]", hc).forEach(safeImg);
     } else if (hc) {
       /* U0 (30 Sep 2026) — no public tutor, no face in the hero.

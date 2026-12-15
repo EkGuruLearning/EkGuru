@@ -263,6 +263,16 @@ function heroBlock(roster, site) {
   const photo = cardPhoto(first);
   const small = photo.base && exists(photo.base + '-176.jpg') ? photo.base + '-176.jpg' : photo.img;
   const image = `<img alt="${esc(first.name)}, online Hindi tutor" height="96" loading="lazy" decoding="async" src="${esc(small)}" width="96"/>`;
+  const featured = ["neha-sharma", "shakshi-jain", "sabitha-mamunuri"]
+    .map((id) => roster.find((t) => t.id === id))
+    .filter(Boolean);
+  const featuredPhotos = featured.length ? `<section class="hero-tutor-photos" aria-label="More tutor profiles">
+<p class="hero-tutor-photos-label">Meet more Hindi tutors</p>
+<nav class="hero-tutor-photos-list">${featured.map((t) => {
+    const portrait = cardPhoto(t).img;
+    return `<a class="hero-tutor-mini" href="tutor.html?id=${encodeURIComponent(t.id)}" aria-label="View ${esc(t.name)} profile"><img src="${esc(portrait)}" alt="${esc(t.name)}, Hindi tutor" width="44" height="44" loading="lazy" decoding="async"><span>${esc(t.name.split(" ")[0])}</span></a>`;
+  }).join("")}</nav>
+</section>` : "";
   return `<div class="hero-card xp-sheen" id="hero-tutor">
 <!-- Static fallback: a crawler, and anyone before JavaScript runs,
              sees a real tutor here rather than a grey placeholder.
@@ -273,6 +283,7 @@ ${image}
 <p class="sm">Hindi tutor · ${esc(first.country || first.city || "India")}</p>
 <p class="sm" style="margin:6px 0 10px">Tutor-stated profile · rating appears after the first on-site review</p>
 <a class="btn btn-primary btn-sm btn-block" href="tutor/${esc(first.id)}/">View profile</a>
+${featuredPhotos}
 </div>`;
 }
 
