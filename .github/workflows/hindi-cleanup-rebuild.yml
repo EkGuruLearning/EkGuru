@@ -38,6 +38,7 @@ jobs:
           python3 tools/build-learn-index.py
           python3 tools/build-page-layer.py
           python3 tools/build-visuals.py
+          python3 tools/compact-hindi-guides.py
           python3 tools/dedupe-script-tags.py
           node tools/build-shell.js
           python3 tools/build-sitemaps.py
@@ -51,7 +52,7 @@ jobs:
           paths=subprocess.check_output(['git','diff','--name-only','-z']).decode().split('\0')
           exact={'index.html','learn/index.html','learn/hindi/index.html','hindi/index.html','css/style.min.css','css/dark-fix.css','search-index.json','search/index.html','data/copy-index.json','data/editorial/page-metadata.json'}
           for p in paths:
-              if p and p not in exact and not re.fullmatch(r'languages/hi/level/(?:a[123]|b[123]|c[12345])/index\.html',p):
+              if p and p not in exact and not re.fullmatch(r'learn/(?:hindi-[^/]+|how-to-say-hello-in-hindi|aap-tum-tu-hindi|common-hindi-mistakes|learn-hindi-from-bollywood|learn-hindi-online-guide|write-your-name-in-hindi)/index\.html',p) and not re.fullmatch(r'languages/hi/level/(?:a[123]|b[123]|c[12345])/index\.html',p):
                   subprocess.run(['git','restore','--',p],check=True)
           PY
           # Regenerate indexes from the final scoped pages rather than from incidental changes.
@@ -62,13 +63,14 @@ jobs:
           python3 tools/build-full-page-inventory.py
           python3 tools/build-phase2-content-inventory.py
           python3 tools/build-phase3-originality-audit.py
+          python3 tools/compact-hindi-guides.py --check
           git diff --stat
           python3 - <<'PY'
           import subprocess, re
           paths=subprocess.check_output(['git','diff','--name-only','-z']).decode().split('\0')
           for p in paths:
               if not p: continue
-              if p in {'index.html','learn/index.html','learn/hindi/index.html','hindi/index.html','css/style.min.css','css/dark-fix.css','search-index.json','search/index.html','data/copy-index.json','data/editorial/page-metadata.json'} or re.fullmatch(r'languages/hi/level/(?:a[123]|b[123]|c[12345])/index\.html',p) or p.startswith('data/quality/') or p.startswith('data/editorial/'):
+              if p in {'index.html','learn/index.html','learn/hindi/index.html','hindi/index.html','css/style.min.css','css/dark-fix.css','search-index.json','search/index.html','data/copy-index.json','data/editorial/page-metadata.json'} or re.fullmatch(r'languages/hi/level/(?:a[123]|b[123]|c[12345])/index\.html',p) or re.fullmatch(r'learn/(?:hindi-[^/]+|how-to-say-hello-in-hindi|aap-tum-tu-hindi|common-hindi-mistakes|learn-hindi-from-bollywood|learn-hindi-online-guide|write-your-name-in-hindi)/index\.html',p) or p.startswith('data/quality/') or p.startswith('data/editorial/'):
                   subprocess.run(['git','add','--',p],check=True)
           PY
           if test -f css/dark-fix.css; then git add -u -- css/dark-fix.css; fi
