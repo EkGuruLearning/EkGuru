@@ -837,6 +837,7 @@
     var host = $("#faq-list");
     if (!host) return;
     var list = window.EKGURU_FAQ || [];
+    if (!Array.isArray(list) || !list.length) return; // preserve the readable static FAQ
     host.innerHTML = list.map(function (q, i) {
       return '<details class="faq"' + (i === 0 ? " open" : "") + "><summary>" + esc(q[0]) + "</summary><p>" + esc(q[1]) + "</p></details>";
     }).join("");
@@ -847,7 +848,8 @@
     var host = $("#tutor-list");
     if (!host) return;
 
-    if (!TUTORS.length) {
+    var visible = TUTORS.filter(function (x) { return !x._hiddenBySheet; });
+    if (!visible.length) {
       /* U0 — zero tutors is a real, public state now (the sheet's
          active=no hides everyone): say so honestly instead of
          printing a developer note. */
@@ -856,14 +858,13 @@
       /* Inactive tutors (active=no in the sheet) stay in the roster
          so their profile URL still works, but they are not shown
          as bookable cards on the homepage. */
-      var visible = TUTORS.filter(function (t) { return !t._hiddenBySheet; });
-      host.innerHTML = visible.map(tutorCard).join("");
+      host.innerHTML = (host.closest(".home-clean") ? visible.slice(0, 6) : visible).map(tutorCard).join("");
       wireCards(host);
     }
 
     var hc = $("#hero-tutor");
-    if (hc && TUTORS.length) {
-      var x = TUTORS[0];
+    if (hc && visible.length) {
+      var x = visible[0];
       /* The empty-state flag was set on an earlier paint (or in the
          pre-rendered HTML). Once a guru exists the card is no longer
          the empty state, so the flag goes too. */
@@ -897,7 +898,7 @@
 
     /* Usability 9: keep the mid-section CTA honest with the roster state. */
     var midCta = $("[data-eg-tutors-cta]");
-    if (midCta) midCta.innerHTML = tutorsCtaHTML();
+    if (midCta) midCta.innerHTML = visible.length ? tutorsCtaHTML() : '<a class="btn btn-ghost" href="' + langHref("learn/hindi/") + '">Start the free course →</a>';
 
     var totalLessons = TUTORS.reduce(function (a, x) { return a + (x.lessonsCount || 0); }, 0);
     var totalReviews = TUTORS.reduce(function (a, x) { return a + (x.reviewsCount || 0); }, 0);
@@ -912,7 +913,7 @@
        count to publish. */
     if (s3) s3.textContent = totalReviews > 0 ? avg.toFixed(1) + "★" : "—";
     if (s4) { s4.setAttribute("data-usd", minP); s4.setAttribute("data-usd-mode", "bare"); s4.textContent = px(minP); }
-    if (s1) s1.textContent = String(TUTORS.length);
+    if (s1) s1.textContent = String(visible.length);
     if (s2) s2.textContent = totalLessons > 0 ? String(totalLessons) + "+" : "—";
   }
 

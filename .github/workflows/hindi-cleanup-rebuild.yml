@@ -1,0 +1,85 @@
+name: Hindi and homepage derived rebuild
+on:
+  push:
+    branches: [hindi-learning-clean-sequence-20261214]
+    paths: ['.github/workflows/hindi-cleanup-rebuild.yml']
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Rebuild only the changed site surfaces and their derived records
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/apply-ultra.py --strip
+          python3 tools/bundle-experience-css.py
+          python3 tools/build-dark-fix.py
+          python3 tools/build-course-hub.py
+          python3 tools/build-course-levels.py
+          python3 tools/inject-storybook.py
+          python3 tools/patch-language-voice-controls.py
+          python3 tools/inject-ads.py
+          python3 tools/inject-consent.py
+          node tools/build-home-tutors.js
+          python3 tools/build-hindi-hub.py
+          python3 tools/build-learn-index.py
+          python3 tools/build-page-layer.py
+          python3 tools/build-visuals.py
+          python3 tools/compact-hindi-guides.py
+          python3 tools/dedupe-script-tags.py
+          node tools/build-shell.js
+          python3 tools/build-sitemaps.py
+          python3 tools/build-search-index.py
+          node tools/build-copy-index.js
+          python3 tools/update-editorial-metadata.py
+          python3 tools/apply-ultra.py
+          # Do not publish incidental changes to other languages or unrelated pages.
+          python3 - <<'PY'
+          import subprocess, re
+          paths=subprocess.check_output(['git','diff','--name-only','-z']).decode().split('\0')
+          exact={'index.html','learn/index.html','learn/hindi/index.html','hindi/index.html','css/style.min.css','css/dark-fix.css','search-index.json','search/index.html','data/copy-index.json','data/editorial/page-metadata.json'}
+          for p in paths:
+              if p and p not in exact and not re.fullmatch(r'learn/(?:hindi-[^/]+|how-to-say-hello-in-hindi|aap-tum-tu-hindi|common-hindi-mistakes|learn-hindi-from-bollywood|learn-hindi-online-guide|write-your-name-in-hindi)/index\.html',p) and not re.fullmatch(r'languages/hi/level/(?:a[123]|b[123]|c[12345])/index\.html',p):
+                  subprocess.run(['git','restore','--',p],check=True)
+          PY
+          # Regenerate indexes from the final scoped pages rather than from incidental changes.
+          python3 tools/build-search-index.py
+          node tools/build-copy-index.js
+          python3 tools/update-editorial-metadata.py
+          python3 tools/apply-ultra.py
+          python3 tools/build-full-page-inventory.py
+          python3 tools/build-phase2-content-inventory.py
+          python3 tools/build-phase3-originality-audit.py
+          python3 tools/compact-hindi-guides.py --check
+          node --check js/main.js
+          node tools/build-home-tutors.js --check
+          git diff --stat
+          python3 - <<'PY'
+          import subprocess, re
+          paths=subprocess.check_output(['git','diff','--name-only','-z']).decode().split('\0')
+          for p in paths:
+              if not p: continue
+              if p in {'index.html','learn/index.html','learn/hindi/index.html','hindi/index.html','css/style.min.css','css/dark-fix.css','search-index.json','search/index.html','data/copy-index.json','data/editorial/page-metadata.json'} or re.fullmatch(r'languages/hi/level/(?:a[123]|b[123]|c[12345])/index\.html',p) or re.fullmatch(r'learn/(?:hindi-[^/]+|how-to-say-hello-in-hindi|aap-tum-tu-hindi|common-hindi-mistakes|learn-hindi-from-bollywood|learn-hindi-online-guide|write-your-name-in-hindi)/index\.html',p) or p.startswith('data/quality/') or p.startswith('data/editorial/'):
+                  subprocess.run(['git','add','--',p],check=True)
+          PY
+          if test -f css/dark-fix.css; then git add -u -- css/dark-fix.css; fi
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Regenerate scoped Hindi and homepage outputs, indexes and inventory'
+          test "$(git ls-remote origin refs/heads/hindi-learning-clean-sequence-20261214 | cut -f1)" = "$GITHUB_SHA"
+          git push origin HEAD:refs/heads/hindi-learning-clean-sequence-20261214

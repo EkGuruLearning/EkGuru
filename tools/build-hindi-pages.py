@@ -548,7 +548,7 @@ def conversation_page():
 def intermediate_page():
     up = "../../../"
     body = """  <h1>Intermediate Hindi — assembled from real content</h1>
-  <p class="lede">There is no invented “intermediate textbook” here. This is a sequence built from the genuinely intermediate material EkGuru already has: register and politeness, the Hindi–Urdu split, learner mistakes, verb tenses, and Bollywood as a learning tool.</p>
+  <p class="lede">काल, आदरसूचक भाषा, हिंदी–उर्दू और सामान्य गलतियों का अभ्यास। Study the five lessons in order.</p>
 """ + sb_hero(up, "level-intermediate.jpg", "Storybook bazaar: fabric stalls, spices and a rickshaw", ["आप", "तुम", "तू"], "Politeness, tenses, and the real split.") + """
   <h2>Who this is for</h2>
   <p>You can read Devanagari and hold a basic conversation. You want to sound more natural and understand the choices real speakers make.</p>
@@ -569,7 +569,7 @@ def intermediate_page():
     <li><a href="../review/">Hindi Review</a><span>Spaced repetition for the words and ideas you save.</span></li>
   </ul>
   <h2>Next step</h2>
-  <p>When the structured lessons feel easy, the honest next step is conversation with a native speaker — <a href="../../../find-tutors.html">find a tutor</a> who will push you past the plateau.</p>
+  <p>Next level: <a href="../advanced/">Advanced Hindi · उन्नत स्तर →</a>. Optional: <a href="../../../find-tutors.html">practise with a tutor</a>.</p>
 """
     write_page("learn/hindi/intermediate/index.html", up, "Intermediate Hindi — assembled from real content",
                "An honest intermediate Hindi sequence built from EkGuru's existing content: politeness, verbs, Hindi vs Urdu, learner mistakes and learning from Bollywood.",

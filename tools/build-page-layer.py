@@ -125,6 +125,9 @@ def mark(html):
 
 def band_for(path, countries, by_country):
     """§25's next-step band, with the folders it does not know about."""
+    if path.lstrip("./") == "learn/hindi/index.html":
+        # The hub is the course entry itself; do not add a second course CTA.
+        return None
     band = blp.next_band(path, countries, by_country)
     if band:
         return band

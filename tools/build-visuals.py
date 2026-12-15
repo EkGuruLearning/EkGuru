@@ -354,6 +354,10 @@ def main():
         original = open(page, encoding="utf-8").read()
         html = original
         block = gallery(code, lang, page, rungs, manifest)
+        if code == "hi":
+            block = block.replace('<section class="lv-visuals" aria-labelledby="lv-visuals-h">', '<details class="lv-visuals" aria-labelledby="lv-visuals-h"><summary>Level illustrations · Optional</summary>')
+            block = re.sub(r"<p>Each rung of the Hindi course[\\s\\S]*?</p>", '<p>These illustrations are examples only. Proficiency is not determined by age. <a href="../../how-levels-work/">About levels</a>.</p>', block, count=1)
+            block = block.replace("</section>", "</details>", 1)
         if MARK_START in html:                     # a rebuild moves the strip, never stacks it
             start = html.index(MARK_START)
             end = html.index(MARK_END) + len(MARK_END)

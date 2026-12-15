@@ -336,8 +336,7 @@ def lesson_page(L, prev, nxt, total):
     b = [chapter_band(up)]
     b.append('<h1>%d. %s <span lang="hi">%s</span></h1>' % (L["n"], e(L["en"]), e(L["hi"])))
     b.append('<p class="fd-sub">%s</p>' % e(L["sub"]))
-    b.append('<p class="sb-hint">🔊 <b>Tap any Hindi word to hear it.</b> Too fast or slow? Use the <b>speed</b> button at the bottom-right of the page. '
-             'This lesson opens <b>one step at a time</b> — press <b>Next</b> to turn the page, or choose <b>Whole lesson</b> to read it straight through.</p>')
+    b.append('<p class="sb-hint">🔊 <b lang="hi">सुनें, पढ़ें और बोलें।</b> Tap audio to listen. Use Next for each step or Whole lesson to read continuously.</p>')
     b.append('<div class="row" style="margin:12px 0"><button class="pill" id="fd-mark" type="button">Mark lesson %d complete</button> <span class="score" id="fd-prog"></span></div>' % L["n"])
     b.append('<p class="lede">%s</p>' % L["lede"])
 
@@ -429,17 +428,13 @@ def lesson_page(L, prev, nxt, total):
     if nxt:
         b.append('<a class="btn btn-primary" href="../%s/">Lesson %d →</a>' % (nxt["slug"], nxt["n"]))
     else:
-        b.append('<a class="btn btn-primary" href="%sdaily-hindi/day-12/">Daily Hindi, day 12 →</a>' % up)
+        b.append('<a class="btn btn-primary" href="%slanguages/hi/level/a1/">Next level · A1 →</a>' % up)
     b.append("</div>")
 
     b.append('<aside class="note" role="note"><b>A note on the Hindi spellings</b>'
-             '<p>Devanagari is easy to get slightly wrong when it is typed by hand — a missing matra, the '
-             'wrong nukta. If something here looks off to you, trust a native speaker over this page and '
-             'please <a href="%scontact/?topic=Spelling">tell us</a> so it gets fixed. Romanised spellings '
-             'are a guide to the sound, not a standard.</p></aside>' % up)
+             '<p>Roman Hindi guides pronunciation. For spelling corrections, <a href="%scontact/?topic=Spelling">contact us</a>.</p></aside>' % up)
     b.append('<aside class="cta" aria-label="Next step"><b>Read it to a person</b>'
-             '<p>Reading aloud to someone who can correct you is worth five silent repetitions. '
-             'A single lesson with a tutor at this stage fixes the two or three sounds you cannot hear yourself getting wrong.</p>'
+             '<p>Optional: practise reading with a Hindi speaker for feedback.</p>'
              '<a class="btn btn-primary" href="%sfind-tutors.html">Find a Hindi Guru</a>'
              '<a class="btn btn-ghost" href="%slearn/">Free Hindi guides</a></aside>' % (up, up))
     b.append("<h2>Also useful</h2><div class=\"chips\">"
@@ -487,20 +482,13 @@ def hub_page(total):
     crumb = '<a href="%s">EkGuru</a> › <a href="%slearn/">Learn Hindi</a> › Hindi Foundation' % (up, up)
     b = [chapter_band(up)]
     b.append('<h1>Hindi Foundation <span lang="hi">हिंदी की नींव</span></h1>')
-    b.append('<p class="fd-sub">Learn to read Hindi the way every Indian child does: letters, then signs, then words, then a story.</p>')
+    b.append('<p class="fd-sub">अक्षर → मात्रा → शब्द → वाक्य → कहानी · Letters to reading.</p>')
     b.append('<p class="sb-hint">🔊 <b>Tap any Hindi word to hear it.</b> Progress is ticked off in your own browser and never leaves it.</p>')
     b.append('<div class="row" style="margin:12px 0"><span class="score" id="fd-prog">Nothing marked yet</span> '
              '<a class="btn btn-primary" id="fd-resume" href="%s/">Start at lesson 1</a> '
              '<button class="pill" id="fd-reset" type="button">Reset progress</button></div>' % C.LESSONS[0]["slug"])
-    b.append(fix_inline('<p class="lede">Open any class-1 Hindi reader printed in India and the order is always the same. '
-             'First the <b>स्वर</b> (vowels) and <b>व्यंजन</b> (consonants), each with the one picture-word a child learns it by. '
-             'Then words made of bare letters — <span class="spk" lang="hi">कमल</span>, <span class="spk" lang="hi">नमक</span>. '
-             'Then <b>one मात्रा per chapter</b>: आ की मात्रा के शब्द, इ की मात्रा के शब्द, and so on through all twelve, '
-             'each chapter with a word ladder, a handful of sentences and a short passage that uses <i>only</i> what has been taught. '
-             'Then the dots, the half letters, and finally a real story. This section is that book, free, with sound on every word.</p>'))
-    b.append('<div class="sb-callout"><b>Who this is for.</b> Anyone starting Devanagari from zero — adult learners, '
-             'children of the diaspora, parents teaching at home. It assumes nothing. If you already read Hindi slowly, '
-             'start at lesson 5 and use the word ladders as speed drills.</div>')
+    b.append('<p class="lede"><span lang="hi">पहले स्वर और व्यंजन पढ़ें। फिर बिना मात्रा के शब्द, एक-एक मात्रा, वाक्य और कहानी का अभ्यास करें।</span> Start at lesson 1 and progress in order.</p>')
+    b.append('<div class="sb-callout"><b lang="hi">किसके लिए?</b> New Devanagari readers of any age. If you already know the letters, begin at lesson 5.</div>')
     b.append("<h2>The eighteen lessons</h2>")
     for ph, a, z in PHASES:
         b.append('<p class="fd-phase">%s</p>' % e(ph))
@@ -525,8 +513,8 @@ def hub_page(total):
              'the <a href="%slearn/hindi-barakhadi/">barakhadi chart</a> drills all twelve signs on every letter; this section is the '
              "slow, graded walk between the two — the one a child actually takes.</p>" % (up, up, up, up))
     b.append('<aside class="cta" aria-label="Next step"><b>Finished all eighteen?</b>'
-             '<p>You can read. Now get the sounds checked by a person — a single lesson fixes the two or three letters you cannot hear yourself mispronouncing.</p>'
-             '<a class="btn btn-primary" href="%sfind-tutors.html">Find a Hindi Guru</a>'
+             '<p>Review the reading lessons, then continue to Beginner Hindi.</p>'
+             '<a class="btn btn-primary" href="%slanguages/hi/level/a1/">Next level · A1 →</a>'
              '<a class="btn btn-ghost" href="%sdaily-hindi/">Daily Hindi — 30 days</a></aside>' % (up, up))
     b.append('<h2>Also on the site</h2><div class="chips">'
              '<a href="%stoolbox/hindi-alphabet/">Alphabet explorer</a>'

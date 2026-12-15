@@ -82,6 +82,20 @@ HUB_INTRO_CSS = [
     ".hh-intro a{color:#155431;font-weight:700}",
     "[data-theme=dark] .hh-intro,[data-theme=contrast] .hh-intro{background:var(--card,#202b3b);color:var(--ink);border-color:var(--line)}",
     "[data-theme=dark] .hh-intro a,[data-theme=contrast] .hh-intro a{color:inherit}",
+    ".ac-hub .hh-grid{grid-template-columns:minmax(0,1fr)}",
+    ".ac-hub .hh-cols{columns:1}",
+    ".ac-hub .hh-card{padding:10px 14px;gap:3px}",
+    ".ac-hub .hh-card span{font-size:.86rem}",
+    ".ac-hub .hh-day-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;padding:0;list-style:none}",
+    ".ac-hub .hh-day-list a{display:block;padding:8px;border:1px solid var(--line);border-radius:8px;text-decoration:none}",
+    ".ac-hub .hh-days{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}",
+    ".ac-hub .hh-resource{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;background:var(--card,#fff);scroll-margin-top:85px}",
+    ".ac-hub .hh-resource>summary{cursor:pointer;font-weight:700;min-height:36px;line-height:1.5}",
+    ".ac-hub .hh-resource>summary:focus-visible{outline:2px solid currentColor;outline-offset:4px}",
+    ".ac-hub .hh-stage{display:block;text-decoration:none;color:var(--ink)}",
+    ".ac-hub .hh-stage small{display:block;font-size:.94rem;margin-top:3px}",
+    ".ac-hub .hh-support{display:inline-block;font-size:.83rem;margin-top:6px}",
+    ".ac-hub .hh-resource .hh-card span:not(.hh-meta){display:none}",
 ]
 
 HUB_CSS = [
@@ -217,16 +231,16 @@ GUIDES = [
 ]
 
 LEVELS = [  # (target, label, one line — what the page itself is for)
-    ("learn/hindi/foundation", "Foundation — read Devanagari",
-     "Eighteen primer lessons in the order Indian children learn: vowels, consonants, one matra at a time, your first story."),
-    ("learn/hindi/beginner", "Beginner",
-     "From zero: the script, first words, numbers, greetings and simple sentences."),
-    ("learn/hindi/elementary", "Elementary",
-     "Past the plateau: real conversation, politeness, tenses and postpositions."),
-    ("learn/hindi/intermediate", "Intermediate",
-     "Register, the Hindi–Urdu split, verb tenses in use, the mistakes that remain."),
-    ("learn/hindi/advanced", "Advanced",
-     "Six real-life modules: clinic, office, school, weather, home and festivals."),
+    ("learn/hindi/foundation", "01 · Foundation — हिंदी की नींव",
+     "स्वर, व्यंजन, मात्रा, शब्द और कहानी · Script and reading"),
+    ("learn/hindi/beginner", "02 · Beginner — शुरुआती हिंदी",
+     "शब्द, गिनती, अभिवादन और वाक्य · First words and sentences"),
+    ("learn/hindi/elementary", "03 · Elementary — प्रारंभिक स्तर",
+     "बातचीत, काल और परसर्ग · Conversation and grammar"),
+    ("learn/hindi/intermediate", "04 · Intermediate — मध्यम स्तर",
+     "शुद्ध प्रयोग, अलग-अलग बोलचाल और काल · Hindi usage"),
+    ("learn/hindi/advanced", "05 · Advanced — उन्नत स्तर",
+     "घर, विद्यालय, कार्यालय और अन्य स्थितियाँ · Six modules"),
 ]
 
 STARTS = [  # (target, label, blurb)
@@ -249,6 +263,193 @@ STARTS = [  # (target, label, blurb)
 ]
 
 QA = ["ask/is-hindi-hard-to-learn", "ask/how-long-to-learn-hindi"]
+
+
+def fold_hub_resources(region: str) -> str:
+    labels = {
+    "hh-daily": "दैनिक अभ्यास · 30 days",
+    "hh-guides": "विस्तृत पाठ · 20 guides",
+    "hh-topics": "विषयवार संदर्भ · 34 topics",
+    "hh-practice": "अभ्यास · Reading, writing, speaking and quizzes",
+    "hh-tools": "पुस्तकें और साधन · Books, worksheets and tools",
+    "hh-start": "विशेष अभ्यास · Learning goals",
+    "hh-questions": "प्रश्न और उत्तर · Questions",
+    "hh-other": "अन्य भाषाएँ · Other languages"
+}
+    pattern = r'(?m)^<h2 id="(hh-(?:daily|guides|topics|practice|tools|start|questions|other))">[^<]*</h2>\n'
+    boundary = r'(?=^<h2 id="hh-|^<section data-eg-hindi-help|^<!-- ekguru:hindi-hub:end -->)'
+    region = re.sub(pattern + r'([\s\S]*?)' + boundary,
+                    lambda m: '<details class="hh-resource" id="' + m[1] + '"><summary>' + labels[m[1]] + '</summary>\n' + m[2].rstrip() + '\n</details>\n', region, flags=re.M)
+    return re.sub(r'(?m)^<section data-eg-hindi-help[\s\S]*?^</section>\n',
+                    lambda m: '<details class="hh-resource"><summary>शिक्षक सहायता · Optional tutor help</summary>\n' + m[0].rstrip() + '\n</details>\n', region)
+
+
+def compact_hub(region: str) -> str:
+    # Short bilingual navigation labels only; lesson content remains on its own page.
+    labels = {
+    "../../hindi/beginners/": "शुरुआती हिंदी · Basics",
+    "../../hindi/alphabet/": "देवनागरी · Alphabet",
+    "../../hindi/pronunciation/": "उच्चारण · Pronunciation",
+    "../../hindi/how-long/": "सीखने का समय · Study time",
+    "../../hindi/grammar/": "व्याकरण · Grammar",
+    "../../hindi/verbs/": "क्रिया · Verbs",
+    "../../hindi/sentence-structure/": "वाक्य रचना · Sentences",
+    "../../hindi/vocabulary/": "शब्दावली · Vocabulary",
+    "../../hindi/formal-informal/": "आप, तुम, तू · Politeness",
+    "../../hindi/speaking/": "बोलना · Speaking",
+    "../../hindi/listening/": "सुनना · Listening",
+    "../../hindi/reading/": "पढ़ना · Reading",
+    "../../hindi/writing/": "लिखना · Writing",
+    "../../hindi/conversation/": "बातचीत · Conversation",
+    "../../hindi/greetings/": "अभिवादन · Greetings",
+    "../../hindi/phrases-travel/": "यात्रा · Travel",
+    "../../hindi/phrases-food/": "भोजन · Food",
+    "../../hindi/shopping/": "खरीदारी · Shopping",
+    "../../hindi/numbers/": "गिनती · Numbers",
+    "../../hindi/time-date/": "दिन, तारीख और समय · Time",
+    "../../hindi/emergency/": "आपातकाल · Emergency",
+    "../../hindi/family/": "परिवार · Family",
+    "../../hindi/relationships/": "रिश्ते · Relationships",
+    "../../hindi/business/": "कार्यस्थल · Work",
+    "../../hindi/for-kids/": "बच्चों की हिंदी · Children",
+    "../../hindi/heritage/": "पारिवारिक हिंदी · Heritage",
+    "../../hindi/bollywood/": "फिल्मों से हिंदी · Films",
+    "../../hindi/slang/": "बोलचाल · Colloquial Hindi",
+    "../../hindi/hinglish/": "हिंग्लिश · Hinglish",
+    "../../hindi/hindi-vs-urdu/": "हिंदी और उर्दू · Hindi &amp; Urdu",
+    "../../hindi/indian-languages/": "भारतीय भाषाएँ · Indian languages",
+    "../../hindi/mistakes/": "सामान्य गलतियाँ · Errors",
+    "../../hindi/flashcards-topic/": "शब्द याद करना · Flashcards",
+    "../../hindi/name-topic/": "नाम लिखना · Names",
+    "../hindi-alphabet-for-beginners/": "वर्णमाला · Alphabet",
+    "../hindi-how-to-write-vowels/": "स्वर लेखन · Vowels",
+    "../hindi-how-to-write-consonants/": "व्यंजन लेखन · Consonants",
+    "../hindi-barakhadi/": "बारहखड़ी · Barakhadi",
+    "../write-your-name-in-hindi/": "अपना नाम · Names",
+    "../hindi-numbers-1-to-100/": "गिनती 1–100 · Numbers",
+    "../how-to-say-hello-in-hindi/": "नमस्ते · Greetings",
+    "../aap-tum-tu-hindi/": "आप, तुम, तू · Politeness",
+    "../hindi-phrases-for-travel/": "यात्रा वाक्य · Travel",
+    "../hindi-sentence-structure/": "वाक्य रचना · Sentences",
+    "../hindi-verbs-present-past-future/": "क्रिया और काल · Tenses",
+    "../hindi-gender-masculine-feminine/": "लिंग · Gender",
+    "../hindi-days-months-time/": "दिन, महीने और समय · Time",
+    "../hindi-family-words/": "परिवार · Family",
+    "../common-hindi-mistakes/": "सामान्य गलतियाँ · Errors",
+    "../hindi-or-urdu-difference/": "हिंदी और उर्दू · Hindi &amp; Urdu",
+    "../learn-hindi-from-bollywood/": "फिल्मों से हिंदी · Films",
+    "../learn-hindi-online-guide/": "हिंदी कैसे सीखें · Study guide",
+    "../hindi-100-most-common-words/": "100 सामान्य शब्द · Common words",
+    "../hindi-speaking-practice-alone/": "बोलने का अभ्यास · Speaking",
+    "../paths/everyday-hindi/": "दैनिक हिंदी · Everyday Hindi",
+    "../paths/grammar-foundations/": "व्याकरण की नींव · Grammar",
+    "../paths/hindi-from-zero/": "शुरू से हिंदी · Basics",
+    "../paths/reading-hindi/": "पठन · Reading",
+    "../paths/speaking-starter/": "बोलना · Speaking",
+    "../paths/travel-hindi/": "यात्रा · Travel",
+    "../practice/daily/": "दैनिक प्रश्न · Daily quiz",
+    "../practice/grammar/": "व्याकरण · Grammar",
+    "../practice/listening/": "सुनना · Listening",
+    "../practice/placement/": "स्तर जाँच · Placement",
+    "../practice/pronunciation/": "उच्चारण · Pronunciation",
+    "../practice/reading/": "पढ़ना · Reading",
+    "../practice/review/": "दोहराव · Review",
+    "../practice/sentence-builder/": "वाक्य बनाना · Sentences",
+    "../practice/speaking/": "बोलना · Speaking",
+    "../practice/verbs/": "क्रिया · Verbs",
+    "../practice/vocabulary/": "शब्दावली · Vocabulary",
+    "../practice/writing/": "लेखन · Writing",
+    "practice/typing/": "टाइपिंग · Typing",
+    "practice/quiz/": "प्रश्नोत्तरी · Quiz",
+    "practice/worksheets/": "अभ्यास पत्र · Worksheets",
+    "practice/conversation/": "बातचीत · Conversation",
+    "../../toolbox/hindi-alphabet/": "वर्णमाला · Alphabet",
+    "../../toolbox/hindi-date-time/": "दिन और समय · Time",
+    "../../toolbox/hindi-flashcards/": "शब्द कार्ड · Flashcards",
+    "../../toolbox/hindi-level-test/": "स्तर जाँच · Level test",
+    "../../toolbox/hindi-numbers/": "गिनती 0–100 · Numbers",
+    "../../toolbox/hindi-phrasebook/": "वाक्यांश · Phrases",
+    "../../toolbox/hindi-pronunciation/": "उच्चारण · Pronunciation",
+    "../../toolbox/hindi-quiz/": "प्रश्नोत्तरी · Quiz",
+    "../../toolbox/hindi-text-counter/": "शब्द गणना · Word count",
+    "../../toolbox/hindi-time-planner/": "अध्ययन योजना · Study planner",
+    "../../toolbox/hindi-typing/": "टाइपिंग · Typing",
+    "../../toolbox/hindi-verbs/": "क्रिया · Verbs",
+    "../../toolbox/hindi-vocabulary/": "शब्दावली · Vocabulary",
+    "../../materials/alphabet/devanagari-chart/": "वर्णमाला चार्ट · Alphabet",
+    "../../materials/beginner/reading-guide/": "पठन मार्गदर्शिका · Reading",
+    "../../materials/conversation/polite-vs-casual/": "आप, तुम, तू · Politeness",
+    "../../materials/family/family-words-quick-ref/": "परिवार · Family",
+    "../../materials/grammar/beginner-grammar-reference/": "व्याकरण · Grammar",
+    "../../materials/grammar/postpositions/": "परसर्ग · Postpositions",
+    "../../materials/grammar/sentence-patterns/": "वाक्य रचना · Sentences",
+    "../../materials/pronunciation/pronunciation-guide/": "उच्चारण · Pronunciation",
+    "../../materials/reading/reading-practice/": "पठन अभ्यास · Reading",
+    "../../materials/revision/mistakes-checklist/": "गलतियाँ · Errors",
+    "../../materials/travel/restaurant-shopping-transport/": "यात्रा वाक्य · Travel",
+    "../../materials/verbs/essential-verbs/": "25 क्रियाएँ · Verbs",
+    "../../materials/vocabulary/100-essential-words/": "100 शब्द · Vocabulary",
+    "../../materials/work/work-phrases/": "कार्यस्थल · Work",
+    "../../materials/writing/writing-practice/": "लेखन · Writing",
+    "../../daily-hindi/": "30 दिन का अभ्यास · Daily Hindi",
+    "../../name-in-hindi/": "अपना नाम लिखें · Name tool",
+    "foundation/": "वर्णमाला से शुरू करें · Foundation",
+    "review/": "शब्द दोहराएँ · Review",
+    "my-progress/": "मेरी प्रगति · Progress",
+    "../../ask/": "प्रश्न · Questions",
+    "../../answers/": "उत्तर · Answers",
+    "../../faq/": "सामान्य प्रश्न · FAQ",
+    "../../ask/is-hindi-hard-to-learn/": "हिंदी सीखना कितना कठिन है?",
+    "../../ask/how-long-to-learn-hindi/": "हिंदी सीखने में कितना समय लगता है?",
+    "../../learn-hindi-for-speakers/": "अपनी भाषा से हिंदी · By language",
+    "../../learn-hindi-by-country/": "देश के अनुसार हिंदी · By country",
+    "academy/vowels/": "स्वर लेखन",
+    "academy/worksheet/": "स्वर अभ्यास पत्र",
+    "academy/answers/": "उत्तरमाला",
+    "../../materials/": "अभ्यास पत्र · Worksheets",
+    "../../toolbox/": "सभी साधन · Tools",
+    "../../learn/": "अन्य भाषाएँ · All languages",
+    "../../how-levels-work/": "स्तरों की जानकारी · About levels",
+    "../../languages/hi/level/": "स्तर सूची · Level reference",
+    "../../languages/hi/level/a3/": "A3 · अतिरिक्त अभ्यास",
+    "../../languages/hi/level/b3/": "B3 · तर्क और भाषा शैली",
+    "../../languages/hi/level/c3/": "C3 · मीडिया और क्षेत्रीय भाषा",
+    "../../languages/hi/level/c4/": "C4 · साहित्य और शैक्षणिक हिंदी",
+    "../../languages/hi/level/c5/": "C5 · अनुवाद और शिक्षण"
+}
+    replacements = {
+    "<p>Detailed guides with examples and practice.</p>\n": "",
+    "<p>Reference chapters for revision. Follow the course roadmap above for sequential study.</p>\n": "",
+    "<p>Start at Foundation, then follow A1 → A2 → B1 → B2 → C1 → C2. Practice links supplement the lessons; they are not separate courses.</p>": "<p>Foundation → A1 → A2 → B1 → B2 → C1 → C2</p>",
+    "A3, B3 and C3–C5 are optional EkGuru tracks, not official CEFR levels.": "A3, B3, C3–C5: अतिरिक्त EkGuru अभ्यास (official CEFR levels नहीं)।",
+    " — explore 1,000+ distinct letter, word, sentence and paragraph models, with optional Hindi listening and English support.": "",
+    "From first letters to advanced reading": "अक्षर से अनुच्छेद · Reading library",
+    "Start here</h3>": "शुरुआत · Basics</h3>",
+    "The system</h3>": "व्याकरण · Grammar</h3>",
+    "The four skills</h3>": "चार कौशल · Skills</h3>",
+    "Situations</h3>": "दैनिक जीवन · Daily life</h3>",
+    "People and life</h3>": "लोग और संबंध · People</h3>",
+    "Culture and comparison</h3>": "भाषा और संस्कृति · Culture</h3>",
+    "Getting it to stick</h3>": "दोहराव · Revision</h3>",
+    "Learning paths</h3>": "विषयवार अभ्यास · Practice paths</h3>",
+    "Practice labs</h3>": "अभ्यासशाला · Exercises</h3>",
+    "Keep it — review and progress</h3>": "प्रगति · Progress</h3>",
+    "Free tools — no sign-up</h3>": "साधन · Tools</h3>",
+    "Hindi from your language, or your country</h3>": "भाषा और देश · Language &amp; country</h3>",
+    "अभ्यास · Reading, writing, speaking and quizzes": "अभ्यास · Practice",
+    "पुस्तकें और साधन · Books, worksheets and tools": "पुस्तकें और साधन · Resources",
+    "Follow the lessons in order. Free practice, no account needed.": "Free lessons · No account needed.",
+    "<p>A tutor can help you practise a conversation, ask questions about pronunciation, or work on a specific goal. EkGuru's tutor directory is for Hindi, not a promise of teachers for every language in the library.</p>\n": "",
+    "<li><strong>Choose a goal:</strong> first conversations, travel Hindi, reading, or speaking practice.</li>": "<li><strong>Choose a goal:</strong> speaking, reading or travel.</li>",
+    "<li><strong>Compare profiles:</strong> check the tutor's teaching approach, displayed lesson price and current availability. Profile details are tutor-provided, not a guarantee of qualifications or results.</li>": "<li><strong>Compare profiles:</strong> tutor-provided experience, price and availability; not guaranteed.</li>",
+    "<li><strong>Ask before paying:</strong> share your level, goal, timezone and two suitable times. Confirm the lesson price and time directly with the tutor; a request is not a confirmed booking. EkGuru does not collect tutor-lesson payments in this release.</li>": "<li><strong>Confirm directly:</strong> lesson price and time. A request is not a confirmed booking. EkGuru does not collect tutor-lesson payments in this release.</li>"
+}
+    region = re.sub(r'(<a class="hh-card" href="[^"]+"><b>[^<]*</b>)<span>[^<]*</span>', r'\1', region)
+    region = re.sub(r'(<a(?: class="hh-card")? href="([^"]+)">(?:<b>)?)([^<]+)(?=<)',
+                    lambda m: m[1] + labels.get(m[2], m[3]), region)
+    for before, after in replacements.items():
+        region = region.replace(before, after)
+    return region
 
 
 def build_region() -> str:
@@ -282,78 +483,41 @@ def build_region() -> str:
     # <style> blocks into, so both tools agree and its --check stays green.
     a("<style>" + "\n".join(HUB_INTRO_CSS + HUB_CSS) + "\n</style>")
     a('<section class="hh-intro" aria-label="Welcome to Hindi">'
-      '<p>Read, speak and practise Hindi at your own pace. Start with the script or choose the level that fits you; '
-      'your age does not determine your level. Lessons and practice are free to use without an account.</p>'
+      '<p>हिंदी पढ़ें, लिखें, सुनें और बोलें। Follow the lessons in order. Free practice, no account needed.</p>'
       '<p><a href="foundation/swar/">Start with the vowels →</a> · '
       '<a href="my-progress/">Your learning progress</a> · '
       '<a href="#hh-tools">Printables and tools</a></p></section>')
-    a('<ul class="hh-nav" aria-label="On this page">'
-      '<li><a href="#hh-start">Start</a></li><li><a href="#hh-levels">Levels</a></li>'
-      '<li><a href="#hh-topics">Topics</a></li><li><a href="#hh-guides">Guides</a></li>'
-      '<li><a href="#hh-daily">Daily Hindi</a></li><li><a href="#hh-practice">Practice</a></li>'
-      '<li><a href="#hh-tools">Tools &amp; printables</a></li><li><a href="#hh-questions">Questions</a></li>'
-      '<li><a href="#hh-tutors">Tutors</a></li><li><a href="#hh-other">Other languages</a></li></ul>')
+    a("<ul class=\"hh-nav\" aria-label=\"On this page\"><li><a href=\"#hh-levels\">Course</a></li><li><a href=\"#hh-practice\">Practice</a></li><li><a href=\"#hh-tools\">Books &amp; tools</a></li><li><a href=\"#hh-daily\">Daily study</a></li></ul>")
+    a("<h2 id=\"hh-levels\">हिंदी पाठ्यक्रम · Hindi course</h2>\n<p>Start at Foundation, then follow A1 → A2 → B1 → B2 → C1 → C2. Practice links supplement the lessons; they are not separate courses.</p>\n<ol class=\"hh-steps\" id=\"hh-sequence\">\n<li><a class=\"hh-stage\" href=\"foundation/\"><b>Foundation — वर्णमाला और पढ़ना</b><small lang=\"hi\">स्वर, व्यंजन, मात्राएँ, शब्द और कहानी</small></a></li>\n<li><a class=\"hh-stage\" href=\"../../languages/hi/level/a1/\"><b>A1 — शुरुआती हिंदी</b><small lang=\"hi\">अभिवादन, परिचय, गिनती और छोटे वाक्य</small></a><a class=\"hh-support\" href=\"beginner/\">Beginner practice</a></li>\n<li><a class=\"hh-stage\" href=\"../../languages/hi/level/a2/\"><b>A2 — प्रारंभिक हिंदी</b><small lang=\"hi\">भोजन, खरीदारी, समय और सरल काल</small></a><a class=\"hh-support\" href=\"elementary/\">Elementary practice</a></li>\n<li><a class=\"hh-stage\" href=\"../../languages/hi/level/b1/\"><b>B1 — मध्यम हिंदी</b><small lang=\"hi\">परिवार, निर्देश, बातचीत और विचार</small></a><a class=\"hh-support\" href=\"intermediate/\">Intermediate practice</a></li>\n<li><a class=\"hh-stage\" href=\"../../languages/hi/level/b2/\"><b>B2 — उन्नत हिंदी</b><small lang=\"hi\">व्याकरण, समाचार, चर्चा और संस्कृति</small></a><a class=\"hh-support\" href=\"advanced/\">Advanced practice</a></li>\n<li><a class=\"hh-stage\" href=\"../../languages/hi/level/c1/\"><b>C1 — प्रवीण हिंदी</b><small lang=\"hi\">औपचारिक, शैक्षणिक और व्यावसायिक भाषा</small></a></li>\n<li><a class=\"hh-stage\" href=\"../../languages/hi/level/c2/\"><b>C2 — उच्च प्रवीणता</b><small lang=\"hi\">साहित्य, शैली और सूक्ष्म भाषा प्रयोग</small></a></li>\n</ol>\n<details class=\"hh-resource\" id=\"hh-graded\"><summary>अतिरिक्त पाठ · Optional EkGuru extensions</summary>\n<p>A3, B3 and C3–C5 are optional EkGuru tracks, not official CEFR levels.</p>\n<ul class=\"hh-cols\">\n<li><a href=\"../../languages/hi/level/a3/\">A3 · Additional practice</a></li>\n<li><a href=\"../../languages/hi/level/b3/\">B3 · Argument and register</a></li>\n<li><a href=\"../../languages/hi/level/c3/\">C3 · Media and regional usage</a></li>\n<li><a href=\"../../languages/hi/level/c4/\">C4 · Literature and academic Hindi</a></li>\n<li><a href=\"../../languages/hi/level/c5/\">C5 · Translation and teaching</a></li>\n</ul>\n<p><a href=\"../../how-levels-work/\">About proficiency levels</a> · <a href=\"../../languages/hi/level/\">Detailed level reference</a></p>\n</details>")
 
-    # The actual level pages and Foundation are the primary entry, not an
-    # additional Academy directory. Retain all existing resources below.
-    a('<h2 id="hh-levels">Choose where to begin</h2>')
-    a('<p>Explore the existing Hindi learning collections below, from the script '
-      'to conversation and advanced topics. Learners of any age can choose a level that fits them.</p>')
-    a('<p>Looking for a Hindi textbook, children’s Hindi book or workbook? '
-      'Download the <a href="../../books/#free-hindi-book">free Hindi photo book</a> or browse the '
-      '<a href="beginner/">beginner collection</a> and '
-      '<a href="../../materials/">printable worksheets and charts</a>. '
-      'Book requests and any available paid checkout are on the Books page. '
-      '<a href="../../ask/hindi-for-kids-how-to-start/">Hindi teaching ideas for children</a> · '
-      '<a href="../../ask/is-italki-or-preply-better-for-hindi/#teaching-notes">Hindi lesson notes for online tutoring</a>.</p>')
+    # 5. daily
+    a('<h2 id="hh-daily">03 · दैनिक हिंदी — 30 days</h2>')
     a('<div class="hh-grid">')
-    for t, label, blurb in LEVELS:
-        a(card(t, label, blurb))
+    a(card("daily-hindi", None, None, f"{len(days)} days"))
+    a(card("learn/practice/daily"))
     a('</div>')
-
-    # 1. start
-    a('<h2 id="hh-start">Start here — what do you want?</h2>')
-    a('<div class="hh-grid">')
-    for t, label, blurb in STARTS:
-        a(card(t, label, blurb))
-    a('</div>')
-
-    # Graded levels remain separate from age and the collections above.
-    a('<h3 class="hh-h3">The published A1 → C2 course</h3>')
-    a(f'<p>The same ground as a graded course, one page per rung. What each rung means is explained in '
-      f'<a href="{href("how-levels-work")}">{escape(title_of("how-levels-work"))}</a>.</p>')
-    a('<ul class="hh-rungs">')
-    for d in rungs:
-        code = d.rsplit("/", 1)[-1].upper()
-        a(f'<li><a href="{href(d)}" title="{escape(title_of(d))}">{code}</a></li>')
-    a(f'<li><a href="{href("languages/hi/level")}">All Hindi levels</a></li>')
-    a('</ul>')
-
-    # 3. topics
-    a(f'<h2 id="hh-topics">Topics — all {len(chapters)} chapters</h2>')
-    # 17 Nov 2026 — no link back to /hindi/: that page is merged into this
-    # one (canonical + refresh), so the link would only bounce back here.
-    a('<p>Each chapter explains one thing properly and links to every guide, question, answer and tool about it. '
-      'This is the complete list — every Hindi topic page on the site is here.</p>')
-    topic_groups(a)
+    a('<details class="hh-days"><summary>Day 1–30 · सभी दैनिक पाठ</summary><ol class="hh-day-list">')
+    for day in sorted(days, key=lambda path: int(path.rsplit("-", 1)[-1])):
+        a(li(day, "Day " + day.rsplit("-", 1)[-1]))
+    a('</ol></details>')
 
     # 4. guides
-    a(f'<h2 id="hh-guides">The {len(GUIDES)} deep guides, in learning order</h2>')
-    a('<p>The long lessons — each one a complete treatment of its subject, with examples, audio and a self-check.</p>')
+    a(f'<h2 id="hh-guides">04 · विस्तृत पाठ — {len(GUIDES)} guides</h2>')
+    a('<p>Detailed guides with examples and practice.</p>')
     a('<ol class="hh-cols">')
     for g in GUIDES:
         a(li(g))
     a('</ol>')
 
-    # 5. daily
-    a('<h2 id="hh-daily">Daily Hindi — thirty days</h2>')
-    a('<div class="hh-grid">')
-    a(card("daily-hindi", None, None, f"{len(days)} days"))
-    a(card("learn/practice/daily"))
-    a('</div>')
+    # 3. topics
+    a(f'<h2 id="hh-topics">05 · विषय — All {len(chapters)} topics</h2>')
+    # 17 Nov 2026 — no link back to /hindi/: that page is merged into this
+    # one (canonical + refresh), so the link would only bounce back here.
+    a('<p>Reference chapters for revision. Follow the course roadmap above for sequential study.</p>')
+    topic_groups(a)
 
     # 6. practice
-    a('<h2 id="hh-practice">Practice, quiz and review</h2>')
+    a('<h2 id="hh-practice">06 · अभ्यास — Practice and review</h2>')
     a('<p><a href="academy/vowels/">Vowel writing practice</a> · <a href="academy/worksheet/">Vowel worksheet</a> · <a href="academy/answers/">Worksheet answers</a></p>')
     a('<p><a href="practice/#hindi-learning-library"><strong>From first letters to advanced reading</strong></a> — explore 1,000+ distinct letter, word, sentence and paragraph models, with optional Hindi listening and English support.</p>')
     a('<h3 class="hh-h3">Learning paths</h3>')
@@ -376,7 +540,8 @@ def build_region() -> str:
     a('</div>')
 
     # 7. tools & printables
-    a('<h2 id="hh-tools">Tools and printables</h2>')
+    a('<h2 id="hh-tools">07 · पुस्तकें और साधन — Books and tools</h2>')
+    a('<p><a href="../../books/#free-hindi-book">Free Hindi photo book</a> · <a href="beginner/">Beginner collection</a> · <a href="../../materials/">Worksheets and charts</a> · <a href="../../ask/hindi-for-kids-how-to-start/">Teaching children</a> · <a href="../../ask/is-italki-or-preply-better-for-hindi/#teaching-notes">Teaching notes</a></p>')
     a('<h3 class="hh-h3">Free tools — no sign-up</h3>')
     a('<ul class="hh-cols">')
     a(li("name-in-hindi"))
@@ -390,8 +555,15 @@ def build_region() -> str:
     a('</ul>')
     a(f'<p><a href="{href("materials")}">All printable materials →</a> · <a href="{href("toolbox")}">All tools →</a></p>')
 
+    # 1. start
+    a('<h2 id="hh-start">08 · अपना लक्ष्य — Learning goals</h2>')
+    a('<div class="hh-grid">')
+    for t, label, blurb in STARTS:
+        a(card(t, label, blurb))
+    a('</div>')
+
     # 8. questions
-    a('<h2 id="hh-questions">Questions people ask</h2>')
+    a('<h2 id="hh-questions">09 · प्रश्न — Questions</h2>')
     a('<div class="hh-grid">')
     a(card("ask", None, None, f"{len(asks)} questions"))
     a(card("answers", None, None, f"{len(answers)} answers"))
@@ -406,16 +578,13 @@ def build_region() -> str:
     a('</div>')
 
     # 9. tutors
-    a(hindi_learner_offer("hh-tutors", href("find-tutors.html"), href("learn/practice")))
+    a(hindi_learner_offer("hh-tutors", href("find-tutors.html"), href("learn/practice")).replace('<h2 id="hh-tutors">Want help speaking Hindi?</h2>', '<h2 id="hh-tutors">10 · शिक्षक सहायता — Want help speaking Hindi?</h2>'))
 
     # 10. other languages — one door for those too
-    a('<h2 id="hh-other">Learning something other than Hindi?</h2>')
-    a(f'<p>Every language in EkGuru’s self-paced library opens from one page: <a href="{href("learn")}">Learn a language — '
-      'every course, one page</a>. Bengali, Gujarati, Marathi, Punjabi, Tamil, Telugu and Urdu have their own '
-      'course pages like this one; Arabic, French, Spanish, German, Italian, Japanese, Korean, Portuguese, '
-      'Russian and Chinese have courses with lessons, levels, practice and quizzes.</p>')
+    a('<h2 id="hh-other">11 · अन्य भाषाएँ — Other languages</h2>')
+    a(f'<p><a href="{href("learn")}">All language courses →</a></p>')
     a(END)
-    return "\n".join(out)
+    return compact_hub(fold_hub_resources("\n".join(out)))
 
 
 def topic_groups(a) -> None:

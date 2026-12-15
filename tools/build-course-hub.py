@@ -415,32 +415,7 @@ def build_hub(courses, levels, meta, names=None):
 
 
 def build_home(courses, levels, meta):
-    featured = ["ar", "es", "fr", "ja", "zh", "hi"]
-    picked = [c for c in courses if c["code"] in featured]
-    order = {code: i for i, code in enumerate(featured)}
-    picked.sort(key=lambda c: order.get(c["code"], 99))
-    lessons, _ = counts(courses, levels)
-
-    return "\n".join([
-        HOME_START,
-        "<!-- Written by tools/build-course-hub.py — re-run after a course is added. -->",
-        '<section class="xp-sec soft" id="courses">',
-        '  <div class="xp-wrap">',
-        '    <div class="xp-head xp-rise">',
-        '      <span class="xp-kicker">Free courses</span>',
-        "      <h2>Choose a free language course</h2>",
-        '      <p class="center xp-mid-cta" style="margin:12px 0 8px">'
-        '<a class="btn btn-primary" href="learn/">See every language on one page</a> '
-        '<a class="btn btn-ghost" href="start/">Find my level first</a></p>',
-        '      <div class="xp-rule" aria-hidden="true"></div>',
-        "    </div>",
-        '    <div class="grid course-grid xp-stagger">',
-        "".join(card(c, levels, meta, deep_prefix="") for c in picked),
-        "    </div>",
-        "  </div>",
-        "</section>",
-        HOME_END,
-    ])
+    return "<!-- ekguru:home-courses:start -->\n<!-- Written by tools/build-course-hub.py — re-run after a course is added. -->\n<section class=\"xp-sec soft\" id=\"courses\">\n  <div class=\"xp-wrap\">\n    <div class=\"xp-head\">\n      <h2>Other language courses</h2>\n      <p>Choose from published courses and check available levels.</p>\n      <p class=\"center xp-mid-cta\"><a class=\"btn btn-primary\" href=\"learn/\">All languages</a> <a class=\"btn btn-ghost\" href=\"start/\">Find my level</a></p>\n    </div>\n  </div>\n</section>\n<!-- ekguru:home-courses:end -->"
 
 
 def build_home_packs(courses, levels):
@@ -455,17 +430,11 @@ def build_home_packs(courses, levels):
         )
     return "\n".join([
         PACKS_START,
-        '<section class="xp-sec" id="languages">',
+        '<details class="xp-sec home-extra" id="languages"><summary>All published language levels</summary>',
         '<div class="xp-wrap">',
-        '<div class="xp-head xp-rise">',
-        '<span class="xp-kicker">Published language packs</span>',
-        '<h2>Complete and partial courses, labelled separately</h2>',
-        '<p>Only languages with published lessons and tests appear here. Missing levels and research-only languages remain unpublished.</p>',
-        '<div class="xp-rule" aria-hidden="true"></div>',
-        '</div>',
         '<div class="lang-strip reveal center">%s</div>' % "".join(pills),
         '</div>',
-        '</section>',
+        '</details>',
         PACKS_END,
     ])
 

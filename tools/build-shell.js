@@ -58,6 +58,47 @@ const SKIP_DIRS = new Set([".git", "node_modules", "images", "css", "js", "data"
   "reports", "docs", "templates", "research", "A-Manually"]);
 const SKIP_FILES = new Set(["googleb3b0e3defc1daa17.html"]);   // Google verification
 
+/* Explicit layout owners. These are not ordinary shared-shell pages:
+   - redirect: no navigation before the destination is reached;
+   - resource pages: build-hindi-resources.py owns the accessible header,
+     footer and print CSS;
+   - practice preview sources: build-public-dist.py copies the allowlisted
+     standalone experiences; do not inject relative shell links that would
+     resolve differently at the deployed destination.
+   Verify the contract instead of silently excluding arbitrary pages. */
+const STANDALONE_RESOURCES = new Set([
+  "learn/hindi/practice/worksheets/print/index.html",
+  "materials/hindi-teaching-resources/index.html"
+]);
+function standaloneLayout(html, file) {
+  const rel = file.replace(/^\.\//, "").split(path.sep).join("/");
+  if (rel === "book/index.html") {
+    if (!/rel="canonical" href="https:\/\/ekguru\.shop\/books\/"/.test(html) ||
+        !/location\.replace\('\/books\/'\+location\.search\+location\.hash\)/.test(html) ||
+        !/href="\/books\/"/.test(html)) {
+      throw new Error(rel + ": broken standalone redirect contract");
+    }
+    return true;
+  }
+  if (STANDALONE_RESOURCES.has(rel)) {
+    for (const marker of ['class="eg-resource-header"', 'id="main" class="eg-resource"',
+                         'class="eg-resource-footer"', 'href="/learn/hindi/"',
+                         'href="/css/hindi-resources.css"']) {
+      if (!html.includes(marker)) throw new Error(rel + ": missing resource layout " + marker);
+    }
+    return true;
+  }
+  if (/^src\/course-practice-previews\/[^/]+\.html$/.test(rel)) {
+    if (!/<main(?:\s|>)/i.test(html) || !/<meta[^>]*name="robots"[^>]*content="noindex/i.test(html) ||
+        !/<link[^>]*rel="canonical"[^>]*href="https:\/\/ekguru\.shop\//i.test(html)) {
+      throw new Error(rel + ": invalid standalone preview layout");
+    }
+    return true;
+  }
+  return false;
+}
+
+
 const H_START = "<!-- ekguru:shell-header:start -->";
 const H_END = "<!-- ekguru:shell-header:end -->";
 const F_START = "<!-- ekguru:shell-footer:start -->";
@@ -424,6 +465,7 @@ function ensureMain(html, file) {
 
 function rebuild(html, file, shell, dict) {
   if (!/<\/body>/i.test(html)) return null;
+  if (standaloneLayout(html, file)) return null;
 
   /* A half-written block is worse than no block: with the start marker but
      no end marker the page keeps its old header forever and --check reports

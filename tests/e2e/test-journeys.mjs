@@ -24,7 +24,10 @@ test("J1 home to learn to a guide", async ({ page }) => {
   }
   await page.locator("header nav").getByRole("link", { name: "Learn", exact: true }).click();
   await expect(page).toHaveURL(/\/learn\/$/);
-  await page.locator('a[href="hindi-alphabet-for-beginners/"]').click();
+  await page.locator('a.li-hindi[href="hindi/"]').click();
+  await expect(page).toHaveURL(/\/learn\/hindi\/$/);
+  await page.locator('#hh-guides summary').click();
+  await page.locator('#hh-guides a[href="../hindi-alphabet-for-beginners/"]').click();
   await expect(page).toHaveURL(/hindi-alphabet-for-beginners/);
   await expect(page.locator("h1")).toHaveCount(1);
 });
@@ -210,8 +213,9 @@ for (const width of [390, 1280]) {
     for (const route of ['/learn/', '/learn/hindi/']) {
       await page.goto(base + route);
       const offer = page.locator('[data-eg-hindi-help]');
+      if(route==='/learn/hindi/')await page.locator('details.hh-resource').filter({has:offer}).locator('summary').first().click();
       await expect(offer.getByRole('heading', { name: 'Want help speaking Hindi?' })).toBeVisible();
-      await expect(offer).toContainText('a request is not a confirmed booking');
+      await expect(offer).toContainText(/a request is not a confirmed booking/i);
       await expect(offer.getByRole('link', { name: 'continue learning Hindi for free' })).toBeVisible();
       const cta = offer.getByRole('link', { name: 'Compare Hindi tutor profiles' });
       await cta.scrollIntoViewIfNeeded();
@@ -337,4 +341,62 @@ test('combined bag rejects overlap before checkout',async({page})=>{
   await expect(page.getByRole('button',{name:'Buy entire bag'})).toBeDisabled();
   await expect(page.locator('#shopping-panel-content')).toContainText('Some books are included more than once');
   expect(state.requests).toHaveLength(0);
+});
+
+test('Hindi course roadmap leads from Foundation to Advanced without gaps', async ({page})=>{
+  await page.goto(base+'/learn/hindi/');
+  const levels=page.locator('#hh-sequence .hh-stage');
+  await expect(levels).toHaveCount(7);
+  for(const [i,url] of ['foundation/','../../languages/hi/level/a1/','../../languages/hi/level/a2/','../../languages/hi/level/b1/','../../languages/hi/level/b2/','../../languages/hi/level/c1/','../../languages/hi/level/c2/'].entries()){
+    await expect(levels.nth(i)).toHaveAttribute('href',url);
+  }
+  await page.goto(base+'/learn/hindi/foundation/');
+  await expect(page.locator('.fd-ladder li[data-n]')).toHaveCount(18);
+  await expect(page.locator('main a[href="swar/"]').first()).toBeVisible();
+  await page.goto(base+'/learn/hindi/foundation/pahli-kahani/');
+  await expect(page.locator('main a[href="../../../../languages/hi/level/a1/"]')).toHaveCount(1);
+  for(const [from,to] of [['beginner','elementary'],['elementary','intermediate'],['intermediate','advanced']]){
+    await page.goto(base+'/learn/hindi/'+from+'/');
+    await expect(page.locator('main a[href="../'+to+'/"]').first()).toBeVisible();
+  }
+});
+
+test('Hindi hub unifies Academy and proficiency course, with optional resources collapsed',async({page})=>{
+  await page.goto(base+'/learn/hindi/');
+  await expect(page.locator('#hh-sequence .hh-stage')).toHaveCount(7);
+  await expect(page.locator('#hh-graded a[href*="/level/a3/"]')).toBeHidden();
+  await page.locator('#hh-graded summary').click();
+  await expect(page.locator('#hh-graded a[href*="/level/a3/"]')).toBeVisible();
+  await page.locator('#hh-daily summary').first().click();
+  await page.locator('.hh-days summary').click();
+  const days=page.locator('.hh-day-list a');await expect(days).toHaveCount(30);
+  for(let i=0;i<30;i++)await expect(days.nth(i)).toHaveAttribute('href','../../daily-hindi/day-'+(i+1)+'/');
+  await page.goto(base+'/learn/hindi/academy/');
+  await expect(page).toHaveURL(/\/learn\/hindi\/$/);
+});
+
+test('compact home prioritises learning and books',async({page})=>{
+  for(const width of [390,1280]){
+    await page.setViewportSize({width,height:844});await page.goto(base+'/');
+    await expect(page.locator('main.home-clean')).toHaveCount(1);
+    await expect(page.locator('.xp-hero a[href="learn/hindi/"]')).toBeVisible();
+    await expect(page.locator('.xp-hero a[href="books/"]')).toBeVisible();
+    await expect(page.locator('.xp-hero a[href="learn/hindi/academy/"]')).toHaveCount(0);
+    await expect(page.locator('.xp-rail')).toHaveCount(0);
+    await expect(page.locator('#quick-tools .home-action-grid a')).toHaveCount(6);
+    expect(await page.locator('#hindi-pdf-books').evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(await page.locator('#tutors').evaluate(el=>el.getBoundingClientRect().top));
+  }
+});
+
+test('homepage primary destinations and compact tutor preview',async({page})=>{
+  await page.goto(base+'/');
+  expect(await page.locator('#tutor-list .tcard').count()).toBeLessThanOrEqual(6);
+  await expect(page.locator('#quick-tools a[href="learn/hindi/practice/"]')).toBeVisible();
+  await page.locator('#quick-tools a[href="learn/hindi/practice/"]').click();
+  await expect(page).toHaveURL(/\/learn\/hindi\/practice\/$/);
+  await expect(page.locator('h1')).toContainText('Hindi practice');
+  await page.goto(base+'/');
+  await page.locator('.xp-hero a[href="books/"]').click();
+  await expect(page).toHaveURL(/\/books\/$/);
+  await expect(page.locator('h1')).toBeVisible();
 });

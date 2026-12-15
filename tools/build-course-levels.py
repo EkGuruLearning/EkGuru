@@ -805,29 +805,37 @@ def level_page(code, course, level, data, rungmap, figs, levels):
     body = ['<div class="lv-main">']
     body.append('<h1 id="lv-h1">%s %s — %s</h1>'
                 % (_clean(name), level, _clean(lv_title)))
-    body.append(
-        '<p class="lv-lede">The whole %s %s level as one readable page: %d units, %d lessons, '
-        "%d words, %d questions with every answer shown%s. "
-        "Nothing here is behind JavaScript, and nothing needs an account.</p>"
-        % (name, level, n["units"], n["lessons"], n["vocab"], questions,
-           (", a worksheet and a %d-item level test" % n["test"]) if n["test"] else ""))
-    if level in EXTRA_LEVELS:
-        body.append('<div class="note"><b>Not a CEFR level.</b> %s is an optional EkGuru extension '
-                    "track, published only because these lessons were authored. Examiners use A1–C2 "
-                    "(and the half-steps A1+ to C1+). This page is open to read and linked from the "
-                    "ladder, but it is not submitted to search engines. See "
-                    '<a href="/how-levels-work/">how levels work</a>.</div>' % level)
-    if rung:
-        body.append('<div class="note"><b>Who this level is for.</b> %s is one of the six CEFR '
-                    "levels and the %s rung on this site’s ladder: the learner in the picture is "
-                    "%s, because on this site age is the rung — the same learner grows up the "
-                    "ladder as the language grows. By the end of it you can %s.</div>"
-                    % (level, _clean(rung.get("label", level)), _clean(rung.get("who", "a learner")),
-                       _clean(rung.get("can", "hold a simple conversation")).rstrip(".")))
-    body.append(figure_html(code, LEVEL_RUNG.get(level, level.lower()), figs, rung=rung,
-                            tail="The same figure is on the course hub and in "
-                                 "<a href=\"/how-levels-work/\">how the eleven rungs work</a>."))
-    body.append(rail(code, levels, level))
+    if code == "hi":
+        body.append('<p class="lv-lede">%d इकाइयाँ · %d पाठ · %d शब्द · %d प्रश्न</p>'
+                    % (n["units"], n["lessons"], n["vocab"], questions))
+        if level in EXTRA_LEVELS:
+            body.append('<p class="note">%s: अतिरिक्त EkGuru अभ्यास, CEFR स्तर नहीं।</p>' % level)
+        body.append('<p><a href="/learn/hindi/#hh-levels">← हिंदी पाठ्यक्रम · Course</a></p>')
+    else:
+        body.append(
+            '<p class="lv-lede">The whole %s %s level as one readable page: %d units, %d lessons, '
+            "%d words, %d questions with every answer shown%s. "
+            "Nothing here is behind JavaScript, and nothing needs an account.</p>"
+            % (name, level, n["units"], n["lessons"], n["vocab"], questions,
+               (", a worksheet and a %d-item level test" % n["test"]) if n["test"] else ""))
+        if level in EXTRA_LEVELS:
+            body.append('<div class="note"><b>Not a CEFR level.</b> %s is an optional EkGuru extension '
+                        "track, published only because these lessons were authored. Examiners use A1–C2 "
+                        "(and the half-steps A1+ to C1+). This page is open to read and linked from the "
+                        "ladder, but it is not submitted to search engines. See "
+                        '<a href="/how-levels-work/">how levels work</a>.</div>' % level)
+        if rung:
+            body.append('<div class="note"><b>Who this level is for.</b> %s is one of the six CEFR '
+                        "levels and the %s rung on this site’s ladder: the learner in the picture is "
+                        "%s, because on this site age is the rung — the same learner grows up the "
+                        "ladder as the language grows. By the end of it you can %s.</div>"
+                        % (level, _clean(rung.get("label", level)), _clean(rung.get("who", "a learner")),
+                           _clean(rung.get("can", "hold a simple conversation")).rstrip(".")))
+        body.append(figure_html(code, LEVEL_RUNG.get(level, level.lower()), figs, rung=rung,
+                                tail="The same figure is on the course hub and in "
+                                     "<a href=\"/how-levels-work/\">how the eleven rungs work</a>."))
+        body.append(rail(code, levels, level))
+
 
     goals = lv.get("goals") or []
     if goals:
@@ -845,12 +853,11 @@ def level_page(code, course, level, data, rungmap, figs, levels):
             body.append(vocab_table(l.get("vocab"), code, name))
             body.append(grammar_box(l.get("grammar"), code, name))
             if l.get("dialogue"):
-                body.append("<p><b>Dialogue.</b> Read it aloud twice — once for each speaker.</p>")
+                body.append("<p><b>संवाद · Dialogue</b></p>" if code == "hi" else "<p><b>Dialogue.</b> Read it aloud twice — once for each speaker.</p>")
                 body.append(dialogue_table(l["dialogue"], code, name))
             prac = l.get("practice") or []
             if prac:
-                body.append("<p><b>Practice (%d).</b> Answer first, then open the answer.</p>"
-                            % len(prac))
+                body.append(("<p><b>अभ्यास · Practice (%d)</b></p>" if code == "hi" else "<p><b>Practice (%d).</b> Answer first, then open the answer.</p>") % len(prac))
                 # What the lesson's exercises test. Every exercise in a level
                 # repeats the same focus clause inside skill_target
                 # ("Italian gender/agreement, verb conjugation, pronunciation,
@@ -874,7 +881,7 @@ def level_page(code, course, level, data, rungmap, figs, levels):
                     tail = tail.strip()
                     if tail and tail not in focus:
                         focus.append(tail)
-                if kinds:
+                if kinds and code != 'hi':
                     if len(focus) == 1:
                         note = ("%s. Every exercise works on %s."
                                 % (", ".join(kinds), focus[0]))
@@ -933,7 +940,7 @@ def level_page(code, course, level, data, rungmap, figs, levels):
     nxt_rung = rungmap.get(nxt) if nxt else None
     i = levels.index(level) if level in levels else -1
     nxt_level = levels[i + 1] if 0 <= i < len(levels) - 1 else ""
-    if nxt_rung:
+    if nxt_rung and code != "hi":
         body.append('<h2 id="checkpoint">After %s: the %s checkpoint</h2>'
                     % (level, _clean(nxt_rung["label"])))
         body.append("<p>%s is not a certificate — it is the half-step between %s %s and the "
@@ -968,8 +975,24 @@ def level_page(code, course, level, data, rungmap, figs, levels):
     cards.append('<div class="lv-card"><b>Play this level</b><span>Keeps score and unlocks the next '
                  'level on this device.</span><a href="/courses/#/%s/%s">Open the player</a></div>'
                  % (code, level.lower()))
-    body.append("<h2>Keep going</h2>")
-    body.append('<div class="lv-cards">%s</div>' % "".join(cards))
+    if code == "hi":
+        sequence = ["A1", "A2", "B1", "B2", "C1", "C2"]
+        links = '<nav class="lv-sequence" aria-label="Hindi course sequence"><a href="/learn/hindi/#hh-levels">← Hindi course</a>'
+        if level in sequence[:-1]:
+            following = sequence[sequence.index(level) + 1]
+            links += ' · <a href="../%s/">Next · %s →</a>' % (following.lower(), following)
+        elif level == "C2":
+            links += ' · <a href="/learn/hindi/#hh-graded">Optional advanced practice →</a>'
+        body.append(links + "</nav>")
+    if code == "hi":
+        body.append('<h2>अभ्यास · Practice</h2><div class="lv-cards">')
+        for key, label in (("practice", "अभ्यास · Practice"), ("quiz", "प्रश्नोत्तरी · Quiz"), ("review", "दोहराव · Review")):
+            if targets[key]:
+                body.append('<div class="lv-card"><a href="%s">%s</a></div>' % (href_of(targets[key]), label))
+        body.append('<div class="lv-card"><a href="/courses/#/hi/%s">Interactive lesson player</a></div></div>' % level.lower())
+    else:
+        body.append("<h2>Keep going</h2>")
+        body.append('<div class="lv-cards">%s</div>' % "".join(cards))
 
     body.append("</div>")
 
@@ -1162,6 +1185,9 @@ def annotated_course_copy(text, code, language_name):
 
 
 def rail_block(code, course, levels, loaded):
+    if code == 'hi':
+        # Hindi's primary course sequence is already rendered by build-hindi-hub.py.
+        return RAIL_START + '\n' + RAIL_END + '\n'
     rows = []
     for lv, data in zip(levels, loaded):
         if not is_publishable(data, code, lv):
