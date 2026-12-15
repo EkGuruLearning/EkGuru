@@ -109,7 +109,7 @@
     /* Gentle parallax on the hero orbs — transform only,
        throttled by rAF, fine pointers only. */
     var orbs = doc.querySelectorAll(".xp-hero .xp-orb");
-    if (finePointer && orbs.length) {
+    if (!reduceMotion && finePointer && orbs.length) {
       var ticking = false;
       window.addEventListener("scroll", function () {
         if (ticking) return; ticking = true;
@@ -129,7 +129,7 @@
   }
 
   /* ---- 3. Hindi practice widget ---- */
-  var host = doc.querySelector(".xp-hero-copy");
+  var host = doc.querySelector("[data-home-practice]") || doc.querySelector(".xp-hero-copy");
   if (!host || doc.querySelector("[data-hf-practice]")) return;
 
   var WORDS = [
@@ -201,13 +201,13 @@
   });
   listenBtn.addEventListener("click", speak);
   if ("speechSynthesis" in window && window.speechSynthesis.onvoiceschanged !== undefined) {
-    window.speechSynthesis.onvoiceschanged = function () {};
+    /* Preserve shared voice engine listeners. */
   }
   render(false);
 
 /* ---- Phase 2 enhancements (all guarded, progressive) ---- */
   /* particles: fine pointer + motion consent + cap */
-  if (!reduceMotion && finePointer) {
+  if (false && !reduceMotion && finePointer) {
     var host2 = doc.createElement("div");
     host2.className = "hf-particles";
     host2.setAttribute("aria-hidden", "true");
@@ -229,7 +229,7 @@
 
   /* hero stat count-up: animate the "3 public tutors" number */
   var statEl = doc.querySelector("#stat-tutors");
-  if (statEl && !reduceMotion) {
+  if (false && statEl && !reduceMotion) {
     var final = parseInt(statEl.textContent, 10) || 0;
     var cur = { v: 0 };
     var step = function () {

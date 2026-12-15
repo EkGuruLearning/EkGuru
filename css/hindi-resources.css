@@ -32,3 +32,16 @@ html.eg-js body:has(#original-worksheets) .eg-voice-note { min-height: 3.5em; }
   .eg-answer-key { break-before: page; border: 0; padding: 0; }
   .eg-resource a { color: #000; }
 }
+
+/* Standalone resources must also print without JS, cookie controls or shell. */
+@media print {
+  .hdr,.ftr,.eg-resource-header,.eg-resource-footer,.eg-screen-only,.eg-skip,
+  [data-eg-chrome],.no-print,.noprint,button,select,input,textarea,
+  #ekguru-consent,#ekguru-cookie-settings,#ekguru-consent-storage-status,
+  .ad-slot,.adsbygoogle,.toast-stack,.eg-toast { display:none !important; }
+  .eg-resource { width:auto !important; max-width:none !important; margin:0 !important; padding:0 !important; }
+  .eg-resource img,.eg-resource svg { max-width:100%; height:auto; }
+  .eg-resource h1,.eg-resource h2,.eg-resource h3 { break-after:avoid; }
+  .eg-resource thead { display:table-header-group; }
+  .eg-resource tr { break-inside:avoid; }
+}

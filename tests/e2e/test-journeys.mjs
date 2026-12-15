@@ -338,3 +338,39 @@ test('combined bag rejects overlap before checkout',async({page})=>{
   await expect(page.locator('#shopping-panel-content')).toContainText('Some books are included more than once');
   expect(state.requests).toHaveLength(0);
 });
+
+
+test("Print: worksheet only, no chrome, A4 PDF and cleanup", async ({ page }) => {
+  await page.route("**/*", route => route.request().url().startsWith(base) ? route.continue() : route.abort());
+  await page.goto(base + "/learn/hindi/practice/worksheets/");
+  await page.waitForFunction(() => !!window.EKGURU_PRINT_SHEET && !!document.getElementById("w-make"));
+  await page.evaluate(() => { document.getElementById("w-make").click(); window.EKGURU_PRINT_SHEET.build(); });
+  const root = page.locator("#ekguru-print-root");
+  await expect(root.locator(".ws-page")).toHaveCount(1);
+  await expect(root.locator("button, input, select, nav, .hdr, .ftr, #ekguru-consent, [data-eg-chrome]")).toHaveCount(0);
+  await page.emulateMedia({media:"print"});
+  await expect(root).toBeVisible();
+  await expect(page.locator("body > main")).not.toBeVisible();
+  const pdf = await page.pdf({format:"A4"});
+  expect(pdf.subarray(0,5).toString()).toBe("%PDF-");
+  expect(pdf.length).toBeGreaterThan(1000);
+  await page.emulateMedia({media:"screen"});
+  await page.evaluate(() => window.EKGURU_PRINT_SHEET.clear());
+  await expect(root).toHaveCount(0);
+  await expect(page.locator("#w-sheet .ws-page")).toHaveCount(1);
+});
+
+test("Print: standalone activity pack works without JavaScript", async ({browser}) => {
+  const context = await browser.newContext({javaScriptEnabled:false});
+  try {
+    const page = await context.newPage();
+    await page.goto(base + "/learn/hindi/practice/worksheets/print/");
+    await page.emulateMedia({media:"print"});
+    await expect(page.locator(".eg-resource-header")).not.toBeVisible();
+    await expect(page.locator(".eg-screen-only").first()).not.toBeVisible();
+    await expect(page.locator(".eg-practice-sheet")).toHaveCount(4);
+    await expect(page.locator(".eg-practice-sheet").first()).toBeVisible();
+    const pdf = await page.pdf({format:"A4"});
+    expect(pdf.subarray(0,5).toString()).toBe("%PDF-");
+  } finally { await context.close(); }
+});

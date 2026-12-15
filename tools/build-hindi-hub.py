@@ -77,11 +77,28 @@ T_DESC = ("The 34 Hindi topic chapters on EkGuru, from the alphabet to slang, ea
 
 
 HUB_INTRO_CSS = [
-    ".hh-intro{background:#e9f0e7;color:#193e2c;border:1px solid #c7d9c9;border-radius:16px;padding:clamp(20px,4vw,38px);margin:18px 0 24px}",
-    ".hh-intro p{max-width:65ch}",
-    ".hh-intro a{color:#155431;font-weight:700}",
-    "[data-theme=dark] .hh-intro,[data-theme=contrast] .hh-intro{background:var(--card,#202b3b);color:var(--ink);border-color:var(--line)}",
-    "[data-theme=dark] .hh-intro a,[data-theme=contrast] .hh-intro a{color:inherit}",
+    ".hh-intro{background:#142e29;color:#fff;border:1px solid #31594b;border-radius:24px;padding:clamp(24px,5vw,56px);margin:18px 0 24px;overflow:hidden}",
+    ".hh-intro p{max-width:65ch;color:#e1eee7}",
+    ".hh-intro .hh-kicker{font-size:.8rem;letter-spacing:.12em;font-weight:700;color:#b5e3cd}",
+    ".hh-intro h2{font-size:clamp(2rem,5vw,3.4rem);line-height:1.12;color:#fff;margin:.35em 0}",
+    ".hh-intro h2 span{display:block;color:#e9c88b;font-size:.7em;margin-top:.25em}",
+    ".hh-intro a{color:#fff;font-weight:700}",
+    ".hh-actions{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}",
+    ".hh-actions a{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border:1px solid #94b3a5;border-radius:12px;text-decoration:none}",
+    ".hh-actions a:first-child{background:#e9c88b;color:#142e29;border-color:#e9c88b}",
+    ".hh-roadmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px;margin:16px 0 24px}",
+    ".hh-roadmap div{border:1px solid var(--line);background:var(--card,#fff);border-radius:14px;padding:14px}",
+    ".hh-roadmap strong{display:block;font-size:1.45rem}",
+    ".hh-paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:14px 0 24px}",
+    ".hh-paths article{border:1px solid var(--line);background:var(--card,#fff);padding:16px;border-radius:16px;scroll-margin-top:100px}",
+    ".hh-paths h3{margin:0 0 8px;font-size:1.1rem}",
+    ".hh-paths ol{padding-inline-start:1.4em;margin:8px 0}",
+    ".hh-paths a{display:inline-block;padding:4px 0}",
+    ".hh-intro a:focus-visible,.hh-card:focus-visible,.hh-paths a:focus-visible{outline:3px solid currentColor;outline-offset:3px}",
+    "[data-theme=contrast] .hh-intro{background:var(--card);color:var(--ink);border-color:var(--line)}",
+    "[data-theme=contrast] .hh-intro :is(p,h2,h2 span,a){color:var(--ink)}",
+    "[data-theme=contrast] .hh-actions a:first-child{background:var(--card);color:var(--ink)}",
+    "@media(max-width:480px){.hh-actions a{width:100%;justify-content:center}\n.hh-intro{border-radius:16px}}",
 ]
 
 HUB_CSS = [
@@ -281,14 +298,9 @@ def build_region() -> str:
     # tools/build-page-layer.py (which owns learn/hindi/**) normalises page
     # <style> blocks into, so both tools agree and its --check stays green.
     a("<style>" + "\n".join(HUB_INTRO_CSS + HUB_CSS) + "\n</style>")
-    a('<section class="hh-intro" aria-label="Welcome to Hindi">'
-      '<p>Read, speak and practise Hindi at your own pace. Start with the script or choose the level that fits you; '
-      'your age does not determine your level. Lessons and practice are free to use without an account.</p>'
-      '<p><a href="foundation/swar/">Start with the vowels →</a> · '
-      '<a href="my-progress/">Your learning progress</a> · '
-      '<a href="#hh-tools">Printables and tools</a></p></section>')
+    a("<section class=\"hh-intro\" aria-label=\"Welcome to Hindi Academy\"><p class=\"hh-kicker\">EKGURU HINDI ACADEMY</p><h2>Learn Hindi from zero to advanced.<span lang=\"hi\">हिंदी सीखें</span></h2><p>Read, write, listen and speak Hindi at your own pace. Published self-paced lessons and practice are free, with no account required.</p><div class=\"hh-actions\"><a href=\"foundation/swar/\">Start learning →</a><a href=\"/learn/practice/placement/\">Find my level</a><a href=\"my-progress/\">My progress</a></div><p>Learn step by step · Choose your own pace · Optional independent tutors</p></section><div class=\"hh-roadmap\" aria-label=\"Planned academy curriculum\"><div><strong>7</strong> planned levels</div><div><strong>30</strong> planned phases</div><div><strong>300</strong> planned chapters</div><div><strong>1,200</strong> planned lessons</div></div><p>The full academy roadmap is under development. Explore available lessons below; planned levels are not presented as completed courses.</p>")
     a('<ul class="hh-nav" aria-label="On this page">'
-      '<li><a href="#hh-start">Start</a></li><li><a href="#hh-levels">Levels</a></li>'
+      '<li><a href="#hh-start">Start</a></li><li><a href="#hh-levels">Levels</a></li><li><a href="#tracks">Learning paths</a></li><li><a href="academy/catalogue/">Lesson catalogue</a></li>'
       '<li><a href="#hh-topics">Topics</a></li><li><a href="#hh-guides">Guides</a></li>'
       '<li><a href="#hh-daily">Daily Hindi</a></li><li><a href="#hh-practice">Practice</a></li>'
       '<li><a href="#hh-tools">Tools &amp; printables</a></li><li><a href="#hh-questions">Questions</a></li>'
@@ -310,6 +322,11 @@ def build_region() -> str:
     for t, label, blurb in LEVELS:
         a(card(t, label, blurb))
     a('</div>')
+
+    # Reuse the registry-generated Academy paths; retain legacy anchors.
+    track_page = read(Path("learn/hindi/academy/index.html"))
+    track_html = track_page.split("<!-- academy:tracks:start -->", 1)[1].split("<!-- academy:tracks:end -->", 1)[0]
+    a('<section id="tracks"><h2>Choose a learning path</h2><p>Suggested routes through existing resources, not completed age-specific courses. Choose by ability, not age.</p><div class="hh-paths">' + track_html.replace('<h2>', '<h3>').replace('</h2>', '</h3>') + '</div></section>')
 
     # 1. start
     a('<h2 id="hh-start">Start here — what do you want?</h2>')

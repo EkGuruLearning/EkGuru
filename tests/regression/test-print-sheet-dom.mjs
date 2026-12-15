@@ -100,5 +100,38 @@ console.log("\n2. a printable guide\n");
   w.EKGURU_PRINT_SHEET.clear();
 }
 
+console.log("\n3. dynamic worksheet target, keyboard printing and cleanup\n");
+{
+  const dom = new JSDOM('<main><h1>Lesson title</h1><p>Other lesson text</p><section data-course-worksheet><h2>Worksheet only</h2><p>Question 1</p><svg><path fill="red" d="M0 0"/></svg><details><summary>Answer key</summary>SECRET ANSWER</details><div data-eg-chrome>Progress tracker</div><button data-print-selector="[data-course-worksheet]">Print</button></section></main><footer>Site footer</footer>', {url:"https://ekguru.shop/courses/",runScripts:"outside-only"});
+  const w=dom.window,d=w.document;
+  let calls=0, snapshot="";
+  w.print=()=>{calls++;snapshot=d.getElementById("ekguru-print-root").textContent;w.dispatchEvent(new w.Event("beforeprint"));w.dispatchEvent(new w.Event("afterprint"));};
+  w.eval(read("js/print-sheet.js"));
+  d.querySelector("button").click();
+  ok("dynamic print button invokes print once",calls===1);
+  ok("worksheet excludes lesson text, hidden answers and chrome",/Question 1/.test(snapshot)&&!/Other lesson text|SECRET ANSWER|Progress tracker|Site footer/.test(snapshot));
+  ok("afterprint cleans root",!d.getElementById("ekguru-print-root"));
+  w.dispatchEvent(new w.Event("beforeprint"));
+  ok("keyboard print isolates worksheet",!!d.querySelector("#ekguru-print-root [data-course-worksheet]"));
+  ok("educational SVG preserved",d.querySelector("#ekguru-print-root svg path").getAttribute("fill")==="red");
+  w.dispatchEvent(new w.Event("afterprint"));
+  dom.window.close();
+}
+console.log("\n4. lesson title and non-learning pages\n");
+{
+  const dom = new JSDOM('<main><header><h1>Lesson heading</h1></header><article><h2>Vocabulary</h2><p>Learning content</p><details><summary>Read this prompt</summary>Hidden explanation</details><div class="eg-screen-only">Browser instructions</div></article></main>', {url:"https://ekguru.shop/learn/hindi/example/",runScripts:"outside-only"});
+  const w=dom.window,d=w.document; w.eval(read("js/print-sheet.js"));
+  w.EKGURU_PRINT_SHEET.build();
+  const t=d.getElementById("ekguru-print-root").textContent;
+  ok("lesson title is preserved",t.includes("Lesson heading"));
+  ok("closed prompt remains but hidden text and browser instructions do not",t.includes("Read this prompt")&&!t.includes("Hidden explanation")&&!t.includes("Browser instructions"));
+  w.EKGURU_PRINT_SHEET.clear(); w.close();
+}
+{
+  const dom = new JSDOM('<main><h1>Shop</h1></main>',{url:"https://ekguru.shop/books/",runScripts:"outside-only"});
+  dom.window.eval(read("js/print-sheet.js"));
+  ok("non-learning page is not converted into a worksheet",!dom.window.EKGURU_PRINT_SHEET.build());
+  dom.window.close();
+}
 console.log(`\n${fail ? "FAIL" : "PASS"}  ${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

@@ -130,7 +130,18 @@ for (const url of TARGETS) {
   const words = B.proseOf(fs.readFileSync(url + "index.html", "utf8"))
     .toLowerCase().split(" ").filter(Boolean);
   const whole = words.join(" ");
-  const para = words.slice(80, 140).join(" ");
+  // The alphabet guide now starts with a shared reviewer disclaimer.
+  // Exercise its authored pronunciation paragraph, not shared boilerplate.
+  // Anchor to the actual prose so future header changes cannot shift the fixture.
+  const start = url === "learn/hindi-alphabet-for-beginners/"
+    ? words.join(" ").indexOf("but it is not one letter to one unchanging sound.")
+    : -1;
+  if (url === "learn/hindi-alphabet-for-beginners/") {
+    check("alphabet guide unique pronunciation fixture exists", start >= 0);
+  }
+  const para = start >= 0
+    ? words.join(" ").slice(start).split(" ").slice(0, 60).join(" ")
+    : words.slice(80, 140).join(" ");
   const line = words.slice(300, 325).join(" ");
 
   const full = score(whole);

@@ -57,6 +57,18 @@ process.chdir(ROOT);
 const SKIP_DIRS = new Set([".git", "node_modules", "images", "css", "js", "data",
   "reports", "docs", "templates", "research", "A-Manually"]);
 const SKIP_FILES = new Set(["googleb3b0e3defc1daa17.html"]);   // Google verification
+// These are not shared-shell documents: the redirect has no content layout,
+// the resource generator owns its two standalone templates, and the previews
+// are authoring fixtures, not the production learning shell.
+const STANDALONE = new Set([
+  "book/index.html",
+  "learn/hindi/practice/worksheets/print/index.html",
+  "materials/hindi-teaching-resources/index.html",
+]);
+function standalone(file) {
+  const rel = file.split(path.sep).join("/").replace(/^\.\//, "");
+  return STANDALONE.has(rel) || rel.startsWith("src/course-practice-previews/");
+}
 
 const H_START = "<!-- ekguru:shell-header:start -->";
 const H_END = "<!-- ekguru:shell-header:end -->";
@@ -599,6 +611,7 @@ function main() {
   let written = 0, stale = 0, injected = 0, aligned = 0, oldChrome = 0;
 
   for (const file of pages) {
+    if (standalone(file)) continue;
     const html = fs.readFileSync(file, "utf8");
     const res = rebuild(html, file, shell, dict);
     if (res === null) continue;

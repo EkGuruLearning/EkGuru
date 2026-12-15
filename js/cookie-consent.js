@@ -156,13 +156,14 @@
     banner.setAttribute('aria-labelledby', 'consent-title');
     banner.setAttribute('aria-describedby', 'consent-description');
     banner.setAttribute('aria-live', 'polite');
+    banner.setAttribute('aria-modal', 'false');
     banner.innerHTML =
       '<div class="cc-top"><span class="cc-icon" aria-hidden="true">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7 19 5.5v5.2c0 4.3-2.7 7.8-7 10.2-4.3-2.4-7-5.9-7-10.2V5.5z"/><path d="m9 11.5 2 2 4-4"/></svg></span>' +
         '<button type="button" class="cc-close" id="consent-close" aria-label="Close privacy notice without changing choices">&times;</button></div>' +
       '<p class="cc-eyebrow">Your privacy matters</p>' +
-      '<h2 id="consent-title">Your space. Your choice.</h2>' +
-      '<p class="cc-copy" id="consent-description">Learning preferences can stay on your device. <strong>Cookieless analytics is on by default</strong>; you can switch it off. Advertising is currently disabled.</p>' +
+      '<h2 id="consent-title">Privacy choices</h2>' +
+      '<p class="cc-copy" id="consent-description">Learning settings stay on your device. <strong>Cookieless analytics is on by default.</strong> Advertising is off.</p>' +
       '<p class="cc-links"><a href="/cookie-policy/">Cookie &amp; storage details</a> &nbsp;·&nbsp; <a href="/privacy/">Privacy policy</a></p>' +
       '<div class="consent-actions">' +
         '<button type="button" class="consent-btn consent-accept" id="consent-accept-all">Accept available</button>' +
@@ -178,7 +179,7 @@
         '<label class="cc-option"><input type="checkbox" id="cc-advertising" disabled> <span><strong>Advertising</strong><small>Unavailable until a certified consent flow is deployed.</small></span></label>' +
         '<div class="cc-custom-actions"><button type="button" class="consent-btn consent-accept" id="consent-save-custom">Save preferences</button><button type="button" class="consent-btn consent-reject" id="consent-cancel-custom">Cancel</button></div>' +
       '</div>' +
-      '<p class="cc-intro">Only essential stops analytics and keeps local learning storage available. Close without choosing leaves the current defaults in place.</p>';
+      '<p class="cc-intro">Only essential stops analytics. Closing keeps current choices.</p>';
     document.body.appendChild(banner);
     var launcher = document.getElementById('ekguru-cookie-settings');
     if (launcher) launcher.hidden = true;
@@ -190,6 +191,7 @@
 
     function setCustom(open, moveFocus) {
       banner.querySelector('#consent-custom').hidden = !open;
+      banner.classList.toggle('cc-expanded', open);
       banner.querySelector('#consent-customize').setAttribute('aria-expanded', String(open));
       if (moveFocus) (open ? banner.querySelector('#consent-custom-title') : banner.querySelector('#consent-customize')).focus();
     }
@@ -200,6 +202,7 @@
       if (settings) { settings.hidden = false; if (hadFocus) settings.focus(); }
     }
     banner.querySelector('#consent-close').addEventListener('click', dismiss);
+    banner.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); dismiss(); } });
     banner.querySelector('#consent-accept-all').addEventListener('click', function () {
       writeConsent({ necessary: true, functional: true, analytics: true, advertising: false, timestamp: Date.now() });
       dismiss();

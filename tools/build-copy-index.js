@@ -180,6 +180,17 @@ function main() {
       return 0;
     }
     console.log("STALE " + OUT + " — run: node tools/build-copy-index.js");
+    // Machine-readable delta for repairing stale generated data from a
+    // read-only CI checkout. No source prose or secrets are logged.
+    const oldPages = new Map((prev ? JSON.parse(prev).pages : []).map(p => [p.u, JSON.stringify(p)]));
+    const fresh = JSON.parse(next);
+    for (const row of fresh.pages) {
+      if (oldPages.get(row.u) !== JSON.stringify(row)) console.log("COPY_INDEX_ROW " + JSON.stringify(row));
+      oldPages.delete(row.u);
+    }
+    for (const u of oldPages.keys()) console.log("COPY_INDEX_REMOVE " + JSON.stringify(u));
+    console.log("COPY_INDEX_META " + JSON.stringify({generated:fresh.generated,count:fresh.pages.length,shingle:fresh.shingle,minWords:fresh.minWords}));
+
     return 1;
   }
 
