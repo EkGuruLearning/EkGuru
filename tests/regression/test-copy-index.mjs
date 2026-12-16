@@ -62,6 +62,17 @@ const check = (name, ok, extra) => {
   check('ordinary authored text outside generated slots remains owned', B.proseOf('<p>Own text</p><!-- normal comment --><p>More own text</p>') === 'Own text More own text');
 }
 
+// Shared spelling notices are long enough to overwhelm a paragraph match.
+// Keep the disclaimer on the page and exclude only the unchanged template.
+for (const guide of ["hindi-alphabet-for-beginners", "aap-tum-tu-hindi"]) {
+  const html = fs.readFileSync("learn/" + guide + "/index.html", "utf8");
+  const notice = html.match(/<aside class="pg-note" role="note">[\s\S]*?<\/aside>/i)?.[0];
+  check(guide + ": the shared spelling note is not a lesson fingerprint",
+    !!notice && B.proseOf("Before" + notice + "After") === "Before After");
+  check(guide + ": a note with original material is retained",
+    !!notice && B.proseOf(notice.replace("</aside>", "<p>Original example</p></aside>")).includes("Original example"));
+}
+
 const INDEX = "data/copy-index.json";
 if (!fs.existsSync(INDEX)) {
   console.log("FAIL  " + INDEX + " missing — run: node tools/build-copy-index.js");

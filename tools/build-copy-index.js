@@ -84,6 +84,18 @@ const decode = (s) => s
   .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
   .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)));
 
+/* The spelling notice shared by Hindi guides can fill a whole pasted
+   paragraph. Match its two stock wordings exactly after stripping markup.
+   Any edited note or extra prose still belongs to the page. */
+const spellingNotices = new Set([
+  "The author and reviewer of this guide are not independently recorded.",
+  "These guides are written and typed by hand, and",
+].map(intro => "A note on the Hindi spellings " + intro +
+  " Devanagari is easy to get slightly wrong — a missing matra, the wrong nukta, a halant in the wrong place." +
+  " If a word here looks off to you, trust a native speaker over this page, and please tell us so it gets fixed." +
+  " The romanised spellings are a guide to the sound, not a standard — Hindi has no single agreed romanisation," +
+  " so you will see shukriya and shukriyaa both used."));
+
 /* The text a reader sees, and nothing else: no scripts, no styles, no
    comments, no noscript fallbacks, no navigation chrome. */
 function proseOf(html) {
@@ -97,6 +109,10 @@ function proseOf(html) {
   s = s.replace(/<noscript[\s\S]*?<\/noscript>/gi, " ");
   s = s.replace(/<!--[\s\S]*?-->/g, " ");
   s = s.replace(/<(header|footer|nav)\b[\s\S]*?<\/\1>/gi, " ");
+  s = s.replace(/<aside class="pg-note" role="note">[\s\S]*?<\/aside>/gi, (note) => {
+    const text = note.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+    return spellingNotices.has(text) ? " " : note;
+  });
   s = s.replace(/<[^>]+>/g, " ");
   s = decode(s);
   return s.replace(/\s+/g, " ").trim();
