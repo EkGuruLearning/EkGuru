@@ -49,6 +49,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
+const { verifyLayout } = require("./lib/standalone-pages");
 const { loadSite } = require("./lib/site-data");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -596,10 +597,14 @@ function main() {
   };
 
   const pages = walk(".", []).sort();
-  let written = 0, stale = 0, injected = 0, aligned = 0, oldChrome = 0;
+  let standalone = 0, written = 0, stale = 0, injected = 0, aligned = 0, oldChrome = 0;
 
   for (const file of pages) {
     const html = fs.readFileSync(file, "utf8");
+    if (verifyLayout(file.split(path.sep).join("/"), html)) {
+      standalone++;
+      continue;
+    }
     const res = rebuild(html, file, shell, dict);
     if (res === null) continue;
     const stats = res.stats;
@@ -621,7 +626,7 @@ function main() {
   }
 
   if (!written && !stale) {
-    console.log(`ok    all ${pages.length} page(s) carry the same header and footer`);
+    console.log(`ok    all ${pages.length - standalone} shared layouts and ${standalone} standalone layouts verified`);
   } else {
     console.log(`${check ? "stale: " : "updated: "} ${stale || written} page(s)` +
       ` (${injected} got the shell, ${aligned} refreshed` +

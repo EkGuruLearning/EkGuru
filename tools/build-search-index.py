@@ -29,7 +29,7 @@ SECTION_ORDER = [
     "Tool", "Tutor", "Vocabulary",
 ]
 
-BOOK_HUBS = {'books/': 'free hindi picture book printable hindi pdf hindi books for kids hindi kitab हिंदी किताब first words', 'books/hindi-books-bundle/': '10-book bundle book set ages 0–3 hindi board book toddler baby picture story hindi kitab हिंदी किताब', 'books/hindi-alphabet-books-for-kids/': 'hindi alphabet books ages 3–6 swar vyanjan matras barakhadi devanagari हिंदी वर्णमाला'}
+BOOK_HUBS = {'books/': 'free hindi picture book printable hindi pdf hindi books for kids hindi kitab हिंदी किताब first words shabd hindi word readers hinglish roman hindi topic vocabulary शब्द भाग मात्राएँ फल जानवर पक्षी राजस्थान', 'books/hindi-books-bundle/': '10-book bundle book set ages 0–3 hindi board book toddler baby picture story hindi kitab हिंदी किताब', 'books/hindi-alphabet-books-for-kids/': 'hindi alphabet books ages 3–6 swar vyanjan matras barakhadi devanagari हिंदी वर्णमाला'}
 
 def load_index():
     with open(INDEX, encoding="utf-8") as f:

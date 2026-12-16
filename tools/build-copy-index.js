@@ -43,6 +43,7 @@
 "use strict";
 
 const fs = require("fs");
+const { previewUrl } = require("./lib/standalone-pages");
 const path = require("path");
 const crypto = require("crypto");
 
@@ -147,7 +148,7 @@ function build() {
        as "partly ours" against its own page. */
     const words = text ? text.toLowerCase().split(" ") : [];
     if (words.length < MIN_WORDS) continue;
-    const url = file.replace(/(^|\/)index\.html$/, "$1").replace(/\\/g, "/");
+    const url = previewUrl(file.split(path.sep).join("/"), html) || file.replace(/(^|\/)index\.html$/, "$1").replace(/\\/g, "/");
     pages.push({
       u: url,
       t: titleOf(html),
