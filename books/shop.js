@@ -14,7 +14,86 @@ const payBookButton = byId('pay-book-now');
 const currencyPreferenceKey = 'ekguru:book-currency';
 const rates = new Map([['USD', 1]]);
 const razorpayCurrencies = new Set(['USD', 'INR', 'EUR', 'GBP', 'CAD', 'AUD', 'SGD', 'AED', 'NZD', 'JPY']);
+const hindiCollections = ['hindi-words', 'hindi-library'];
+const romanTitles = {
+  "shabd-1": "Hindi words vocabulary",
+  "shabd-2": "Hindi words vocabulary",
+  "hindi-fruits": "Phal",
+  "hindi-vegetables": "Sabziyaan",
+  "hindi-flowers": "Phool",
+  "hindi-trees": "Ped",
+  "hindi-animals": "Jaanvar",
+  "hindi-birds": "Pakshi",
+  "hindi-insects": "Keet",
+  "hindi-aquatic-life": "Jal ke jeev",
+  "hindi-reptiles": "Sareesrip",
+  "hindi-dry-fruits": "Sookhe meve",
+  "hindi-food": "Bhojan",
+  "hindi-spices": "Masaale",
+  "hindi-drinks": "Pey",
+  "hindi-kitchen": "Rasoi",
+  "hindi-home": "Ghar kee cheezen",
+  "hindi-clothes": "Kapde",
+  "hindi-accessories": "Saaj-saamaan",
+  "hindi-stationery": "Likhne ka saamaan",
+  "hindi-school-library": "School aur pustakaalay",
+  "hindi-vehicles": "Vaahan",
+  "hindi-professions": "Kaam aur peshe",
+  "hindi-buildings": "Imaaraten",
+  "hindi-tools": "Auzaar",
+  "hindi-electronics": "Electronic upkaran",
+  "hindi-music": "Vaadya yantra",
+  "hindi-sports": "Khel",
+  "hindi-toys": "Khilaune",
+  "hindi-nature": "Prakriti",
+  "hindi-weather": "Mausam",
+  "hindi-space": "Antariksh",
+  "hindi-festivals": "Tyohaar",
+  "hindi-culture": "Bhaarateey sanskriti",
+  "hindi-farming": "Khetee",
+  "hindi-health": "Svaasthya",
+  "hindi-body": "Mera shareer",
+  "hindi-rajasthan": "Tab aur ab"
+};
 const descriptions = {
+  "shabd-1": "Start with 676 Hindi words grouped by vowel sign. Sound out each word, then read it with the Roman spelling and English meaning.",
+  "shabd-2": "Keep reading with 1,965 additional words. Follow the letter breakdowns and read each Hindi example sentence aloud.",
+  "hindi-fruits": "Name the fruits in a basket. Read each Hindi name, then cover the English meaning and try it from memory.",
+  "hindi-vegetables": "Make a shopping list in Hindi. Pick five vegetables and say which ones you would put in a curry.",
+  "hindi-flowers": "Learn flower names in Hindi, then find a bloom you recognise by its shape or colour.",
+  "hindi-trees": "Read the names of familiar trees. Which ones can you spot on a walk near home?",
+  "hindi-animals": "Meet animals from farms, forests and grasslands. Say their Hindi names and sort them by habitat.",
+  "hindi-birds": "Practise the names of birds. Choose one and describe its beak, colours or call.",
+  "hindi-insects": "Explore the small creatures around a garden. Read each name aloud and look for familiar sounds.",
+  "hindi-aquatic-life": "Discover Hindi names for creatures that live in water. Which can you name without the English hint?",
+  "hindi-reptiles": "Read about reptiles and compare how they move. Try saying three new names from memory.",
+  "hindi-dry-fruits": "Learn the Hindi names of nuts and dried fruits. Make a list of ingredients for a festive snack.",
+  "hindi-food": "Build a menu in Hindi with everyday meals, snacks and sweets. Read the dishes aloud with a partner.",
+  "hindi-spices": "Explore the spice box in Hindi. Choose a dish and name the spices you would use.",
+  "hindi-drinks": "Learn the names of drinks and practise asking for a favourite in Hindi.",
+  "hindi-kitchen": "Read the names of utensils and kitchen equipment. Match each object to a cooking task.",
+  "hindi-home": "Take a room-by-room word hunt. Point to familiar things at home and name them in Hindi.",
+  "hindi-clothes": "Practise clothing words in Hindi. Pick what you would wear on a hot day or a cold evening.",
+  "hindi-accessories": "Name the accessories people wear or carry. Describe one by its shape and use.",
+  "hindi-stationery": "Pack a pencil case in Hindi. Read the words for writing, drawing and organising supplies.",
+  "hindi-school-library": "Explore the classroom and library in Hindi. Name the things you need to find and borrow a book.",
+  "hindi-vehicles": "Read the names of vehicles and group them by travel on roads, rails, water or in the air.",
+  "hindi-professions": "Meet people at work. Practise saying the name of a profession and describing what that person does.",
+  "hindi-buildings": "Learn building names in Hindi and describe places you pass on the way to school.",
+  "hindi-tools": "Build a workshop vocabulary. Match each tool to the job it helps a person do.",
+  "hindi-electronics": "Read Hindi words for everyday devices and describe what you use each one for.",
+  "hindi-music": "Explore musical instruments in Hindi. Which ones make sound with strings, air or a beat?",
+  "hindi-sports": "Learn the names of sports and games. Explain a favourite game to a partner in Hindi.",
+  "hindi-toys": "Name the toys you recognise, then choose a favourite and explain how you play with it.",
+  "hindi-nature": "Read about land, water and landscapes. Draw a scene and label it with Hindi words.",
+  "hindi-weather": "Build a weather vocabulary. Look out of the window and give a short forecast in Hindi.",
+  "hindi-space": "Explore the sky and space in Hindi. Choose an object and practise describing it aloud.",
+  "hindi-festivals": "Learn festival names and talk about a celebration you know using new Hindi words.",
+  "hindi-culture": "Explore words for Indian traditions, clothing, food and the arts. Tell a story about one familiar custom.",
+  "hindi-farming": "Learn the language of the farm, from seeds and tools to fields and harvests.",
+  "hindi-health": "Practise everyday health words. Name familiar supplies and describe the people who help us stay well.",
+  "hindi-body": "Find body parts and internal organs on labelled diagrams. Read their Hindi names and learn what they do.",
+  "hindi-rajasthan": "Compare 20 pairs from everyday life, then discover 16 features of Rajasthan and learn their Hindi names.",
   '02': 'Build everyday Hindi vocabulary with photographs, Roman pronunciation and English meanings.',
   '03': 'Practise simple greetings, questions and everyday phrases in Hindi.',
   '04': 'Explore familiar actions and opposite words through pictures and short prompts.',
@@ -209,7 +288,7 @@ function renderBookDetails(product, resetForm = false) {
   renderProductPage(product);
   const preview = byId('book-details-preview');
   preview.hidden = bundle;
-  preview.textContent = product.collection === 'hindi-letters' ? 'Open two sample pages' : 'View watermarked contents';
+  preview.textContent = ['hindi-letters', ...hindiCollections].includes(product.collection) ? 'Open two sample pages' : 'View watermarked contents';
   if (!bundle) preview.href = './previews/' + product.id + '.jpg';
   else preview.removeAttribute('href');
   const included = byId('book-details-included');
@@ -366,7 +445,7 @@ byId('gallery-lightbox').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||
 function renderProductPage(product) {
   byId('product-crumb-title').textContent = product.title;
   void loadGalleryExtras(product);
-  const highlights=[isCollection(product)?product.bookCount+' individual PDF downloads':'Printable digital learning book','Preview available sample pages before purchase','Designed for '+product.age];
+  const highlights=[isCollection(product)?product.bookCount+' individual PDF downloads':'Printable digital learning book','Preview available sample pages before purchase',hindiCollections.includes(product.collection) ? product.age : 'Designed for '+product.age];
   byId('product-highlights').replaceChildren(...highlights.map(t=>element('li',t)));
   byId('product-availability-text').textContent=canPurchase(product)?(methods.length?'Available to purchase online':'Request a payment link'):'Preview only — not currently for sale';
   byId('product-buy-actions').append(payBookButton);
@@ -463,7 +542,7 @@ function filterCatalogue() {
   const category = byId('book-category').value;
   const sort = byId('book-sort').value;
   const products = new Map(catalogue.map((p,i)=>[String(p.id),{p,i}]));
-  const sections = ['hindi-letters','classic-set','ages-0-3','ages-3-6','other'];
+  const sections = ['hindi-letters',...hindiCollections,'classic-set','ages-0-3','ages-3-6','other'];
   let count = 0;
   for (const id of sections) {
     const section=byId(id);
@@ -471,13 +550,13 @@ function filterCatalogue() {
       const item=products.get(card.dataset.book)?.p;
       const bundle=item && isCollection(item);
       const categoryMatch=category==='all'||(category==='bundles'&&bundle)||(!bundle&&category===id);
-      const haystack=normalizeSearch([item?.title,item?.age,descriptions[item?.id],item?.id,item?.collection,({swar:'स्वर vowel',vyanjan:'व्यंजन consonant',barakhadi:'बारहखड़ी matra',ginti:'गिनती counting numbers'})[item?.id],...(item&&isCollection(item)?bundleMembers(item).map(m=>m.title):[])].join(' '));
+      const haystack=normalizeSearch([item?.title,item?.age,romanTitles[item?.id],descriptions[item?.id],item?.id,item?.collection,({swar:'स्वर vowel',vyanjan:'व्यंजन consonant',barakhadi:'बारहखड़ी matra',ginti:'गिनती counting numbers'})[item?.id],...(item&&isCollection(item)?bundleMembers(item).map(m=>m.title):[])].join(' '));
       card.hidden=!(item&&categoryMatch&&words.every(word=>haystack.includes(word)));
       if(!card.hidden)count++;
     }
     section.hidden=![...section.querySelectorAll('[data-book]')].some(card=>!card.hidden);
   }
-  for (const id of ['letter-books','books','books-ages-3-6','other-books']) {
+  for (const id of ['letter-books',...hindiCollections.map(id=>id+'-books'),'books','books-ages-3-6','other-books']) {
     const grid=byId(id);
     const cards=[...grid.children];
     cards.sort((a,b)=>{
@@ -733,7 +812,7 @@ function productCard(product) {
     description.append(label);
   }
   description.append(heading, element('p', product.age, 'detail'));
-  if (['hindi-letters', 'classics'].includes(product.collection)) {
+  if (['hindi-letters', 'classics', ...hindiCollections].includes(product.collection)) {
     description.append(element('p', descriptions[product.id], 'synopsis'));
   }
   if (bundle) {
@@ -756,7 +835,7 @@ function productCard(product) {
     image.decoding = 'async';
     image.alt = '';
     art.append(image);
-    const preview = element('a', product.collection === 'hindi-letters' ? 'Preview two pages' : 'Preview contents', 'contents-preview');
+    const preview = element('a', ['hindi-letters', ...hindiCollections].includes(product.collection) ? 'Preview two pages' : 'Preview contents', 'contents-preview');
     preview.href = './previews/' + product.id + '.jpg';
     preview.target = '_blank';
     preview.rel = 'noopener';
@@ -797,6 +876,12 @@ function renderCatalogue(products, sampleVisible = false) {
   const books = products.filter(product => /^\d\d$/.test(product.id) && product.id !== '01' && product.collection!=='ages-3-6' && !letters.includes(product));
   const olderBooks = products.filter(product => product.collection === 'ages-3-6' && !letters.includes(product));
   const known=new Set([...letters,...books,...olderBooks,bundle,classics].filter(Boolean).map(p=>p.id));
+  for (const id of hindiCollections) {
+    const titles = products.filter(p => p.collection === id);
+    titles.forEach(book => known.add(book.id));
+    byId(id+'-books').replaceChildren(...titles.map(productCard));
+    byId(id).hidden = !titles.length;
+  }
   const other=products.filter(p=>!known.has(p.id)&&p.id!=='01');
   byId('other-books').replaceChildren(...other.map(productCard));
   byId('book-search-suggestions').replaceChildren(...[...new Set(products.map(p=>p.title).filter(Boolean))].map(title=>{const option=element('option');option.value=title;return option;}));
@@ -812,6 +897,10 @@ function renderCatalogue(products, sampleVisible = false) {
   byId('ages-3-6').hidden = !olderBooks.length;
   filterCatalogue();
   updateShopControls();
+  if (!activeOrder && hindiCollections.includes(location.hash.slice(1))) {
+    const target = byId(location.hash.slice(1));
+    if (!target.hidden) target.scrollIntoView();
+  }
   if (!activeOrder && location.hash === '#classic-set' && classics) byId('classic-set').scrollIntoView();
   if (!activeOrder && location.hash === '#hindi-letters' && letters.length) byId('hindi-letters').scrollIntoView();
   if (scrollToOlderBooks && olderBooks.length) {
