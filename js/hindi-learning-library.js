@@ -18,6 +18,13 @@
     var jump = root.querySelector('#hll-jump'), number = root.querySelector('#hll-number');
     var jumpNote = root.querySelector('#hll-jump-note');
     var items = [], index = 0;
+    // Meaning distractors only come from the same level. Index that source once
+    // instead of scanning the full 1,540-item collection on every card render.
+    var wordsByLevel = Object.create(null);
+    data.items.forEach(function (item) {
+      if (item.kind !== 'word') return;
+      (wordsByLevel[item.level] || (wordsByLevel[item.level] = [])).push(item);
+    });
     function element(tag, text, cls) {
       var el = document.createElement(tag);
       if (text !== undefined) el.textContent = text;
@@ -73,7 +80,7 @@
     function meaningPractice(item) {
       // Ask about the printed source gloss, not every possible meaning of a word.
       var key = function (text) { return text.normalize('NFC').trim().toLowerCase(); };
-      var candidates = data.items.filter(function (x) { return x.kind === 'word' && x.level === item.level && key(x.en) !== key(item.en); });
+      var candidates = (wordsByLevel[item.level] || []).filter(function (x) { return key(x.en) !== key(item.en); });
       var choices = [item], glosses = [key(item.en)];
       // Stable, distributed distractors make repeat attempts reproducible without a new store.
       var seed = parseInt(item.id.slice(-6), 16);

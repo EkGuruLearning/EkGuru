@@ -56,6 +56,9 @@ def strip(raw):
 
 def learning_code(rel):
     parts = rel.split('/')
+    if (len(parts) > 2 and parts[:2] == ['src', 'course-practice-previews']
+            and parts[2].split('.')[0] in REGISTRY):
+        return parts[2].split('.')[0]
     if parts[0] == 'languages' and len(parts) > 2 and parts[1] in REGISTRY: return parts[1]
     if parts[0] == 'learn' and len(parts) > 2 and parts[1] in SLUG_CODE: return SLUG_CODE[parts[1]]
     if parts[0] == 'learn' and len(parts) > 2 and parts[1] in WORLD_GUIDE_CODES: return WORLD_GUIDE_CODES[parts[1]]

@@ -741,8 +741,8 @@ GLOBAL_NAV = [
      "The long-form answers: where to start, how lessons work, what things cost."),
     ("contact/", "Talk to a person",
      "Ask about lessons, report a mistake on a page, or say hello. A human replies."),
-    ("about/", "Who runs EkGuru",
-     "One person in Jaipur, no investor, no support desk. How it works and how it makes money."),
+    ("about/", "About EkGuru and its founder",
+     "Founded and maintained by Prakash in Jaipur. Explore the mission, learning resources and independent tutor directory."),
 ]
 
 

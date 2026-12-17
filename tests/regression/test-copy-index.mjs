@@ -59,6 +59,8 @@ const check = (name, ok, extra) => {
   const decorated = '<h1>Lesson</h1><!-- ekguru:ultra-byline:start -->\n<p>Shared author and date</p>\n<!-- ekguru:ultra-byline:end -->\n<p>Own learning example.</p><!-- ekguru:ultra-appearance:start -->\n<section>Theme and journal controls</section>\n<!-- ekguru:ultra-appearance:end -->\n';
   check('generated chrome never changes a page fingerprint', B.proseOf(plain) === B.proseOf(decorated));
   check('generated chrome exclusion accepts CRLF files', B.proseOf(plain) === B.proseOf(decorated.replaceAll('\n', '\r\n')));
+  const inlineDecorated = '<h1>Lesson</h1><!-- ekguru:ultra-byline:start -->\n<p>Shared author and date</p>\n<!-- ekguru:ultra-byline:end -->\n<p>Own learning example.</p>';
+  check('generated chrome exclusion works when a marker shares the heading line', B.proseOf(plain) === B.proseOf(inlineDecorated));
   check('ordinary authored text outside generated slots remains owned', B.proseOf('<p>Own text</p><!-- normal comment --><p>More own text</p>') === 'Own text More own text');
 }
 
@@ -141,7 +143,12 @@ for (const url of TARGETS) {
   const words = B.proseOf(fs.readFileSync(url + "index.html", "utf8"))
     .toLowerCase().split(" ").filter(Boolean);
   const whole = words.join(" ");
-  const para = words.slice(80, 140).join(" ");
+  /* The alphabet guide and its related consonant guide intentionally share
+     the same editorial spelling caveat near the top. Exercise a distinctive
+     instructional passage on that page rather than expecting shared caveat
+     copy to identify one page as the sole source. */
+  const paraStart = url === "learn/hindi-alphabet-for-beginners/" ? 200 : 80;
+  const para = words.slice(paraStart, paraStart + 60).join(" ");
   const line = words.slice(300, 325).join(" ");
 
   const full = score(whole);

@@ -1,0 +1,29 @@
+/* About page: warm, responsive accents that respect EkGuru's light/dark/contrast themes. */
+.about-hero{margin:1.25rem 0 2rem;padding:clamp(1.25rem,4vw,2.5rem);border:1px solid var(--line,#ded9e8);border-radius:1.25rem;background:linear-gradient(135deg,#fff7e8 0%,#f2f5ff 100%);color:#211b38}
+.about-hero h1{max-width:20ch;margin:.2rem 0 1rem;font-size:clamp(2rem,5vw,3.35rem);line-height:1.08;letter-spacing:-.035em}
+.about-hero-lede{max-width:68ch;font-size:1.08rem;line-height:1.7}
+.about-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.2rem}
+.about-actions .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.7rem 1rem;border-radius:.7rem;text-decoration:none;font-weight:700}
+.about-actions .btn-primary{background:#b45309;color:#fff}
+.about-actions .btn-outline{border:2px solid #314b91;color:#263d78;background:#fff}
+.about-story,.about-offers,.about-faq{margin:2.25rem 0}
+.founder-card{display:grid;grid-template-columns:88px minmax(0,1fr);gap:1rem;align-items:start;margin:1.5rem 0;padding:1.25rem;border:1px solid var(--line,#ded9e8);border-radius:1rem;background:var(--card,#fff)}
+.founder-card h2{margin:.15rem 0 .6rem}
+.founder-avatar{display:flex;min-height:88px;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;border-radius:50%;background:linear-gradient(145deg,#fde7bf,#dce6ff);color:#263d78;font-weight:800}
+.founder-avatar span{font-size:1.65rem;letter-spacing:.02em}
+.founder-avatar small{font-size:.67rem}
+@media(max-width:520px){.founder-card{grid-template-columns:1fr}.founder-avatar{width:88px}}
+.about-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1rem;margin-top:1rem}
+.about-card{padding:1.15rem;border:1px solid var(--line,#ded9e8);border-radius:1rem;background:var(--card,#fff);box-shadow:0 6px 22px #211b380d}
+.about-card h3{margin:.55rem 0;font-size:1.14rem;line-height:1.35}
+.about-card p{line-height:1.6}
+.about-card a{font-weight:700;color:#314b91}
+.about-card-icon{font-size:1.5rem}
+.about-faq-item{padding:.9rem 0;border-bottom:1px solid var(--line,#ded9e8)}
+.about-faq-item h3{margin:.25rem 0 .45rem;font-size:1.08rem}
+.about-faq-item p{margin:.25rem 0;line-height:1.65}
+html[data-theme="dark"] .about-hero,html[data-theme="contrast"] .about-hero{background:var(--eg-soft);color:var(--eg-ink)}
+html[data-theme="dark"] .about-actions .btn-primary,html[data-theme="contrast"] .about-actions .btn-primary{background:var(--eg-accent);color:var(--eg-accent-contrast)}
+html[data-theme="dark"] .about-actions .btn-outline,html[data-theme="contrast"] .about-actions .btn-outline{background:var(--eg-surface);color:var(--eg-ink);border-color:var(--eg-line)}
+html[data-theme="dark"] .about-card a,html[data-theme="contrast"] .about-card a{color:var(--eg-accent)}
+@media(prefers-reduced-motion:reduce){.about-card{scroll-behavior:auto}}

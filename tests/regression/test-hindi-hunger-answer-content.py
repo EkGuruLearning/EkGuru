@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
 PAGE = ROOT / "answers/how-to-say-i-am-hungry-in-hindi/index.html"
 RELATED_PAGE = ROOT / "answers/how-to-say-i-am-learning-hindi/index.html"
 COURSE = ROOT / "data/courses/phase-2/hi_A2.json"

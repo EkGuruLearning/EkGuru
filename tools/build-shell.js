@@ -123,6 +123,8 @@ const NAV = [
   ["Home", "nav.home", "home"],
   ["Learn", "nav.learn", "learn"],
   ["Tutors", "nav.tutors", "findTutors"],
+  ["Books", "nav.books", "books"],
+  ["Kids’ Notes", "nav.kidsNotes", "kidsNotes"],
   ["About", "nav.about", "about"],
   ["Contact", "nav.contact", "contact"],
 ];
@@ -142,6 +144,8 @@ const COLUMNS = [
     ["Hindi topics — all 34 chapters", "ftr.topics", "topics"],
     ["Interactive tools", "ftr.tools", "tools"],
     ["Daily Hindi — 30 days", "ftr.daily", "daily"],
+    ["Hindi books & e-books", "ftr.books", "books"],
+    ["Hindi notes for kids", "ftr.kidsNotes", "kidsNotes"],
     ["Questions answered", "ftr.ask", "ask"],
     ["Short answers", "ftr.answers", "answers"],
     ["Published country guides", "ftr.countries", "countries"],
@@ -149,7 +153,6 @@ const COLUMNS = [
   ["Contact & legal", "ftr.legal", [
     ["Contact form", "ftr.contactForm", "contact"],
     ["EMAIL", "", "email"],
-    ["SUPPORT_EMAIL", "", "supportEmail"],
     ["About EkGuru", "ftr.about2", "about"],
     ["Privacy policy", "ftr.privacy", "privacy"],
     ["Terms of use", "ftr.terms", "terms"],
@@ -173,7 +176,7 @@ const SOCIALS = [
 ];
 
 const TARGETS = {
-  home: "index.html", findTutors: "find-tutors.html", join: "join.html",
+  home: "index.html", findTutors: "find-tutors.html", join: "join/",
   courses: "courses/index.html", byCountry: "courses/by-country/index.html", learn: "learn/", support: "support/index.html",
   search: "search/", tutorDir: "tutor/", locations: "hindi-tutor/",
   guides: "learn/",
@@ -181,7 +184,7 @@ const TARGETS = {
      the footer link lands on the hub's topics section directly. */
   topics: "learn/hindi/#hh-topics", tools: "toolbox/", daily: "daily-hindi/",
   ask: "ask/", answers: "answers/", countries: "learn/countries/",
-  contact: "contact/", about: "about/", privacy: "privacy/",
+  contact: "contact/", about: "about/", books: "books/", kidsNotes: "kids-notes/", privacy: "privacy/",
   terms: "terms/", monetization: "monetization-disclosure/", disclaimer: "disclaimer/", copyright: "copyright/",
   cookies: "cookie-policy/",
   /* 17 Nov 2026 — owner: "ek Hindi se hi khulna chahiye"; 18 Nov: "learn mein
@@ -286,13 +289,6 @@ function footerHTML(p, shell, loc, dict) {
   const renderLink = ([en, key, target]) => {
     if (target === "email") {
       return `      <a href="mailto:${esc(shell.email)}">${esc(shell.email)}</a>`;
-    }
-    /* Domain mailbox. Delivery of this address was not re-tested in
-       this build; the form and the address above remain the monitored
-       inbox. Both are listed so the public contact is not only a
-       personal Gmail. */
-    if (target === "supportEmail") {
-      return `      <a href="mailto:support@ekguru.shop">support@ekguru.shop</a>`;
     }
     return "      " + anchor(href(target), en, key, L(en, key), loc);
   };

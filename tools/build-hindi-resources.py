@@ -7,6 +7,7 @@ here for printing. No network service, login, or JavaScript is needed to print.
 from pathlib import Path
 from html import escape
 import importlib.util
+import re
 import sys
 
 from lib.hindi_resources import worksheet_content, hindi_spans
@@ -58,9 +59,7 @@ def page(title, description, path, body, noindex=False):
 <title>{title} | EkGuru</title><meta name="description" content="{description}"><meta name="robots" content="{robots}">
 <link rel="canonical" href="{canonical}"><meta property="og:type" content="article"><meta property="og:title" content="{title} | EkGuru"><meta property="og:description" content="{description}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="https://ekguru.shop/images/og-cover.jpg">
 <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/css/hindi-resources.css">
-</head><body><a class="eg-skip" href="#main">Skip to content</a><header class="eg-resource-header"><nav aria-label="Main navigation"><a href="/">EkGuru</a><a href="/learn/hindi/">Learn Hindi</a><a href="/materials/">Materials</a><a href="/books/">Books</a><a href="/find-tutors.html">Tutors</a></nav></header>
-<main id="main" class="eg-resource">{body}</main>
-<footer class="eg-resource-footer"><a href="/contact/">Contact</a> · <a href="/editorial-policy/">Editorial policy</a> · EkGuru — One Student. One Goal. One Guru.</footer></body></html>
+</head><body><main id="main" class="eg-resource">{body}</main></body></html>
 '''
     raw, _ = ads.apply_policy(path, raw)
     return ultra.transform(raw, path, metadata)
@@ -77,12 +76,23 @@ def outputs():
     }
 
 
+def without_site_shell(text):
+    """The shared shell is layered on after this content generator runs."""
+    text = re.sub(r'<!-- ekguru:shell-(?:header|footer):start -->[\s\S]*?'
+                  r'<!-- ekguru:shell-(?:header|footer):end -->', '', text)
+    text = re.sub(r'(?<=<body>)\s+', '', text)
+    text = re.sub(r'\s+(?=</body>)', '', text)
+    text = re.sub(r'(<!-- ekguru:ultra-appearance:end -->)\s*</body>', r'\1\n</body>', text)
+    return text
+
+
 def main():
     check = '--check' in sys.argv
     stale = []
     for name, text in outputs().items():
         path = ROOT / name
-        if not path.exists() or path.read_text(encoding='utf-8') != text:
+        current = without_site_shell(path.read_text(encoding='utf-8')) if path.exists() else None
+        if current != text:
             stale.append(name)
             if not check:
                 path.parent.mkdir(parents=True, exist_ok=True)

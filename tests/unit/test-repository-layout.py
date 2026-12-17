@@ -51,8 +51,13 @@ class RepositoryLayoutTests(unittest.TestCase):
                 file = source / relative
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text('public fixture')
+            previews = list(DEPLOY.preview_files())
+            for _, _, stem in previews:
+                file = source / 'src/course-practice-previews' / (stem + '.html')
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text('preview fixture')
             with patch.object(DEPLOY, 'ROOT', str(source)):
-                self.assertEqual(DEPLOY.build(str(output)), len(public))
+                self.assertEqual(DEPLOY.build(str(output)), len(public) + len(previews))
             for directory in internal:
                 self.assertFalse((output / directory).exists(), directory)
             for relative in public:

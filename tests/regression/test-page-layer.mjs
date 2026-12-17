@@ -45,6 +45,15 @@ const pages = [];
 const CONTAINER = /<div class="(art|qw|aw)(["\s])/;
 const V200 = /class="xp-/;
 const ON_LAYER = /<div class="[^"]*\bpw-legacy\b/;
+// The page-layer builder deliberately preserves these generator-owned first-paint
+// subsets. They are not duplicated authored page CSS and must not be counted as
+// page-only CSS or as rules re-grown after layer extraction.
+const MANAGED_CRITICAL = /^<style\s+id="(?:(?:hindi|materials)-hub|contact|sushila-profile|swar(?:-storybook)?|worksheets(?:-storybook)?|beginner(?:-storybook)?|alphabet(?:-storybook)?|vowels(?:-storybook)?|consonants(?:-storybook)?|barakhadi(?:-storybook)?|name-guide(?:-storybook)?|bengali-worksheets(?:-storybook)?|gujarati-worksheets(?:-storybook)?|kannada-worksheets(?:-storybook)?|malayalam-worksheets(?:-storybook)?|marathi-worksheets(?:-storybook)?|learn-index|kids-question|preply-question)-critical"\s*>/;
+function authoredStyles(html) {
+  return [...html.matchAll(/<style[^>]*>[\s\S]*?<\/style>/g)]
+    .filter((m) => !MANAGED_CRITICAL.test(m[0]))
+    .map((m) => m[0]);
+}
 const members = pages.filter((p) => {
   const h = read(p);
   return CONTAINER.test(h) && !V200.test(h);
@@ -56,18 +65,25 @@ console.log(`\n1. the pages themselves (${members.length} on the layer)\n`);
 const notMarked = members.filter((p) => !ON_LAYER.test(read(p)));
 ok("every page-layer page carries .pw-legacy", notMarked.length === 0, notMarked.slice(0, 4).join(", "));
 
-const doubled = members.filter((p) => (read(p).match(/pw-legacy/g) || []).length > 1);
-ok("no page was marked twice", doubled.length === 0, doubled.slice(0, 4).join(", "));
+const doubled = members.filter((p) => {
+  const marked = [...read(p).matchAll(/\bclass="([^"]*)"/g)]
+    .filter((m) => m[1].split(/\s+/).includes("pw-legacy"));
+  return marked.length > 1;
+});
+ok("no page was marked twice in its HTML class attributes", doubled.length === 0,
+  doubled.slice(0, 4).join(", "));
 
-const withCss = members.filter((p) => /<style[^>]*>[\s\S]*?\{/.test(read(p)));
+const withCss = members.filter((p) => authoredStyles(read(p)).some((style) => /\{/.test(style)));
 /* The residual is deliberate: a handful of pages have a component that exists
    on no other page (.cc-* on the two contexts pages, one #xx-srs-card prompt
-   per review page). It is reported by the tool and kept here as a ceiling —
-   if this number grows, someone is re-growing a copy of the stylesheet. */
+   per review page). Generator-owned first-paint critical subsets are excluded:
+   the page-layer builder explicitly preserves those and verifies their source
+   hash. The remaining authored residual stays under this ceiling. */
 ok(`at most 20 pages keep page-only CSS (found ${withCss.length})`, withCss.length <= 20,
   withCss.slice(0, 5).join(", "));
 
-const grew = members.filter((p) => /<style[^>]*>[\s\S]*?\b(hs-card|lang-cell|pg-note|prevnext|linklist)\b[\s\S]*?\{/.test(read(p)));
+const grew = members.filter((p) => authoredStyles(read(p))
+  .some((style) => /\b(hs-card|lang-cell|pg-note|prevnext|linklist)\b[\s\S]*?\{/.test(style)));
 ok("no page re-grew its own copy of the layer's rules", grew.length === 0, grew.slice(0, 4).join(", "));
 
 console.log("\n2. the two bands\n");

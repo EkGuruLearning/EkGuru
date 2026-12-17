@@ -52,6 +52,7 @@ async function page({catalogueAvailable = true, catalogFx = fx, catalogue = prod
   window.addEventListener('error', event => assert.fail(event.error || event.message));
   // jsdom has no modal top layer, so model its open/close state here.
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  window.HTMLDialogElement.prototype.show = function () { this.open = true; };
   window.HTMLDialogElement.prototype.close = function () {
     this.open = false;
     setImmediate(() => this.dispatchEvent(new window.Event('close')));
@@ -115,13 +116,12 @@ async function waitFor(predicate) {
   assert.fail('Timed out waiting for the receipt');
 }
 
-test('book detail submits the selected title and contact details with the USD price kept separate', async () => {
-  const {document, requests, close} = await page();
+test('a shareable book URL opens details and submits contact details with catalogue USD kept separate', async () => {
+  const {document, requests, close} = await page({query: '?book=02'});
   try {
     const currency = document.getElementById('display-currency');
     currency.value = 'INR';
     currency.dispatchEvent(new document.defaultView.Event('change'));
-    document.querySelector('#books .book-title-button').click();
     assert.ok(document.getElementById('book-details').open);
     assert.equal(document.getElementById('book-details-title').textContent, 'My First Hindi Words');
     assert.match(document.getElementById('book-details-price').textContent, /270.*INR/);
@@ -161,7 +161,7 @@ test('the shareable form requests the last book or bundle selected', async () =>
     assert.ok(modal.open);
     assert.ok(form.hidden);
     assert.ok(modal.contains(document.getElementById('display-currency')));
-    assert.deepEqual([...picker.options].map(option => option.value), ['', '02', '03', 'bundle']);
+    assert.deepEqual([...picker.options].map(option => option.value), ['', 'bundle', '02', '03']);
 
     picker.value = '03';
     change();
@@ -186,16 +186,16 @@ test('the shareable form requests the last book or bundle selected', async () =>
   }
 });
 
-test('both age collections stay requestable if live prices and rates are unavailable', async () => {
+test('a failed live catalogue shows a retry state rather than stale availability or prices', async () => {
   const {document, close} = await page({catalogueAvailable: false, rememberedCurrency: 'INR'});
   try {
-    assert.equal(document.querySelectorAll('#books .book-card').length, 9);
-    assert.equal(document.querySelectorAll('#books-ages-3-6 .book-card').length, 6);
-    document.querySelector('#books .book-art').click();
-    assert.equal(document.getElementById('book-details-price').textContent, 'Price confirmed by email');
-    assert.ok(!document.getElementById('payment-link-request').querySelector('[type="submit"]').disabled);
-    assert.ok(document.getElementById('pay-book-now').hidden);
-    assert.match(document.getElementById('currency-status').textContent, /INR is temporarily unavailable/);
+    assert.equal(document.querySelectorAll('#books [data-book]').length, 0);
+    assert.equal(document.querySelectorAll('#books-ages-3-6 [data-book]').length, 0);
+    assert.equal(document.getElementById('retry-catalogue').hidden, false);
+    assert.match(document.getElementById('catalogue-status').textContent, /could not load/i);
+    assert.equal(document.getElementById('payment-link-request').hidden, true);
+    assert.equal(document.getElementById('pay-book-now').hidden, true);
+    assert.equal(document.getElementById('payment-link-product').options.length, 1);
   } finally {
     close();
   }
@@ -211,33 +211,35 @@ test('the ages 3–6 collection link scrolls to the books after the catalogue lo
   }
 });
 
-test('the ages 3–6 PDFs are separate from the ages 0–3 bundle and can open directly', async () => {
-  const {document, close} = await page({catalogue: collections, query: '?book=306-06'});
+test('individual ages 3–6 books and bundle previews stay separate on direct URLs', async () => {
+  const individual = await page({catalogue: collections, query: '?book=306-06'});
+  const bundle = await page({catalogue: collections, query: '?book=bundle'});
   try {
-    assert.equal(document.querySelectorAll('#books .book-card').length, 9);
-    assert.equal(document.querySelectorAll('#books-ages-3-6 .book-card').length, 6);
-    assert.match(document.querySelector('#books-ages-3-6 img').getAttribute('src'), /covers\/306-01\.jpg$/);
+    const {document} = individual;
     assert.equal(document.getElementById('book-details-title').textContent, 'Hindi practice 6');
     assert.match(document.getElementById('book-details-preview').href, /previews\/306-06\.jpg$/);
     assert.match(document.getElementById('book-details-price').textContent, /900.*INR/);
     assert.equal(document.querySelector('#request-book option[value="Hindi practice 6"]').textContent, 'Hindi practice 6');
-    document.getElementById('close-book-details').click();
-    await turn();
-    document.querySelector('#bundle .book-title-button').click();
-    assert.equal(document.querySelectorAll('#book-details-included li').length, 10);
-    assert.doesNotMatch(document.getElementById('book-details-included').textContent, /Hindi practice/);
+
+    const bundleDocument = bundle.document;
+    assert.equal(bundleDocument.getElementById('book-details-title').textContent, 'Complete Hindi PDF Bundle');
+    assert.equal(bundleDocument.querySelectorAll('#bundle-preview-grid .bundle-preview-card').length, 10);
+    assert.match(bundleDocument.getElementById('bundle-preview-summary').textContent, /10 included titles/);
+    assert.equal(bundleDocument.getElementById('book-details-included').hidden, true);
+    assert.doesNotMatch(bundleDocument.getElementById('bundle-preview-grid').textContent, /Hindi practice/);
   } finally {
-    close();
+    individual.close();
+    bundle.close();
   }
 });
 
 test('checkout persists currency, requires a compatible gateway, and uses the Razorpay order amount', async () => {
-  const {document, orders, checkouts, close} = await page({catalogue: collections, gateways: ['cashfree', 'razorpay']});
+  const {document, orders, checkouts, close} = await page({catalogue: collections, query: '?book=306-01', gateways: ['cashfree', 'razorpay']});
   try {
     const currency = document.getElementById('display-currency');
     const change = node => node.dispatchEvent(new document.defaultView.Event('change'));
     assert.equal(currency.value, 'INR');
-    document.querySelector('#books-ages-3-6 .book-art').click();
+    assert.ok(document.getElementById('book-details').open);
     assert.equal(currency.parentElement.parentElement.id, 'book-details-currency');
     document.getElementById('pay-book-now').click();
     await turn();
@@ -277,12 +279,12 @@ test('checkout persists currency, requires a compatible gateway, and uses the Ra
 
 test('an old catalogue stays in USD and checkout keeps a previously selected unavailable currency visible', async () => {
   const old = await page({catalogFx: null, gateways: ['cashfree']});
-  const returning = await page({catalogFx: null, gateways: ['cashfree'], rememberedCurrency: 'INR'});
+  const returning = await page({catalogFx: null, gateways: ['cashfree'], rememberedCurrency: 'INR', query: '?book=02'});
   try {
     assert.equal(old.document.getElementById('display-currency').value, 'USD');
     const {document} = returning;
     assert.equal(document.getElementById('display-currency').value, 'INR');
-    document.querySelector('#books .book-title-button').click();
+    assert.ok(document.getElementById('book-details').open);
     assert.match(document.getElementById('book-details-price').textContent, /3\.00 USD/);
     document.getElementById('pay-book-now').click();
     assert.ok(document.querySelector('#payment-form button[type="submit"]').disabled);
