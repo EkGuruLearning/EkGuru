@@ -8,20 +8,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Browse printable Hindi books for beginners and families. Preview Hindi vowels and consonants, picture words, handwriting practice and early reading.">
-  <title>Hindi Books for Beginners | Swar, Vyanjan &amp; Printable PDFs | EkGuru</title>
+  <link rel="preconnect" href="https://checkout.ekguru.shop" crossorigin>
+  <link rel="preload" href="https://checkout.ekguru.shop/catalog" as="fetch" crossorigin>
+  <meta name="description" content="Learn Hindi with Devanagari, Roman Hindi and English. Find picture books, barakhadi, numbers and vocabulary for beginners, families and Hindi tutors.">
+  <title>Learn Hindi Online | Hindi Books for Beginners &amp; Tutors | EkGuru</title>
   <link rel="canonical" href="https://ekguru.shop/books/">
-  <meta property="og:title" content="Printable Hindi Books for Beginners | EkGuru">
-  <meta property="og:description" content="Browse printable Hindi books for beginners and families. Preview Hindi vowels and consonants, picture words, handwriting practice and early reading.">
+  <meta property="og:title" content="Hindi Books for Beginners &amp; Tutors | EkGuru">
+  <meta property="og:description" content="Learn Hindi with Devanagari, Roman Hindi and English. Find picture books, barakhadi, numbers and vocabulary for beginners, families and Hindi tutors.">
   <meta property="og:url" content="https://ekguru.shop/books/">
   <meta property="og:image" content="https://ekguru.shop/images/logo.svg">
   <meta property="og:type" content="website">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/style.min.css">
-  <link rel="stylesheet" href="./shop.css?v=secure-cart-billing-20261214-6">
+  <link rel="stylesheet" href="./shop.css?v=reader-20261217-2">
   <script defer src="../js/site-config.js"></script>
   <script defer src="../js/intake.js"></script>
-  <script defer src="./shop.js?v=hindi-library-20261216-1"></script>
+  <script defer src="./shop.js?v=reader-20261217-2"></script>
   <script defer src="./requests.js?v=secure-cart-billing-20261214-6"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
@@ -57,9 +59,9 @@
       <p id="receipt-message" role="status"></p>
       <section id="receipt-billing" hidden aria-labelledby="receipt-billing-title"><h3 id="receipt-billing-title">Payment receipt</h3><ul id="receipt-billing-items"></ul><p id="receipt-billing-subtotal"></p><p><strong id="receipt-billing-total"></strong></p></section>
       <div id="receipt-downloads" hidden>
-        <h3 id="receipt-download-heading" hidden>Download PDFs</h3>
+        <h3 id="receipt-download-heading" hidden>Open your books</h3>
         <ul id="downloads"></ul>
-        <p>Download links are valid for 7 days after payment.</p>
+        <p><strong id="receipt-code"></strong> Keep this code private. Use it to open your books in one browser at a time.</p>
       </div>
       <button class="button" id="check-payment" type="button" hidden>Check payment status</button>
       <p class="receipt-reference">Order reference <bdi id="receipt-order-id"></bdi> · <a href="/contact/">Order support</a></p>
@@ -68,7 +70,7 @@
       <div>
         <p class="eyebrow">EkGuru Hindi Learning Series</p>
         <h1 id="page-title">Learn Hindi, one letter at a time</h1>
-        <p class="lede">Point to a picture, say the word and trace the letter. Printable A4 books bring Hindi, Roman Hindi and English together on the page.</p>
+        <p class="lede">Read पानी, say <em>paani</em>, then ask for a glass of water. Learn with Devanagari, Roman Hindi and English, one word at a time.</p>
         <div class="hero-actions">
           <a class="button" href="#catalogue">Explore the books</a>
           <a href="#classic-set" data-listing="classic-16" hidden>16-book collection</a>
@@ -79,11 +81,12 @@
     </section>
     <section id="catalogue" aria-labelledby="catalogue-heading">
       <div class="section-header">
-        <h2 id="catalogue-heading">Shop Hindi PDFs</h2>
-        <p>Explore our printable editions, preview real pages and find the right book for your learning goals.</p>
+        <h2 id="catalogue-heading">Choose a Hindi book</h2>
+        <p><span lang="hi">चित्र देखिए, शब्द बोलिए और अपना वाक्य बनाइए।</span> Explore the sample pages before you buy.</p>
+        <details class="tutor-guide"><summary>Teaching Hindi online or at home?</summary><p>Start with a sound in Swar or Vyanjan. Use Barakhadi to turn क into का and कि. For conversation practice, pick a topic your learner knows, such as food. Ask <span lang="hi">आपको क्या पसंद है?</span> (Aapko kya pasand hai? What do you like?) Then have the learner answer with a new word.</p><p>Choose a book below and share its public preview with your student. Each purchase is for personal reading in one browser at a time.</p></details>
         <button class="button" id="open-payment-request" type="button" hidden>Request a payment link</button>
       </div>
-      <div class="store-trust" aria-label="About our books"><span>Digital PDF editions</span><span>Preview before purchase</span><span>Payment through available gateways</span><a href="/contact/">Customer support</a></div>
+      <div class="store-trust" aria-label="About our books"><span>Read online · No paid PDF downloads</span><span>Preview before purchase</span><span>Payment through available gateways</span><a href="/contact/">Customer support</a></div>
       <nav class="store-quick-nav" aria-label="Bookshop categories"><button type="button" data-shop-category="all" aria-pressed="true">All books</button><button type="button" data-shop-category="hindi-letters" aria-pressed="false">Letters &amp; numbers</button><button type="button" data-shop-category="hindi-words" aria-pressed="false">Shabd</button><button type="button" data-shop-category="hindi-library" aria-pressed="false">Topic books</button><button type="button" data-shop-category="ages-0-3" aria-pressed="false">Ages 0–3</button><button type="button" data-shop-category="ages-3-6" aria-pressed="false">Ages 3–6</button><button type="button" data-shop-category="bundles" aria-pressed="false">Collections</button><button type="button" data-shop-category="free" aria-pressed="false">Free sample</button></nav>
       <div class="store-shopping-tools"><button type="button" class="store-secondary" data-shop-open="saved">♡ Saved books <span data-shop-count="saved">0</span></button><button type="button" class="store-secondary" data-shop-open="compare">Compare <span data-shop-count="compare">0</span>/3</button><button type="button" class="store-secondary" data-shop-open="recent">Recently viewed</button><button type="button" class="store-secondary bag-open" data-shop-open="bag">Shopping bag <span data-shop-count="bag">0</span></button></div>
       <div class="store-toolbar">
@@ -202,7 +205,7 @@
       </form>
       <noscript><p>Enable JavaScript for the form or <a href="/contact/">contact EkGuru</a> about a book.</p></noscript>
     </section>
-    <p class="shop-policies"><a href="/contact/">Order support</a><a href="/terms/#pdf-refunds">PDF refund policy</a></p>
+    <p class="shop-policies"><a href="/contact/">Order support</a><a href="/terms/#pdf-refunds">Book refund policy</a></p>
   </main>
   <dialog id="book-details" aria-labelledby="book-details-title">
     <div class="dialog-inner">
@@ -217,7 +220,7 @@
       <div id="book-details-product" hidden>
         <div class="product-gallery" id="product-gallery" hidden>
           <div id="product-thumbnails" class="product-thumbs" aria-label="Product images"></div>
-          <div class="gallery-stage"><button id="product-zoom" type="button" aria-label="Enlarge selected product image"><img id="product-main-image" alt="" width="438" height="620"></button>
+          <div class="gallery-stage"><button id="product-zoom" type="button" aria-label="Enlarge selected product image"><img id="product-main-image" fetchpriority="high" alt="" width="438" height="620"></button>
           <div class="gallery-controls"><button id="gallery-prev" type="button" aria-label="Previous image">‹</button><span id="gallery-position" aria-live="polite"></span><button id="gallery-next" type="button" aria-label="Next image">›</button></div><p id="gallery-caption"></p><p class="gallery-hint">Select an image to enlarge it.</p></div>
         </div>
         <div class="product-copy">
@@ -225,18 +228,18 @@
           <p id="book-details-age" class="detail"></p>
           <a href="#product-reviews" id="product-rating-top" class="product-rating">Customer reviews</a>
           <h3 class="product-subheading">About this book</h3><p id="book-details-description"></p><ul id="product-highlights" class="product-highlights"></ul>
-          <dl class="product-specs"><div><dt>Format</dt><dd>Digital PDF</dd></div><div><dt>Publisher</dt><dd>EkGuru</dd></div><div><dt>Delivery</dt><dd>Download after payment confirmation</dd></div></dl>
+          <dl class="product-specs"><div><dt>Format</dt><dd>View-only ebook</dd></div><div><dt>Publisher</dt><dd>EkGuru</dd></div><div><dt>Delivery</dt><dd>Private link and reading code</dd></div></dl>
           <ul id="book-details-included" hidden></ul>
           <a id="bundle-preview-jump" class="contents-preview" href="#bundle-previews" hidden>See all included books and previews ↓</a>
           <a id="book-details-preview" class="contents-preview" target="_blank" rel="noopener">Preview contents</a>
         </div>
-        <aside class="product-buybox"><p class="eyebrow">Digital edition</p><p id="book-details-price" class="price"></p><div id="product-buy-actions"></div><a id="product-request-link" href="#payment-link-request" class="button store-outline" hidden>Request a payment link</a><p id="product-availability-text"></p><ul class="purchase-facts"><li>Digital PDF edition</li><li>Download after confirmed payment</li><li>No physical shipping</li></ul><a href="/terms/#pdf-refunds">PDF refund policy</a><br><a href="/contact/">Order support</a></aside>
+        <aside class="product-buybox"><p class="eyebrow">Digital edition</p><p id="book-details-price" class="price"></p><div id="product-buy-actions"></div><a id="product-request-link" href="#payment-link-request" class="button store-outline" hidden>Request a payment link</a><p id="product-availability-text"></p><ul class="purchase-facts"><li>Read online in one browser at a time</li><li>No PDF downloads or printing</li><li>No physical shipping</li></ul><a href="/terms/#pdf-refunds">Book refund policy</a><br><a href="/contact/">Order support</a></aside>
       </div>
       <p id="book-payment-availability" class="request-note" hidden>Razorpay checkout is currently unavailable. You can send EkGuru a request for this book below.</p>
       <button class="button" id="pay-book-now" type="button" hidden>Pay now</button>
       <form id="payment-link-request" method="post" aria-labelledby="payment-link-heading" hidden>
         <h3 id="payment-link-heading">Request a payment link</h3>
-        <p class="request-note">After checking your request, EkGuru will email you the payment link. The PDF is sent after payment is confirmed.</p>
+        <p class="request-note">After checking your request, EkGuru will email you the payment link. After payment confirmation, use your private link and code to read online.</p>
         <label>Your name<input name="name" autocomplete="name" maxlength="80" required></label>
         <label>Email for your payment link<input name="email" type="email" autocomplete="email" maxlength="120" required></label>
         <label>Phone with country code<input name="phone" type="tel" autocomplete="tel" maxlength="25" placeholder="+91 98765 43210" required></label>
@@ -248,14 +251,14 @@
       <p id="payment-link-status" role="status" aria-live="polite" tabindex="-1"></p>
       <section id="bundle-previews" class="product-section" hidden aria-labelledby="bundle-previews-heading">
         <div class="bundle-preview-header"><div><p class="eyebrow">Inside this collection</p><h3 id="bundle-previews-heading">Explore every included book</h3><p id="bundle-preview-summary"></p></div><a href="#book-details-title">Back to product details ↑</a></div>
-        <p class="detail">Select any cover or sample page to enlarge it. Only public previews are shown; complete paid PDFs are delivered after payment confirmation.</p>
+        <p class="detail">Select any cover or sample page to enlarge it. These pages are public samples. The complete books open in your private online reader after payment.</p>
         <div id="bundle-preview-grid" class="bundle-preview-grid"></div>
       </section>
       <section id="product-reviews" class="product-section" hidden aria-labelledby="product-reviews-heading">
         <h3 id="product-reviews-heading">Customer reviews</h3><div id="product-review-summary" role="status"></div><div class="review-filter" id="review-filter" hidden><label for="review-sort">Sort reviews</label><select id="review-sort"><option value="recent">Most recent</option><option value="high">Highest rating</option><option value="low">Lowest rating</option></select><label for="review-rating-filter">Rating</label><select id="review-rating-filter"><option value="all">All ratings</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></div><div id="product-review-list"></div>
         <details class="review-write"><summary>Write a verified purchase review</summary>
         <p>Only customers with a confirmed purchase of this book may review it. Verify your order first.</p>
-        <form id="review-verify-form"><label>Order reference<input name="order" maxlength="36" autocomplete="off" required></label><label>Purchase email<input name="email" type="email" maxlength="254" autocomplete="email"></label><label>Private PDF download link from your purchase email (required if your checkout session is unavailable)<input name="proof" type="url" maxlength="500" autocomplete="off"></label><button class="button" type="submit">Verify purchase</button></form>
+        <form id="review-verify-form"><label>Order reference<input name="order" maxlength="36" autocomplete="off" required></label><label>Purchase email<input name="email" type="email" maxlength="254" autocomplete="email"></label><label>Private book link from your purchase email (required if your checkout session is unavailable)<input name="proof" type="url" maxlength="500" autocomplete="off"></label><button class="button" type="submit">Verify purchase</button></form>
         <p id="review-verify-status" role="status"></p>
         <form id="product-review-form" hidden>
           <fieldset><legend>Your rating</legend><div class="review-stars"><label><input type="radio" name="stars" value="1" required><span aria-hidden="true">★</span><span class="review-star-label">1 star</span></label><label><input type="radio" name="stars" value="2" required><span aria-hidden="true">★</span><span class="review-star-label">2 stars</span></label><label><input type="radio" name="stars" value="3" required><span aria-hidden="true">★</span><span class="review-star-label">3 stars</span></label><label><input type="radio" name="stars" value="4" required><span aria-hidden="true">★</span><span class="review-star-label">4 stars</span></label><label><input type="radio" name="stars" value="5" required><span aria-hidden="true">★</span><span class="review-star-label">5 stars</span></label></div></fieldset>
@@ -267,7 +270,7 @@
           <button class="button" type="submit">Submit review</button><p id="product-review-status" role="status"></p>
         </form></details>
       </section>
-      <div id="mobile-purchase-bar" class="mobile-purchase-bar" hidden><div><span>Digital PDF</span><strong id="mobile-purchase-price"></strong></div><button type="button" class="button" id="mobile-purchase-action">Buy now</button></div>
+      <div id="mobile-purchase-bar" class="mobile-purchase-bar" hidden><div><span>Read online</span><strong id="mobile-purchase-price"></strong></div><button type="button" class="button" id="mobile-purchase-action">Buy now</button></div>
       <section id="product-related" class="product-section" hidden aria-labelledby="product-related-heading"><h3 id="product-related-heading">Explore more books</h3><div id="product-related-grid" class="book-grid"></div></section>
     </div>
   </dialog>
@@ -284,11 +287,11 @@
       <div id="checkout-currency"></div>
       <form id="payment-form">
         <label>Full name<input name="name" autocomplete="name" maxlength="80" required></label>
-        <label>Email for your download<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Email for your books and reading code<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
         <label>Payment gateway<select name="gateway" required></select></label>
         <label id="phone-label" hidden>Phone with country code<input name="phone" type="tel" autocomplete="tel" maxlength="25" placeholder="+91 98765 43210"></label>
         <p class="purchase-policy">We save your contact details and purchase history to deliver your books and help with your order. <a href="/privacy/" target="_blank" rel="noopener">Privacy policy</a>.</p>
-        <p class="purchase-policy">PDF purchases are final except where required by law. <a href="/terms/#pdf-refunds" target="_blank" rel="noopener">Read the refund policy</a>.</p>
+        <p class="purchase-policy">Online reading only. One browser per order at a time. No PDF downloads or printing. Purchases are final except where required by law. <a href="/terms/#pdf-refunds" target="_blank" rel="noopener">Read the refund policy</a>.</p>
         <p id="checkout-status" role="status"></p>
         <button class="button pay" type="submit">Continue to payment</button>
       </form>

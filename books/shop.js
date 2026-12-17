@@ -109,13 +109,14 @@ const descriptions = {
   '306-04': 'Build and read Hindi words as you practise vowel marks (matras).',
   '306-05': 'Read barakhadi and practise the sounds made by consonants and vowel signs.',
   '306-06': 'Recognize half letters and joined consonants in everyday Hindi words.',
-  bundle: 'The original ten printable PDFs, from a first photo book to early reading.',
+  bundle: 'The original ten digital books, from a first photo book to early reading.',
   barakhadi: 'Practise Hindi consonant and vowel-sign combinations to build reading confidence.',
   ginti: 'Explore Hindi numbers and counting practice.',
   swar: 'Meet 11 Hindi vowels with picture words, sound comparisons and guided writing. Includes a read-aloud story, answer key and links to online pronunciation.',
   vyanjan: 'Learn 33 consonants in picture-led lessons. Practise hearing similar sounds, recognising letters and writing them. Includes a story and answers.',
-  'classic-16': 'One purchase includes the original ten PDFs and all six ages 3–6 titles, including the first photo book. You get 16 individual downloads. The two new Hindi letter books are sold separately.',
+  'classic-16': 'One purchase includes the original ten books and all six ages 3–6 titles, including the first photo book. Open each book in the private reader. The Hindi Learning Series is sold separately.',
 };
+const edition = {"swar":{"title":"Hindi Vowels | हिंदी के स्वर","subtitle":"Swar for Beginners with Pictures and Writing Practice","pages":36,"paras":["Start with अ and आ. Use familiar pictures to remember the sounds of Hindi vowels, say each one aloud and practise writing it.","स्वर सुनकर पहचानें। अ और आ के लिए एक-एक शब्द बोलिए।","Point to a picture before reading the letter. Can you recall the sound without looking at the Roman spelling?"]},"vyanjan":{"title":"Hindi Consonants | हिंदी के व्यंजन","subtitle":"Vyanjan, Letter Sounds and Writing Practice","pages":88,"paras":["Can you hear the difference between क and ख? Meet the consonants in Devanagari, connect them with familiar words and practise their shapes.","एक अक्षर चुनिए, उसकी ध्वनि बोलिए और उसका आकार लिखकर देखिए।","Work through a small group at a time. Ask a partner to say a letter and see if you can find it on the page."]},"barakhadi":{"title":"Hindi Barakhadi | हिंदी की बारहखड़ी","subtitle":"How Vowel Signs Change Hindi Syllables","pages":100,"paras":["Start with क. Add a vowel sign and listen to yourself say का, कि and की. See how matras change the sound and shape of a syllable.","क से का, कि और की कैसे बनते हैं? एक ही व्यंजन पर अलग-अलग मात्राएँ लगाकर पढ़िए।","For learners who already recognise the letters, this is a bridge from individual sounds to reading words. Follow one row and try it again with a different consonant."]},"ginti":{"title":"Hindi Numbers | हिंदी की गिनती","subtitle":"Ginti from 0 to 100 in Hindi and English","pages":128,"paras":["How do you say 23 in Hindi? Match digits with their Hindi names and practise counting from zero to one hundred.","एक से सौ तक गिनती बोलिए। अब कोई भी संख्या चुनकर उसे अंकों और शब्दों में पहचानिए।","Try a number out of order, say its name and find it again on the page. Use prices, house numbers or a calendar for a short lesson at home."]},"shabd-1":{"title":"My First Hindi Words, Part 1 | शब्दों की दुनिया भाग १","subtitle":"676 Words Grouped by Matra and Length","pages":228,"paras":["Join घ and र to read घर (ghar, home). Then read यह मेरा घर है। A short sentence helps a new reader remember what the word means.","अक्षर जोड़कर घर पढ़िए। फिर मात्रा बदलकर नए शब्दों की आवाज़ पहचानिए।","Choose a vowel sign, start with two-letter words and move on to longer ones. The 676 entries pair Devanagari with Roman Hindi and English so that you can practise alone or with a teacher."]},"shabd-2":{"title":"Hindi Word Reader, Part 2 | शब्दों की दुनिया भाग २","subtitle":"1,965 New Words with Pronunciation Guides and Examples","pages":420,"paras":["Ready for a longer Hindi word? Start with आम (aam, mango), notice the letters and read the example aloud. Then move through longer words at your own pace.","मात्रा के अनुसार अपना पाठ चुनिए। छोटे शब्दों से शुरू करके लंबे शब्द और उनके उदाहरण पढ़िए।","This second reader adds 1,965 words to Part 1. Entries are grouped by vowel sign and length, with letter breakdowns, Roman Hindi, English meanings and short Hindi examples."]},"hindi-fruits":{"title":"Fruits in Hindi | फल","subtitle":"100 Hindi Words with Roman Hindi and English Meanings","pages":35,"paras":["Name the fruits in a basket. Read each Hindi name, then cover the English meaning and try it from memory.","आम और सेब के बीजों में क्या फ़र्क है? अपनी टोकरी के फलों के नाम हिंदी में बोलिए।","Try these words aloud — आम (aam, mango) and सेब (seb, apple). Pair the Hindi script with the Roman spelling, then use the English meaning to check your answer. Take turns with a family member or tutor."]},"hindi-vegetables":{"title":"Vegetables in Hindi | सब्ज़ियाँ","subtitle":"100 Hindi Words with Roman Hindi and English Meanings","pages":35,"paras":["Make a shopping list in Hindi. Pick five vegetables and say which ones you would put in a curry.","आज की सब्ज़ी के लिए क्या खरीदेंगे? बाज़ार की सूची हिंदी में बनाइए।","Try these words aloud — आलू (aaloo, potato) and प्याज (pyaaj, onion). Choose one word you already know and one that is new. Read both in Devanagari, then use the Roman spelling and English meaning to check yourself."]},"hindi-flowers":{"title":"Flowers in Hindi | फूल","subtitle":"75 Hindi Words with Roman Hindi and English Meanings","pages":28,"paras":["Learn flower names in Hindi, then find a bloom you recognise by its shape or colour.","रंग और आकार देखकर फूल पहचानिए। अपने पसंदीदा फूल का नाम बोलिए।","Try these words aloud — गुलाब (gulaab, rose) and कमल (kamal, lotus). Read the Hindi example, check the English meaning and ask a partner to use one of the words in a question."]},"hindi-trees":{"title":"Trees in Hindi | पेड़","subtitle":"75 Hindi Words with Roman Hindi and English Meanings","pages":28,"paras":["Read the names of familiar trees. Which ones can you spot on a walk near home?","अपने आसपास के पेड़ों को पहचानिए और उनकी पत्तियों का वर्णन कीजिए।","Try these words aloud — नीम (neem, neem) and पीपल (peepal, sacred fig). For a five-minute lesson, choose three entries. Read the Devanagari, check the Roman spelling and try to recall the meanings with the English hidden."]},"hindi-animals":{"title":"Animals in Hindi | जानवर","subtitle":"200 Hindi Words with Roman Hindi and English Meanings","pages":66,"paras":["Meet animals from farms, forests and grasslands. Say their Hindi names and sort them by habitat.","खेत, घास के मैदान और जंगल में रहने वाले जानवरों को अलग-अलग समूहों में रखिए।","Try these words aloud — गाय (gaay, cow) and भैंस (bhains, water buffalo). Pair the Hindi script with the Roman spelling, then use the English meaning to check your answer. Take turns with a family member or tutor."]},"hindi-birds":{"title":"Birds in Hindi | पक्षी","subtitle":"150 Hindi Words with Roman Hindi and English Meanings","pages":52,"paras":["Practise the names of birds. Choose one and describe its beak, colours or call.","चोंच और पंखों को ध्यान से देखिए। कौन-सा पक्षी आपने घर के पास देखा है?","Try these words aloud — मोर (mor, peacock) and मोरनी (mornee, peahen). Choose one word you already know and one that is new. Read both in Devanagari, then use the Roman spelling and English meaning to check yourself."]},"hindi-insects":{"title":"Insects in Hindi | कीट","subtitle":"100 Hindi Words with Roman Hindi and English Meanings","pages":35,"paras":["Explore the small creatures around a garden. Read each name aloud and look for familiar sounds.","बगीचे के छोटे जीवों को पहचानिए। किसी एक कीट की चाल का वर्णन कीजिए।","Try these words aloud — चींटी (cheentee, ant) and काली चींटी (kaalee cheentee, black ant). Read the Hindi example, check the English meaning and ask a partner to use one of the words in a question."]},"hindi-aquatic-life":{"title":"Aquatic Animals in Hindi | जल के जीव","subtitle":"100 Hindi Words with Roman Hindi and English Meanings","pages":35,"paras":["Discover Hindi names for creatures that live in water. Which can you name without the English hint?","पानी में रहने वाले जीवों में क्या अंतर है? उनके नाम पढ़कर बोलिए।","Try these words aloud — मछली (machhlee, fish) and सुनहरी मछली (sunahree machhlee, goldfish). For a five-minute lesson, choose three entries. Read the Devanagari, check the Roman spelling and try to recall the meanings with the English hidden."]},"hindi-reptiles":{"title":"Reptiles in Hindi | सरीसृप","subtitle":"50 Hindi Words with Roman Hindi and English Meanings","pages":21,"paras":["Read about reptiles and compare how they move. Try saying three new names from memory.","कौन रेंगता है और कौन तैरता है? सरीसृपों के नाम और उनका चलना समझिए।","Try these words aloud — साँप (saanp, snake) and नाग (naag, cobra). Pair the Hindi script with the Roman spelling, then use the English meaning to check your answer. Take turns with a family member or tutor."]},"hindi-dry-fruits":{"title":"Nuts and Dried Fruit in Hindi | सूखे मेवे","subtitle":"50 Hindi Words with Roman Hindi and English Meanings","pages":21,"paras":["Learn the Hindi names of nuts and dried fruits. Make a list of ingredients for a festive snack.","घर की किसी मिठाई के लिए सूखे मेवों की सूची बनाइए।","Try these words aloud — बादाम (baadaam, almond) and काजू (kaajoo, cashew). Choose one word you already know and one that is new. Read both in Devanagari, then use the Roman spelling and English meaning to check yourself."]},"hindi-food":{"title":"Food in Hindi | भोजन","subtitle":"200 Hindi Words with Roman Hindi and English Meanings","pages":66,"paras":["Build a menu in Hindi with everyday meals, snacks and sweets. Read the dishes aloud with a partner.","नाश्ते से लेकर रात के खाने तक अपनी पसंद के व्यंजन चुनिए।","Try these words aloud — रोटी (rotee, flatbread) and चावल (chaaval, cooked rice). Read the Hindi example, check the English meaning and ask a partner to use one of the words in a question."]},"hindi-spices":{"title":"Spices in Hindi | मसाले","subtitle":"75 Hindi Words with Roman Hindi and English Meanings","pages":28,"paras":["Explore the spice box in Hindi. Choose a dish and name the spices you would use.","मसाले की डिब्बी खोलिए। किन मसालों को आप खुशबू से पहचान सकते हैं?","Try these words aloud — हल्दी (haldee, turmeric) and धनिया (dhaniyaa, coriander seeds). For a five-minute lesson, choose three entries. Read the Devanagari, check the Roman spelling and try to recall the meanings with the English hidden."]},"hindi-drinks":{"title":"Drinks in Hindi | पेय","subtitle":"50 Hindi Words with Roman Hindi and English Meanings","pages":21,"paras":["Learn the names of drinks and practise asking for a favourite in Hindi.","किसी मेहमान से पूछिए कि वे क्या पीना पसंद करेंगे।","Try these words aloud — पानी (paanee, water) and दूध (doodh, milk). Pair the Hindi script with the Roman spelling, then use the English meaning to check your answer. Take turns with a family member or tutor."]},"hindi-kitchen":{"title":"Kitchen Utensils in Hindi | रसोई","subtitle":"150 Hindi Words with Roman Hindi and English Meanings","pages":52,"paras":["Read the names of utensils and kitchen equipment. Match each object to a cooking task.","खाना बनाने से परोसने तक किन बर्तनों की ज़रूरत पड़ती है?","Try these words aloud — थाली (thaalee, plate) and कटोरी (katoree, small bowl). Choose one word you already know and one that is new. Read both in Devanagari, then use the Roman spelling and English meaning to check yourself."]},"hindi-home":{"title":"Around the House in Hindi | घर की चीज़ें","subtitle":"200 Hindi Words with Roman Hindi and English Meanings","pages":66,"paras":["Take a room-by-room word hunt. Point to familiar things at home and name them in Hindi.","एक कमरा चुनिए और उसमें रखी पाँच चीज़ों के नाम बोलिए।","Try these words aloud — दरवाज़ा (darvaaza, door) and खिड़की (khidkee, window). Read the Hindi example, check the English meaning and ask a partner to use one of the words in a question."]},"hindi-clothes":{"title":"Clothes in Hindi | कपड़े","subtitle":"150 Hindi Words with Roman Hindi and English Meanings","pages":52,"paras":["Practise clothing words in Hindi. Pick what you would wear on a hot day or a cold evening.","मौसम बदलने के साथ आपके कपड़े कैसे बदलते हैं?","Try these words aloud — कमीज़ (kameez, shirt) and पैंट (paint, trousers). For a five-minute lesson, choose three entries. Read the Devanagari, check the Roman spelling and try to recall the meanings with the English hidden."]},"hindi-accessories":{"title":"Accessories in Hindi | साज-सामान","subtitle":"100 Hindi Words with Roman Hindi and English Meanings","pages":35,"paras":["Name the accessories people wear or carry. Describe one by its shape and use.","घर से निकलते समय आप क्या पहनते हैं और क्या साथ ले जाते हैं?","Try these words aloud — चश्मा (chashma, glasses) and घड़ी (ghadee, watch). Pair the Hindi script with the Roman spelling, then use the English meaning to check your answer. Take turns with a family member or tutor."]},"hindi-stationery":{"title":"Stationery in Hindi | लिखने का सामान","subtitle":"100 Hindi Words with Roman Hindi and English Meanings","pages":35,"paras":["Pack a pencil case in Hindi. Read the words for writing, drawing and organising supplies.","अपना बस्ता खोलिए और लिखने या चित्र बनाने का सामान पहचानिए।","Try these words aloud — पेंसिल (pensil, pencil) and कलम (kalam, pen). Choose one word you already know and one that is new. Read both in Devanagari, then use the Roman spelling and English meaning to check yourself."]},"hindi-school-library":{"title":"School & Library in Hindi | स्कूल और पुस्तकालय","subtitle":"100 Hindi Words with Roman Hindi and English Meanings","pages":35,"paras":["Explore the classroom and library in Hindi. Name the things you need to find and borrow a book.","कक्षा से पुस्तकालय तक काम आने वाली चीज़ों के नाम पढ़िए।","Try these words aloud — श्यामपट्ट (shyaampatt, blackboard) and स्कूल बैग (skool baig, school bag). Read the Hindi example, check the English meaning and ask a partner to use one of the words in a question."]},"hindi-vehicles":{"title":"Vehicles in Hindi | वाहन","subtitle":"150 Hindi Words with Roman Hindi and English Meanings","pages":52,"paras":["Read the names of vehicles and group them by travel on roads, rails, water or in the air.","सड़क, रेल, पानी और आसमान में चलने वाले वाहनों को अलग कीजिए।","Try these words aloud — बस (bas, bus) and कार (kaar, car). For a five-minute lesson, choose three entries. Read the Devanagari, check the Roman spelling and try to recall the meanings with the English hidden."]},"hindi-professions":{"title":"Professions in Hindi | काम और पेशे","subtitle":"200 Hindi Words with Roman Hindi and English Meanings","pages":66,"paras":["Meet people at work. Practise saying the name of a profession and describing what that person does.","अपने आसपास के लोगों का काम समझिए और उनके पेशे का नाम बोलिए।","Try these words aloud — डॉक्टर (doktar, doctor) and शिक्षक (shikshak, teacher). Pair the Hindi script with the Roman spelling, then use the English meaning to check your answer. Take turns with a family member or tutor."]},"hindi-buildings":{"title":"Buildings in Hindi | इमारतें","subtitle":"150 Hindi Words with Roman Hindi and English Meanings","pages":52,"paras":["Learn building names in Hindi and describe places you pass on the way to school.","स्कूल जाते समय रास्ते में कौन-कौन सी इमारतें दिखाई देती हैं?","Try these words aloud — घर (ghar, house) and विद्यालय (vidyaalay, school). Choose one word you already know and one that is new. Read both in Devanagari, then use the Roman spelling and English meaning to check yourself."]},"hindi-tools":{"title":"Tools in Hindi | औज़ार","subtitle":"150 Hindi Words with Roman Hindi and English Meanings","pages":52,"paras":["Build a workshop vocabulary. Match each tool to the job it helps a person do.","किस काम के लिए कौन-सा औज़ार चुनेंगे? नाम को उसके उपयोग से जोड़िए।","Try these words aloud — हथौड़ा (hathaudaa, hammer) and आरी (aaree, hand saw). Read the Hindi example, check the English meaning and ask a partner to use one of the words in a question."]},"hindi-electronics":{"title":"Electronics in Hindi | इलेक्ट्रॉनिक उपकरण","subtitle":"150 Hindi Words with Roman Hindi and English Meanings","pages":52,"paras":["Read Hindi words for everyday devices and describe what you use each one for.","घर में इस्तेमाल होने वाले उपकरण पहचानिए और उनका काम बताइए।","Try these words aloud — मोबाइल फ़ोन (mobaail fon, mobile phone) and लैपटॉप (laiptop, laptop). For a five-minute lesson, choose three entries. Read the Devanagari, check the Roman spelling and try to recall the meanings with the English hidden."]},"hindi-music":{"title":"Musical Instruments in Hindi | वाद्य यंत्र","subtitle":"100 Hindi Words with Roman Hindi and English Meanings","pages":35,"paras":["Explore musical instruments in Hindi. Which ones make sound with strings, air or a beat?","तार, हवा और ताल से ध्वनि कैसे निकलती है? अलग-अलग वाद्य यंत्र पहचानिए।","Try these words aloud — तबला (tabla, tabla) and ढोलक (dholak, dholak). Pair the Hindi script with the Roman spelling, then use the English meaning to check your answer. Take turns with a family member or tutor."]},"hindi-sports":{"title":"Sports in Hindi | खेल","subtitle":"100 Hindi Words with Roman Hindi and English Meanings","pages":35,"paras":["Learn the names of sports and games. Explain a favourite game to a partner in Hindi.","अपने मनपसंद खेल को खेलने का तरीका किसी दोस्त को समझाइए।","Try these words aloud — क्रिकेट (kriket, cricket) and फुटबॉल (phutbol, football). Choose one word you already know and one that is new. Read both in Devanagari, then use the Roman spelling and English meaning to check yourself."]},"hindi-toys":{"title":"Toys in Hindi | खिलौने","subtitle":"100 Hindi Words with Roman Hindi and English Meanings","pages":35,"paras":["Name the toys you recognise, then choose a favourite and explain how you play with it.","बचपन का एक खिलौना चुनिए और बताइए कि आप उससे कैसे खेलते थे।","Try these words aloud — गुड़िया (gudiya, doll) and गेंद (gend, ball). Read the Hindi example, check the English meaning and ask a partner to use one of the words in a question."]},"hindi-nature":{"title":"Nature in Hindi | प्रकृति","subtitle":"150 Hindi Words with Roman Hindi and English Meanings","pages":52,"paras":["Read about land, water and landscapes. Draw a scene and label it with Hindi words.","किसी प्राकृतिक दृश्य का चित्र बनाइए और उसमें दिखने वाली चीज़ों के नाम लिखिए।","Try these words aloud — नदी (nadee, river) and पहाड़ (pahaad, mountain). For a five-minute lesson, choose three entries. Read the Devanagari, check the Roman spelling and try to recall the meanings with the English hidden."]},"hindi-weather":{"title":"Weather in Hindi | मौसम","subtitle":"75 Hindi Words with Roman Hindi and English Meanings","pages":28,"paras":["Build a weather vocabulary. Look out of the window and give a short forecast in Hindi.","खिड़की से बाहर देखिए। आज के मौसम का हाल दो वाक्यों में बताइए।","Try these words aloud — मौसम (mausam, weather) and बादल (baadal, cloud). Pair the Hindi script with the Roman spelling, then use the English meaning to check your answer. Take turns with a family member or tutor."]},"hindi-space":{"title":"Space in Hindi | अंतरिक्ष","subtitle":"100 Hindi Words with Roman Hindi and English Meanings","pages":35,"paras":["Explore the sky and space in Hindi. Choose an object and practise describing it aloud.","आसमान में क्या दिखाई देता है? अंतरिक्ष से जुड़े शब्द बोलकर देखिए।","Try these words aloud — सूर्य (soorya, Sun) and चंद्रमा (chandramaa, Moon). Choose one word you already know and one that is new. Read both in Devanagari, then use the Roman spelling and English meaning to check yourself."]},"hindi-festivals":{"title":"Festivals in Hindi | त्योहार","subtitle":"100 Hindi Words with Roman Hindi and English Meanings","pages":35,"paras":["Learn festival names and talk about a celebration you know using new Hindi words.","अपने घर में मनाए जाने वाले एक त्योहार की कहानी सुनाइए।","Try these words aloud — दीपावली (deepaavalee, Diwali) and होली (holee, Holi). Read the Hindi example, check the English meaning and ask a partner to use one of the words in a question."]},"hindi-culture":{"title":"Indian Culture in Hindi | भारतीय संस्कृति","subtitle":"200 Hindi Words with Roman Hindi and English Meanings","pages":66,"paras":["Explore words for Indian traditions, clothing, food and the arts. Tell a story about one familiar custom.","कपड़ों, खानपान और कलाओं के ज़रिए भारत की अलग-अलग परंपराएँ जानिए।","Try these words aloud — कठपुतली (kathputlee, string puppet) and घाघरा-चोली (ghaaghra-cholee, skirt and blouse). For a five-minute lesson, choose three entries. Read the Devanagari, check the Roman spelling and try to recall the meanings with the English hidden."]},"hindi-farming":{"title":"Agriculture in Hindi | खेती","subtitle":"150 Hindi Words with Roman Hindi and English Meanings","pages":52,"paras":["Learn the language of the farm, from seeds and tools to fields and harvests.","बीज बोने से फ़सल काटने तक किसान किन चीज़ों का इस्तेमाल करते हैं?","Try these words aloud — खेत (khet, field) and हल (hal, plough). Pair the Hindi script with the Roman spelling, then use the English meaning to check your answer. Take turns with a family member or tutor."]},"hindi-health":{"title":"Health in Hindi | स्वास्थ्य","subtitle":"100 Hindi Words with Roman Hindi and English Meanings","pages":35,"paras":["Practise everyday health words. Name familiar supplies and describe the people who help us stay well.","स्वास्थ्य से जुड़ी रोज़मर्रा की चीज़ों के नाम और उनके काम पहचानिए।","Try these words aloud — दवा (dava, medicine) and पट्टी (pattee, bandage). Choose one word you already know and one that is new. Read both in Devanagari, then use the Roman spelling and English meaning to check yourself."]},"hindi-body":{"title":"Body Parts and Organs in Hindi | मेरा शरीर","subtitle":"120 Hindi Words with Roman Hindi and English Meanings","pages":46,"paras":["Find body parts and internal organs on labelled diagrams. Read their Hindi names and learn what they do.","शरीर के बाहरी अंग और अंदरूनी अंग पहचानिए। दिल और फेफड़ों के काम में क्या अंतर है?","Try these words aloud — सिर (sir, head) and बाल (baal, hair). Read the Hindi example, check the English meaning and ask a partner to use one of the words in a question."]},"hindi-rajasthan":{"title":"Then and Now in Rajasthan | तब और अब","subtitle":"Everyday Hindi from Homes, Farms and Markets","pages":35,"paras":["Compare 20 pairs from everyday life, then discover 16 features of Rajasthan and learn their Hindi names.","राजस्थान के घर, बाज़ार और खेतों में पुराने और नए तरीकों को साथ-साथ देखिए।","What has changed in the way people cook, write and travel? Compare old and new ways of doing things. Follow the Rajasthan trail in Devanagari, Roman Hindi and English."]}};
 const canPurchase = item => Boolean(item && !item.previewOnly && Number.isSafeInteger(item.amountMinor) && item.amountMinor >= 100);
 const isCollection = item => item.bookCount > 1;
 const form = byId('payment-form');
@@ -268,7 +269,7 @@ function renderCheckout() {
 
 function renderBookDetails(product, resetForm = false) {
   detailProduct = product;
-  byId('book-details-title').textContent = product?.title || 'Request a payment link';
+  byId('book-details-title').textContent = edition[product?.id]?.title || product?.title || 'Request a payment link';
   byId('book-details-product').hidden = !product;
   byId('product-breadcrumb').hidden = !product;
   byId('product-reviews').hidden = !product;
@@ -282,7 +283,10 @@ function renderBookDetails(product, resetForm = false) {
   byId('book-details-currency').hidden = Boolean(product && !canPurchase(product));
   if (!product) {byId('bundle-previews').hidden=true;byId('bundle-preview-jump').hidden=true;renderProductShopping(null);return;}
   byId('book-details-age').textContent = product.age;
-  byId('book-details-description').textContent = descriptions[product.id] || 'Printable Hindi learning PDF.';
+  const about=byId('book-details-description'),copy=edition[product.id];
+  if(copy) {
+    about.replaceChildren(element('strong',copy.subtitle),...copy.paras.map((text,i)=>{const span=element('span',text);span.lang=i===1?'hi':'en';return span;}),element('small','Created by Prakash · EkGuru Hindi Learning Series'));
+  }else about.textContent=descriptions[product.id] || 'Digital Hindi learning book.';
   renderPrice(byId('book-details-price'), product);
   const bundle = isCollection(product);
   renderProductPage(product);
@@ -314,7 +318,7 @@ function openBookDetails(product) {
     document.querySelector('main.shop-wrap').hidden = true;
     detailsDialog.show();
     rememberProduct(product);
-    document.title = product.title + ' | EkGuru Books';
+    bookMeta(product);
     window.scrollTo(0, 0);
     byId('book-details-title').focus({preventScroll:true});
     if(location.hash==='#bundle-previews'&&isCollection(product))requestAnimationFrame(()=>byId('bundle-previews').scrollIntoView());
@@ -445,7 +449,7 @@ byId('gallery-lightbox').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||
 function renderProductPage(product) {
   byId('product-crumb-title').textContent = product.title;
   void loadGalleryExtras(product);
-  const highlights=[isCollection(product)?product.bookCount+' individual PDF downloads':'Printable digital learning book','Preview available sample pages before purchase',hindiCollections.includes(product.collection) ? product.age : 'Designed for '+product.age];
+  const highlights=[isCollection(product)?product.bookCount+' books in your private reader':'Read online with your private code','Preview available sample pages before purchase',hindiCollections.includes(product.collection) ? product.age : 'Designed for '+product.age];
   byId('product-highlights').replaceChildren(...highlights.map(t=>element('li',t)));
   byId('product-availability-text').textContent=canPurchase(product)?(methods.length?'Available to purchase online':'Request a payment link'):'Preview only — not currently for sale';
   byId('product-buy-actions').append(payBookButton);
@@ -500,7 +504,7 @@ function resetReviewVerification(){
   try {const keys=Object.keys(sessionStorage).filter(k=>k.startsWith('ekguru-pdf-')&&orderUuid.test(k.slice('ekguru-pdf-'.length)));if(keys.length===1)byId('review-verify-form').elements.namedItem('order').value=keys[0].slice('ekguru-pdf-'.length);}catch{}
 }
 function reviewError(error){
-  if(error.message==='purchase_required')return 'Purchase not verified for this book. Check your confirmed order and private download link.';
+  if(error.message==='purchase_required')return 'Purchase not verified for this book. Check your confirmed order and private book link.';
   if(error.message==='review_already_submitted')return 'You have already submitted a review for this product.';
   if(error.message==='too_many_requests')return 'Too many attempts. Try again later.';
   if(error.message==='invalid_review')return 'Check your rating, title, review and publication consent.';
@@ -516,7 +520,7 @@ byId('review-verify-form').addEventListener('submit',async e=>{
   if(!p||button.disabled)return;
   const data=new FormData(f),orderId=String(data.get('order')).trim().toLowerCase(),email=String(data.get('email')).trim(),proof=String(data.get('proof')).trim();
   const auth={orderId,productId:p.id,token:readOrderToken(orderId),email,proof};
-  if(!orderUuid.test(orderId)||(!auth.token&&(!email||!proof))){status.textContent='Enter a valid order reference and, if needed, the purchase email and private download link.';return;}
+  if(!orderUuid.test(orderId)||(!auth.token&&(!email||!proof))){status.textContent='Enter a valid order reference and, if needed, the purchase email and private book link.';return;}
   button.disabled=true;status.textContent='Verifying confirmed payment…';
   try{const result=await reviewRequestApi('/book-reviews/verify',auth);if(result.eligible!==true||detailProduct?.id!==p.id)throw Error('purchase_required');reviewProof=auth;f.hidden=true;byId('product-review-form').hidden=false;status.textContent='Purchase verified. You may now write your review.';}
   catch(err){reviewProof=null;byId('product-review-form').hidden=true;status.textContent=reviewError(err);}
@@ -550,7 +554,7 @@ function filterCatalogue() {
       const item=products.get(card.dataset.book)?.p;
       const bundle=item && isCollection(item);
       const categoryMatch=category==='all'||(category==='bundles'&&bundle)||(!bundle&&category===id);
-      const haystack=normalizeSearch([item?.title,item?.age,romanTitles[item?.id],descriptions[item?.id],item?.id,item?.collection,({swar:'स्वर vowel',vyanjan:'व्यंजन consonant',barakhadi:'बारहखड़ी matra',ginti:'गिनती counting numbers'})[item?.id],...(item&&isCollection(item)?bundleMembers(item).map(m=>m.title):[])].join(' '));
+      const haystack=normalizeSearch([item?.title,item?.age,romanTitles[item?.id],descriptions[item?.id],edition[item?.id]?.title,edition[item?.id]?.subtitle,item?.id,item?.collection,({swar:'स्वर vowel',vyanjan:'व्यंजन consonant',barakhadi:'बारहखड़ी matra',ginti:'गिनती counting numbers'})[item?.id],...(item&&isCollection(item)?bundleMembers(item).map(m=>m.title):[])].join(' '));
       card.hidden=!(item&&categoryMatch&&words.every(word=>haystack.includes(word)));
       if(!card.hidden)count++;
     }
@@ -658,8 +662,8 @@ function renderShoppingPanel(){
       ['Cover',p=>{const member=isCollection(p)?bundleMembers(p).find(m=>m.id):p;return member?shopCover(member.id):element('span','Collection');}],
       ['Price',p=>{const price=element('span',null,'price');renderPrice(price,p);return price;}],
       ['Age / level',p=>element('span',p.age||'See details')],
-      ['Included PDFs',p=>element('span',String(p.bookCount||1))],
-      ['Format',()=>element('span','Digital PDF')],
+      ['Included books',p=>element('span',String(p.bookCount||1))],
+      ['Format',()=>element('span','Online book')],
       ['Availability',p=>element('span',canPurchase(p)?'Available to order':'Preview only')],
       ['Preview',p=>{const a=element('a','Explore previews');a.href=bookUrl(p)+(isCollection(p)?'#bundle-previews':'');return a;}],
       ['Selection',p=>shopActionButton('compare',p)]
@@ -698,7 +702,7 @@ function renderBag(content,items){
     const row=element('article',null,'bag-row');
     const cover=isCollection(p)?bundleMembers(p).find(m=>m.id):p;
     if(cover)row.append(shopCover(cover.id));else row.append(element('span','Collection'));
-    const info=element('div'),title=element('a',p.title);title.href=bookUrl(p);info.append(title,element('p',p.age||'Digital PDF','detail'));
+    const info=element('div'),title=element('a',p.title);title.href=bookUrl(p);info.append(title,element('p',p.age||'Online book','detail'));
     const price=element('span',null,'price');renderPrice(price,p);info.append(price);
     const controls=element('div',null,'bag-row-actions');
     const remove=element('button','Remove','shop-card-action');remove.type='button';remove.dataset.shopAction='bag';remove.dataset.shopId=p.id;remove.dataset.shopRemove='true';controls.append(remove);
@@ -819,7 +823,7 @@ function productCard(product) {
     const mosaic=element('a',null,'bundle-card-mosaic');mosaic.href=bookUrl(product);mosaic.setAttribute('aria-label','Explore '+product.title);
     const members=bundleMembers(product).filter(m=>m.id).slice(0,4);
     mosaic.append(...members.map(m=>shopCover(m.id)));
-    description.append(element('p',product.bookCount+' included digital PDFs','bundle-count'),cardActions);
+    description.append(element('p',product.bookCount+' digital books','bundle-count'),cardActions);
     if(members.length)card.append(mosaic);
     card.append(description, purchase);
   } else {
@@ -916,17 +920,102 @@ function renderCatalogue(products, sampleVisible = false) {
   }
 }
 
-async function loadCatalogue() {
+// The public response contains only visible cards, gateway names and currency quotes.
+const shelfKey='ekguru:public-books:20261217.1';
+async function shelfRequest(force) {
+  const fresh=request('/catalog'+(force?'?refresh=1':''),{cache:force?'no-store':'default'}).then(data=>{
+    if(!Array.isArray(data.products)||!Array.isArray(data.gateways))throw new Error('catalogue_invalid');
+    try{sessionStorage.setItem(shelfKey,JSON.stringify({saved:Date.now(),data}));}catch{}
+    return data;
+  });
+  if(!force && !local){
+    try{
+      const previous=JSON.parse(sessionStorage.getItem(shelfKey));
+      const age=Date.now()-previous.saved;
+      if(age>=0 && age<30000 && Array.isArray(previous.data?.products) && Array.isArray(previous.data?.gateways)){
+        fresh.catch(()=>{});
+        return previous.data;
+      }
+    }catch{}
+  }
+  return fresh;
+}
+const shelfTitle=document.title;
+const storeMeta=document.querySelector('meta[name="description"]');
+const initialCopy=storeMeta.content;
+function bookMeta(item) {
+  const available=item?[item]:catalogue;
+  const entries=available.filter(p=>Object.hasOwn(edition,p.id)).map(p=>{
+    const e=edition[p.id];
+    const url=new URL(bookUrl(p),location.origin).href;
+    return {'@type':'Book','@id':url+'#book',url,name:e.title,alternativeHeadline:e.subtitle,
+      image:new URL('/books/covers/'+p.id+'.jpg',location.origin).href,description:e.paras.join(' '),
+      numberOfPages:e.pages,inLanguage:['hi','en'],bookFormat:'https://schema.org/EBook',
+      creator:{'@type':'Person',name:'Prakash'},publisher:{'@type':'Organization',name:'EkGuru'},
+      ...(canPurchase(p)?{offers:{'@type':'Offer',url,priceCurrency:'USD',price:(p.amountMinor/100).toFixed(2)}}:{})};
+  });
+  let schema=byId('ekguru-books-schema');
+  if(!schema){schema=element('script');schema.id='ekguru-books-schema';schema.type='application/ld+json';document.head.append(schema);}
+  schema.textContent=JSON.stringify({'@context':'https://schema.org','@graph':entries});
+  document.title=item?(edition[item.id]?.title||item.title)+' | EkGuru Books':shelfTitle;
+  storeMeta.content=item?(edition[item.id]?.paras[0]||descriptions[item.id]||initialCopy):initialCopy;
+  document.querySelector('link[rel=canonical]').href=new URL(item?bookUrl(item):'/books/',location.origin).href;
+}
+function showShelf() {
+  if(!detailsDialog.classList.contains('store-product-page'))return;
+  detailsDialog.classList.remove('store-product-page');
+  if(detailsDialog.open)detailsDialog.close();
+  document.querySelector('main.shop-wrap').hidden=false;
+  detailProduct=undefined;
+  restoreCatalogueCurrency();
+  bookMeta(null);
+  const top=history.state?.shelfY||0;
+  window.scrollTo(0,top);
+}
+function backToShelf(){
+  if(activeOrder||razorpayLink){location.assign('/books/');return;}
+  history.pushState({shelfY:history.state?.shelfY||0},'','/books/');
+  showShelf();
+}
+// Use the already visible book data for same-tab navigation. Regular links still work in a new tab.
+document.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||activeOrder||razorpayLink||dialog.open||byId('payment-link-request').hasAttribute('aria-busy'))return;
+  const link=event.target.closest('a[href]');
+  if(!link||link.target||link.hasAttribute('download'))return;
+  const dest=new URL(link.href,location.href);
+  if(dest.origin!==location.origin||dest.pathname!=='/books/'||dest.hash)return;
+  if(!dest.search && link.closest('#product-breadcrumb')){event.preventDefault();backToShelf();return;}
+  if(!/^\?book=[a-z0-9-]+$/.test(dest.search))return;
+  const item=catalogue.find(p=>p.id===dest.searchParams.get('book'));
+  if(!item)return;
+  event.preventDefault();
+  if(byId('shopping-panel').open)byId('shopping-panel').close();
+  const shelfY=detailsDialog.classList.contains('store-product-page')?history.state?.shelfY||0:window.scrollY;
+  history.replaceState({...history.state,shelfY},'',location.href);
+  history.pushState({shelfY},'',dest.href);
+  openBookDetails(item);
+});
+window.addEventListener('popstate',()=>{
+  if(activeOrder||razorpayLink||!catalogue.length)return;
+  if(dialog.open){if(submitting)return;dialog.close();}
+  const id=new URL(location.href).searchParams.get('book');
+  const item=catalogue.find(p=>p.id===id);
+  if(!item)showShelf();
+  else if(item.id!==detailProduct?.id)openBookDetails(item);
+});
+
+async function loadCatalogue(force=true) {
   const message = byId('catalogue-status');
   message.textContent = 'Loading books…';
   byId('catalogue-skeleton').hidden=false;
   byId('retry-catalogue').hidden = true;
   try {
-    const { products, gateways, fx, sampleVisible, cartCheckout } = await request('/catalog', { cache: 'no-store' });
+    const { products, gateways, fx, sampleVisible, cartCheckout } = await shelfRequest(force);
     cartCheckoutEnabled = cartCheckout === true;
     methods = gateways.filter(gateway => Object.hasOwn(names, gateway) && (!razorpayLink || gateway === 'razorpay'));
     loadCurrencies(fx);
     renderCatalogue(products, sampleVisible === true);
+    if(!detailsDialog.open)bookMeta(null);
     message.textContent = linkedBook && !activeOrder && !products.some(p=>p.id===linkedBook) ? 'The requested book is not currently listed. Browse available titles below.' : products.length || sampleVisible === true ? '' : 'There are no books available right now.';
   } catch {
     methods = [];
@@ -980,7 +1069,7 @@ function showVerifiedReceipt(result) {
   byId('receipt-billing-items').replaceChildren();
   if(!billing.hidden){
     const money=(minor,currency)=>{const fmt=new Intl.NumberFormat(undefined,{style:'currency',currency});return fmt.format(minor/10**fmt.resolvedOptions().maximumFractionDigits)+' '+currency;};
-    for(const item of bill.items)byId('receipt-billing-items').append(element('li',item.title+' · '+money(item.amountMinor,bill.baseCurrency)+' · '+item.bookCount+' PDF'+(item.bookCount===1?'':'s')));
+    for(const item of bill.items)byId('receipt-billing-items').append(element('li',item.title+' · '+money(item.amountMinor,bill.baseCurrency)+' · '+item.bookCount+' book'+(item.bookCount===1?'':'s')));
     byId('receipt-billing-subtotal').textContent='Subtotal: '+money(bill.subtotalMinor,bill.baseCurrency);
     byId('receipt-billing-total').textContent='Total paid: '+money(bill.totalMinor,bill.currency);
   }
@@ -993,19 +1082,21 @@ function showVerifiedReceipt(result) {
   const message = byId('receipt-message');
   const downloads = Array.isArray(result.downloads) ? result.downloads : [];
   if (!downloads.length) {
-    message.textContent = 'Payment confirmed. Your download links are unavailable. Contact EkGuru with your order reference for help.';
+    message.textContent = 'Payment confirmed. Your private links are unavailable. Contact EkGuru with your order reference for help.';
     return;
   }
   if (result.emailStatus === 'sent' || result.emailSent) {
-    message.textContent = 'Payment confirmed. We’ve also emailed your download links.';
+    message.textContent = 'Payment confirmed. We’ve also emailed your book links and reading code.';
   } else if (result.emailStatus === 'unavailable') {
-    message.textContent = 'Payment confirmed. Download below, or contact EkGuru if you need help getting your links by email.';
+    message.textContent = 'Payment confirmed. Save your reading code and links below. Contact EkGuru if you need email delivery.';
   } else {
-    message.textContent = 'Payment confirmed. You can download below while we send your email.';
+    message.textContent = 'Payment confirmed. Use your code below to read while we send your email.';
   }
+  byId('receipt-code').textContent=result.readingCode?'Reading code · '+result.readingCode:'Check your receipt for your private code.';
   byId('downloads').replaceChildren(...downloads.map(({ title, url }) => {
-    const link = element('a', 'Download PDF · ' + title, 'button');
+    const link = element('a', 'Read online · ' + title, 'button');
     link.href = url;
+    link.rel='noopener noreferrer';link.target='_blank';
     const item = element('li');
     item.append(link);
     return item;
@@ -1027,7 +1118,7 @@ async function showReceipt() {
   heading.focus();
   byId('receipt').scrollIntoView({block:'start'});
   if (!order.token) {
-    message.textContent = 'If you completed payment, look for the PDF download email at the address you used at checkout.';
+    message.textContent = 'If you completed payment, look for the book access email at the address you used at checkout.';
     return;
   }
   order.checking = true;
@@ -1062,8 +1153,8 @@ async function showReceipt() {
     }
     if (activeOrder !== order) return;
     message.textContent = checked
-      ? 'We’re still waiting for payment confirmation. If you completed payment, check again in a moment. Your download links will also arrive by email once payment is confirmed.'
-      : 'We couldn’t check your payment right now. Try again in a moment, or look for your download email if you completed payment.';
+      ? 'We’re still waiting for payment confirmation. If you completed payment, check again in a moment. Your private links will also arrive by email once payment is confirmed.'
+      : 'We couldn’t check your payment right now. Try again in a moment, or look for your book receipt if you completed payment.';
     check.hidden = false;
   } finally {
     order.checking = false;
@@ -1077,6 +1168,7 @@ function recordOrder(order, title) {
   byId('receipt-downloads').hidden = true;
   byId('receipt-billing').hidden = true;
   byId('downloads').replaceChildren();
+  byId('receipt-code').textContent='';
   history.replaceState(null, '', '?order=' + encodeURIComponent(order.id));
   return activeOrder;
 }
@@ -1177,7 +1269,7 @@ productPicker.addEventListener('change', () => {
 });
 byId('close-book-details').addEventListener('click', () => {
   if (!byId('payment-link-request').hasAttribute('aria-busy')) {
-    if (detailsDialog.classList.contains('store-product-page')) location.assign('/books/');
+    if (detailsDialog.classList.contains('store-product-page')) backToShelf();
     else detailsDialog.close();
   }
 });
@@ -1202,5 +1294,5 @@ payBookButton.addEventListener('click', () => {
 });
 byId('retry-catalogue').addEventListener('click', loadCatalogue);
 byId('check-payment').addEventListener('click', () => void showReceipt());
-void loadCatalogue();
+void loadCatalogue(false);
 if (activeOrder) void showReceipt();

@@ -451,3 +451,10 @@ html[data-theme=contrast] .shop-wrap :is(.book-card,#letter-books .book-card) .b
 @media(max-width:520px){.bag-row{grid-template-columns:56px minmax(0,1fr);gap:8px}.bag-row img{height:78px}.bag-row-actions{grid-column:1/-1;flex-direction:row;justify-content:flex-end}.bag-row-actions .button{flex:1}.bag-total{align-items:flex-start}}
 
 .checkout-items{margin:8px 0 16px;padding-inline-start:24px;line-height:1.5;font-size:.9rem}.checkout-items li{margin:5px 0}.bag-checkout{width:100%;min-height:48px;margin-top:12px}.bag-checkout:disabled{opacity:.55;cursor:not-allowed}
+
+.tutor-guide{max-width:48rem;margin:1rem auto;text-align:left;line-height:1.65}
+.tutor-guide summary{cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:.24em}
+#book-details-description>span{display:block;margin:.65rem 0;line-height:1.58}
+#book-details-description>span:lang(hi){font-size:1.12em;line-height:1.72}
+#book-details-description>small{display:block;margin:1rem 0;font-weight:650}
+#receipt-code{display:block;font:600 1.12rem/1.8 monospace;letter-spacing:.06em}
