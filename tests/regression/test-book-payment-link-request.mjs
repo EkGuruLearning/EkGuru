@@ -322,7 +322,7 @@ test('a Razorpay book link opens its book and only offers Razorpay when availabl
   }
 });
 
-test('Razorpay checks the saved order and unlocks only the verified book, even after a transient failure', async () => {
+test('Razorpay checks the saved order and unlocks only the verified book for online reading, even after a transient failure', async () => {
   const result = await page({gateways: ['razorpay'], query: '?book=02&gateway=razorpay', getOrderStatus(attempt) {
     if (attempt === 1) throw new Error('Network error');
     if (attempt === 2) return {paid: false, downloads: [bookDownload]};
@@ -341,16 +341,16 @@ test('Razorpay checks the saved order and unlocks only the verified book, even a
     await waitFor(() => !document.getElementById('receipt-downloads').hidden);
     assert.deepEqual(statusRequests, Array(3).fill('Bearer ' + orderToken));
     assert.equal(document.getElementById('receipt-heading').textContent, 'Order for ' + bookDownload.title);
-    assert.match(document.getElementById('receipt-message').textContent, /download below while we send your email/);
+    assert.match(document.getElementById('receipt-message').textContent, /use your code below to read while we send your email/i);
     const links = [...document.querySelectorAll('#downloads a')];
     assert.deepEqual(links.map(link => link.href), [bookDownload.url]);
-    assert.match(links[0].textContent, /Download PDF/);
+    assert.match(links[0].textContent, /Read online/);
   } finally {
     result.close();
   }
 });
 
-test('reloading a paid bundle receipt shows every included PDF and skips the original book dialog', async () => {
+test('reloading a paid bundle receipt shows every included reading link and skips the original book dialog', async () => {
   const bundleLinks = Array.from({length: 10}, (_, index) => ({
     title: 'Included PDF ' + (index + 1),
     url: bookDownload.url.replace('/02/', '/' + String(index + 1).padStart(2, '0') + '/'),
@@ -362,7 +362,7 @@ test('reloading a paid bundle receipt shows every included PDF and skips the ori
     assert.ok(!document.getElementById('book-details').open);
     assert.deepEqual(statusRequests, ['Bearer ' + orderToken]);
     assert.equal(document.getElementById('receipt-heading').textContent, 'Order for ' + products[0].title);
-    assert.match(document.getElementById('receipt-message').textContent, /emailed your download links/);
+    assert.match(document.getElementById('receipt-message').textContent, /emailed your book links and reading code/i);
     assert.ok(!document.getElementById('receipt-download-heading').hidden);
     assert.deepEqual([...document.querySelectorAll('#downloads a')].map(link => link.href), bundleLinks.map(link => link.url));
   } finally {

@@ -25,7 +25,7 @@ const ok = (name, cond, detail = "") => {
 };
 const read = (p) => fs.readFileSync(p, "utf8");
 
-const SKIP = new Set([".git", "node_modules", "images", "css", "js", "data",
+const SKIP = new Set([".git", "node_modules", "images", "css", "js", "data", "src",
                       "reports", "docs", "templates", "research", "tools", "A-Manually"]);
 const pages = [];
 (function walk(dir) {
@@ -36,9 +36,13 @@ const pages = [];
   }
 })(".");
 
-/* Two exceptions, both on purpose: the Google verification file has no body,
-   and /admin.html sets its own body layout (and is noindex + disallowed). */
-const EXEMPT = new Set(["admin.html", "googleb3b0e3defc1daa17.html"]);
+/* Explicit standalone exceptions: the Google verification file has no body,
+   /admin.html is private, /book/ is a legacy redirect, and the print-only
+   worksheet route intentionally omits site chrome from its printable sheet. */
+const EXEMPT = new Set([
+  "admin.html", "googleb3b0e3defc1daa17.html", "book/index.html",
+  "learn/hindi/practice/worksheets/print/index.html",
+]);
 
 console.log(`\n1. the skeleton (${pages.length} pages)\n`);
 
@@ -59,8 +63,8 @@ for (const p of pages) {
 ok("every page has exactly one <main>", missing.length === 0, missing.slice(0, 5).join(", "));
 ok("every <main> carries id=\"main\", the skip link's target", noId.length === 0, noId.slice(0, 5).join(", "));
 ok("every <main> sits between the shell header and the shell footer", order.length === 0, order.slice(0, 5).join(", "));
-ok(`only the two documented pages are exempt (${pages.length - 2} checked)`,
-  pages.filter((p) => !EXEMPT.has(p)).length === pages.length - 2);
+ok(`only the ${EXEMPT.size} documented pages are exempt (${pages.length - EXEMPT.size} checked)`,
+  pages.filter((p) => !EXEMPT.has(p)).length === pages.length - EXEMPT.size);
 
 console.log("\n2. the skip link\n");
 const skip = pages.filter((p) => !EXEMPT.has(p)).filter((p) => !/class="skip"[^>]*href="#main"|href="#main"[^>]*class="skip"/.test(read(p)));

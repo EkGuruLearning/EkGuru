@@ -67,7 +67,7 @@ def page(title, description, path, body, noindex=False):
 
 def outputs():
     print_body = '''<h1>Printable Hindi activities and answer key</h1>
-<p class="eg-screen-only">Use your browser’s Print command or Save as PDF. Choose A4 or Letter and portrait. To print selected activities or just the answer key, choose the relevant page range in print preview. <a href="/learn/hindi/practice/worksheets/">Back to the worksheet hub</a>.</p>
+<p class="eg-screen-only"><a href="#main">Skip to print content</a>. Use your browser’s Print command or Save as PDF. Choose A4 or Letter and portrait. To print selected activities or just the answer key, choose the relevant page range in print preview. <a href="/learn/hindi/practice/worksheets/">Back to the worksheet hub</a> · <a href="/books/">Browse Hindi books</a>.</p>
 <p>Beginner practice · EkGuru — One Student. One Goal. One Guru. · Name: ____________________ &nbsp; Date: __________</p>
 <p>These activities are drafts and have not yet been independently reviewed by a native speaker.</p>''' + worksheet_content(True) + '<p>EkGuru · ekguru.shop/learn/hindi/practice/worksheets/</p>'
     return {

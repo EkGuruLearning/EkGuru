@@ -54,13 +54,13 @@ assert.ok(org.founder.sameAs.includes('https://www.linkedin.com/in/itstheprakash
 assert.match(about, /href="\/kids-notes\/"/);
 assert.match(about, /id="founder"/);
 
-assert.match(books, /Hindi learning books and PDF editions for beginners and families worldwide/);
+assert.match(books, /Learn Hindi with Devanagari, Roman Hindi and English/);
 const booksGraph = schemaFrom(books, 'books')['@graph'];
 const freeBook = booksGraph.find((node) => node['@type'] === 'Book');
 assert.equal(freeBook.name, 'My First Hindi Photo Book');
 assert.equal(freeBook.isAccessibleForFree, true);
 assert.ok(fs.existsSync(path.join(root, 'books/my-first-hindi-photo-book.pdf')));
-assert.match(books, /Download the free PDF/);
+assert.match(books, /Download free PDF/);
 assert.match(books, /Want guided conversation practice alongside a book\?/);
 assert.match(books, /href="\/find-tutors\.html">Explore independent Hindi tutor profiles/);
 for (const href of ['/learn/hindi-alphabet-for-beginners/', '/learn/hindi-sentence-structure/', '/learn/hindi-phrases-for-travel/', '/daily-hindi/']) {
