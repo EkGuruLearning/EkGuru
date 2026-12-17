@@ -7,6 +7,7 @@ here for printing. No network service, login, or JavaScript is needed to print.
 from pathlib import Path
 from html import escape
 import importlib.util
+import re
 import sys
 
 from lib.hindi_resources import worksheet_content, hindi_spans
@@ -46,7 +47,7 @@ TUTOR = '''<h1>Hindi teaching resources: a beginner lesson plan</h1>
 <ol><li>Which greeting did we practise?</li><li>What does पानी mean?</li><li>Which word means mango: आम or माँ?</li><li>Write or point to आ in आम.</li></ol>
 <details><summary>Show homework answers</summary><ol><li>नमस्ते (namaste, hello).</li><li>Water.</li><li>आम (ām).</li><li>आ is the first character of आम.</li></ol></details>
 <h2>More independent Hindi teaching notes</h2>
-<p><a href="/learn/hindi/practice/worksheets/#original-worksheets">First words, swar, vyanjan and matra worksheets with answers</a> · <a href="/learn/hindi/">Hindi learning hub</a> · <a href="/ask/is-italki-or-preply-better-for-hindi/#teaching-notes">Notes for online Hindi tutoring</a> · <a href="/materials/">More free materials</a>.</p>'''
+<p><a href="/learn/hindi/practice/worksheets/#original-worksheets">First words, swar, vyanjan and matra worksheets with answers</a> · <a href="/learn/hindi/">Hindi learning hub</a> · <a href="/ask/is-italki-or-preply-better-for-hindi/#teaching-notes">Notes for online Hindi tutoring</a> · <a href="/materials/">More free materials</a> · <a href="/support/">Support EkGuru</a>.</p>'''
 
 
 def page(title, description, path, body, noindex=False):
@@ -58,9 +59,7 @@ def page(title, description, path, body, noindex=False):
 <title>{title} | EkGuru</title><meta name="description" content="{description}"><meta name="robots" content="{robots}">
 <link rel="canonical" href="{canonical}"><meta property="og:type" content="article"><meta property="og:title" content="{title} | EkGuru"><meta property="og:description" content="{description}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="https://ekguru.shop/images/og-cover.jpg">
 <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/css/hindi-resources.css">
-</head><body><a class="eg-skip" href="#main">Skip to content</a><header class="eg-resource-header"><nav aria-label="Main navigation"><a href="/">EkGuru</a><a href="/learn/hindi/">Learn Hindi</a><a href="/materials/">Materials</a><a href="/books/">Books</a><a href="/find-tutors.html">Tutors</a></nav></header>
-<main id="main" class="eg-resource">{body}</main>
-<footer class="eg-resource-footer"><a href="/contact/">Contact</a> · <a href="/editorial-policy/">Editorial policy</a> · EkGuru — One Student. One Goal. One Guru.</footer></body></html>
+</head><body><main id="main" class="eg-resource">{body}</main></body></html>
 '''
     raw, _ = ads.apply_policy(path, raw)
     return ultra.transform(raw, path, metadata)
@@ -68,7 +67,7 @@ def page(title, description, path, body, noindex=False):
 
 def outputs():
     print_body = '''<h1>Printable Hindi activities and answer key</h1>
-<p class="eg-screen-only">Use your browser’s Print command or Save as PDF. Choose A4 or Letter and portrait. To print selected activities or just the answer key, choose the relevant page range in print preview. <a href="/learn/hindi/practice/worksheets/">Back to the worksheet hub</a>.</p>
+<p class="eg-screen-only"><a href="#main">Skip to print content</a>. Use your browser’s Print command or Save as PDF. Choose A4 or Letter and portrait. To print selected activities or just the answer key, choose the relevant page range in print preview. <a href="/learn/hindi/practice/worksheets/">Back to the worksheet hub</a> · <a href="/books/">Browse Hindi books</a>.</p>
 <p>Beginner practice · EkGuru — One Student. One Goal. One Guru. · Name: ____________________ &nbsp; Date: __________</p>
 <p>These activities are drafts and have not yet been independently reviewed by a native speaker.</p>''' + worksheet_content(True) + '<p>EkGuru · ekguru.shop/learn/hindi/practice/worksheets/</p>'
     return {
@@ -77,12 +76,23 @@ def outputs():
     }
 
 
+def without_site_shell(text):
+    """The shared shell is layered on after this content generator runs."""
+    text = re.sub(r'<!-- ekguru:shell-(?:header|footer):start -->[\s\S]*?'
+                  r'<!-- ekguru:shell-(?:header|footer):end -->', '', text)
+    text = re.sub(r'(?<=<body>)\s+', '', text)
+    text = re.sub(r'\s+(?=</body>)', '', text)
+    text = re.sub(r'(<!-- ekguru:ultra-appearance:end -->)\s*</body>', r'\1\n</body>', text)
+    return text
+
+
 def main():
     check = '--check' in sys.argv
     stale = []
     for name, text in outputs().items():
         path = ROOT / name
-        if not path.exists() or path.read_text(encoding='utf-8') != text:
+        current = without_site_shell(path.read_text(encoding='utf-8')) if path.exists() else None
+        if current != text:
             stale.append(name)
             if not check:
                 path.parent.mkdir(parents=True, exist_ok=True)

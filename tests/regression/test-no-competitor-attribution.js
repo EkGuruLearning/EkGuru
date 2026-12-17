@@ -46,7 +46,7 @@ const EXCL_FILES = new Set(["admin.html"]);
    else — including preply.com, italki.com, localhost, ekguru.in,
    any github.io host — fails the build. */
 const ALLOWED_HOSTS = new Set([
-  "ekguru.shop", "www.ekguru.shop",
+  "ekguru.shop", "www.ekguru.shop", "support-pay.ekguru.shop", /* first-party support payment status API */
   "github.com",                                                /* public repository: review checklist link on /review/ (plain link, not a runtime dependency) */
   "schema.org", "w3.org", "www.w3.org",
   "www.linkedin.com", "www.mnit.ac.in", "mnit.ac.in",

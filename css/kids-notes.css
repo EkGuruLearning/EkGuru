@@ -1,0 +1,52 @@
+/* Responsive learning notes for children, parents and tutors. */
+.kids-notes-wrap{width:min(100% - 2rem,960px);margin:0 auto;padding:1.25rem 0 3rem;color:var(--eg-ink,#211b38)}
+.kids-breadcrumb{font-size:.9rem;color:var(--eg-muted,#61586f)}
+.kids-breadcrumb a,.kids-text-link{color:#314b91;font-weight:700}
+.kids-hero{padding:clamp(1.3rem,5vw,3.2rem);border:1px solid #e5d8bf;border-radius:1.4rem;background:linear-gradient(130deg,#fff6e6,#f0f4ff);color:#211b38}
+.kids-eyebrow{margin:0 0 .5rem;color:#8a4b08;font-size:.84rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase}
+.kids-hero h1{max-width:18ch;margin:.15rem 0 1rem;font-size:clamp(2rem,5vw,3.4rem);line-height:1.08;letter-spacing:-.035em}
+.kids-lede{max-width:68ch;font-size:1.08rem;line-height:1.7}
+.kids-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
+.kids-button{display:inline-flex;min-height:46px;align-items:center;justify-content:center;padding:.7rem 1rem;border:2px solid #314b91;border-radius:.75rem;background:#fff;color:#263d78;font-weight:750;text-decoration:none}
+.kids-button-primary{border-color:#a84d08;background:#a84d08;color:#fff}
+.kids-section,.kids-faq{margin:2.5rem 0}
+.kids-section h2,.kids-next h2,.kids-faq h2{margin:.2rem 0 .75rem;font-size:clamp(1.4rem,3vw,2rem);line-height:1.2}
+.kids-section p,.kids-faq p,.kids-list{line-height:1.7}
+.kids-word-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:.8rem;margin:1.1rem 0}
+.kids-word{display:grid;gap:.2rem;padding:1rem;border:1px solid var(--eg-line,#ddd4e7);border-radius:1rem;background:var(--eg-surface,#fff);text-align:center}
+.kids-script{font-size:1.8rem;font-weight:750}
+.kids-roman{color:var(--eg-secondary,#4e4565);font-weight:700}
+.kids-meaning{font-size:.92rem;color:var(--eg-muted,#61586f)}
+.kids-note{padding:.85rem 1rem;border-left:4px solid #d97706;border-radius:.35rem;background:#fff8e9}
+.kids-steps{display:grid;gap:.75rem;padding-left:1.35rem;line-height:1.65}
+.kids-table-scroll{overflow-x:auto;margin:1rem 0}
+.kids-matra-table{width:100%;border-collapse:collapse;background:var(--eg-surface,#fff)}
+.kids-matra-table caption{padding:.65rem;font-weight:800;text-align:left}
+.kids-matra-table th,.kids-matra-table td{padding:.65rem .75rem;border:1px solid var(--eg-line,#cfc6d8);text-align:left}
+.kids-matra-table tbody td:nth-child(2){font-size:1.35rem;font-weight:700}
+.kids-tint{padding:clamp(1rem,3vw,1.6rem);border-radius:1.2rem;background:var(--eg-soft,#f0edf9)}
+.kids-routine{display:grid;gap:.65rem;padding:0;list-style:none}
+.kids-routine li{display:grid;grid-template-columns:4.5rem 1fr;gap:.65rem;padding:.8rem;border:1px solid var(--eg-line,#d8d0e2);border-radius:.8rem;background:var(--eg-surface,#fff)}
+.kids-routine li>span{color:#8a4b08;font-weight:800}
+.kids-worksheet{display:grid;gap:.7rem;margin:1rem 0}
+.kids-worksheet details{border:1px solid var(--eg-line,#d8d0e2);border-radius:.8rem;background:var(--eg-surface,#fff)}
+.kids-worksheet summary{padding:.9rem 1rem;font-weight:750;cursor:pointer}
+.kids-worksheet details p{margin:0;padding:0 1rem 1rem}
+.kids-list{padding-left:1.3rem}
+.kids-list li{padding:.25rem 0}
+.kids-next{margin:2.5rem 0;padding:clamp(1rem,3vw,1.6rem);border:1px solid #e5d8bf;border-radius:1.2rem;background:linear-gradient(130deg,#fffaf1,#f4f6ff)}
+.kids-next-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.75rem;margin-top:1rem}
+.kids-next-grid a{display:grid;gap:.35rem;padding:1rem;border:1px solid var(--eg-line,#d8d0e2);border-radius:.85rem;background:var(--eg-surface,#fff);color:var(--eg-ink,#211b38);text-decoration:none}
+.kids-next-grid a:hover{text-decoration:underline}
+.kids-next-grid span{font-size:.93rem;line-height:1.5;color:var(--eg-secondary,#4e4565)}
+.kids-faq article{padding:.8rem 0;border-bottom:1px solid var(--eg-line,#d8d0e2)}
+.kids-faq h3{margin:.1rem 0 .4rem;font-size:1.08rem}
+.kids-disclosure{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--eg-line,#d8d0e2);font-size:.9rem;color:var(--eg-muted,#61586f)}
+html[data-theme="dark"] .kids-hero,html[data-theme="contrast"] .kids-hero,html[data-theme="dark"] .kids-next,html[data-theme="contrast"] .kids-next{background:var(--eg-soft);color:var(--eg-ink);border-color:var(--eg-line)}
+html[data-theme="dark"] .kids-eyebrow,html[data-theme="contrast"] .kids-eyebrow{color:var(--eg-accent)}
+html[data-theme="dark"] .kids-note,html[data-theme="contrast"] .kids-note{background:var(--eg-soft);border-color:var(--eg-accent)}
+html[data-theme="dark"] .kids-button,html[data-theme="contrast"] .kids-button{background:var(--eg-surface);color:var(--eg-ink);border-color:var(--eg-line)}
+html[data-theme="dark"] .kids-button-primary,html[data-theme="contrast"] .kids-button-primary{background:var(--eg-accent);color:var(--eg-accent-contrast);border-color:var(--eg-accent)}
+html[data-theme="dark"] .kids-breadcrumb a,html[data-theme="contrast"] .kids-breadcrumb a,html[data-theme="dark"] .kids-text-link,html[data-theme="contrast"] .kids-text-link{color:var(--eg-accent)}
+@media(max-width:540px){.kids-notes-wrap{width:min(100% - 1.25rem,960px)}.kids-routine li{grid-template-columns:1fr;gap:.25rem}.kids-matra-table th,.kids-matra-table td{padding:.5rem}}
+@media print{@page{size:A4 portrait;margin:14mm}html,body{background:#fff!important;color:#111!important;font-size:11pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hdr,.ftr,.eg-appearance,.kids-breadcrumb,.kids-actions,.kids-next,.kids-disclosure,.kids-print-button,.skip{display:none!important}.kids-notes-wrap{width:100%;max-width:none;margin:0;padding:0;color:#111}.kids-hero,.kids-section,.kids-faq{margin:0 0 8mm;padding:0;border:0;border-radius:0;background:#fff!important;color:#111;box-shadow:none;break-inside:avoid}.kids-hero h1{font-size:22pt}.kids-section h2,.kids-next h2,.kids-faq h2{font-size:15pt}.kids-word-grid{grid-template-columns:repeat(4,1fr);gap:3mm}.kids-word,.kids-routine li,.kids-matra-table,.kids-note,.kids-tint{background:#fff!important;color:#111;border-color:#777;box-shadow:none}.kids-script{font-size:16pt}.kids-worksheet details{display:block;break-inside:avoid}.kids-worksheet details> :not(summary){display:block!important}.kids-worksheet summary{padding:2mm;font-weight:700}.kids-worksheet details p{padding:0 2mm 2mm}.kids-table-scroll{overflow:visible}.kids-matra-table{font-size:10pt}.kids-matra-table th,.kids-matra-table td{padding:2mm}.kids-steps li,.kids-list li{break-inside:avoid}.kids-notes-wrap a{color:#111;text-decoration:underline}.kids-section p,.kids-faq p,.kids-list{line-height:1.4}}

@@ -24,6 +24,7 @@ SUPPLEMENT = "sitemap-published.xml"
 REQUIRED_CORE = [
     "/",
     "/about/",
+    "/books/",
     "/privacy/",
     "/terms/",
     "/cookie-policy/",

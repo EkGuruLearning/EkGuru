@@ -23,7 +23,7 @@ html.eg-js body:has(#original-worksheets) .eg-voice-note { min-height: 3.5em; }
 .eg-resource table { border-collapse: collapse; width: 100%; }
 .eg-resource th, .eg-resource td { padding: .6rem; border: 1px solid var(--line, #888); text-align: left; vertical-align: top; }
 @media print {
-  @page { size: auto; margin: 15mm; }
+  @page { size: A4 portrait; margin: 14mm; }
   html, body { background: #fff !important; color: #000 !important; }
   .eg-resource-header, .eg-resource-footer, .eg-screen-only, .eg-appearance, .eg-skip { display: none !important; }
   .eg-resource { max-width: none; padding: 0; color: #000 !important; }

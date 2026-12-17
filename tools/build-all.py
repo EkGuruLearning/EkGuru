@@ -212,6 +212,16 @@ def main():
             run("home hero image and live roster regression", ["node", "tests/regression/test-home-hero-images.mjs"])
             run("tutor directory filters and live repaint regression", ["node", "tests/regression/test-tutor-directory-filters.mjs"])
             run("market pages --check", ["node", "tools/build-market-pages.js", "--check"])
+            run("clean tutor application route --check", ["python3", "tools/build-clean-join.py", "--check"])
+            run("Hindi-only onboarding planner regression", ["node", "tests/regression/test-onboarding-hindi-only.mjs"])
+            run("Books product preview dialog and cover/sample controls",
+                ["node", "tests/regression/test-book-preview-dom.mjs"])
+            run("Books payment-link, catalog fallback and checkout regression",
+                ["node", "tests/regression/test-book-payment-link-request.mjs"])
+            run("Books and Kids’ Notes discovery, print, metadata and schema regression",
+                ["node", "tests/regression/test-kids-notes-page.mjs"])
+            run("clean tutor route, localized hreflang and sitemap regression",
+                ["node", "tests/regression/test-clean-join-route.mjs"])
             run("roster rows --check", ["node", "tools/build-roster-rows.js", "--check"])
             run("legal pages --check (terms, privacy, disclaimer, copyright)",
                 ["python3", "tools/build-legal-pages.py", "--check"])
@@ -286,8 +296,6 @@ def main():
             run("page skeleton test (one main, skip link lands)", ["node", "tests/regression/test-page-skeleton.mjs"])
             run("sheet-apply test (sheet row -> site)", ["node", "tests/integration/test-sheet-apply.js"])
             run("live-feed test (apps script feed, loaders, privacy)", ["node", "tests/integration/test-live-feed.js"])
-            run("public surface gate (deploy set = website only; no contact data, no secrets)",
-                ["node", "tests/regression/test-public-surface.mjs"])
             run("intake test (online forms: pending-only, honeypot, caps)", ["node", "tests/integration/test-intake.js"])
             run("sheetsync policy test (build side refuses marketplace values)",
                 ["node", "tests/integration/test-sheetsync-policy.js"])
@@ -301,6 +309,8 @@ def main():
         finally:
             subprocess.run(["python3", "tools/apply-ultra.py"], check=False)
         # These tests verify decorated output and must run after ultra is restored.
+        run("public surface gate (deploy set = website only; no contact data, no secrets)",
+            ["node", "tests/regression/test-public-surface.mjs"])
         run("Learn index critical CSS and schema ordering regression", ["python3", "tests/regression/test-learn-index-first-paint.py"])
         run("Hindi alphabet guide integrity", ["python3", "tests/regression/test-hindi-alphabet-landing.py"])
         run("Hindi vowel guide integrity", ["python3", "tests/regression/test-hindi-vowel-guide.py"])
@@ -347,6 +357,7 @@ def main():
     run("tutor profiles (page + sitemaps + feed)", ["node", "tools/build-tutor-pages.js"])
     run("home tutor grid", ["node", "tools/build-home-tutors.js"])
     run("market pages (6 locales)", ["node", "tools/build-market-pages.js"])
+    run("clean tutor application route", ["python3", "tools/build-clean-join.py"])
     run("roster rows (long-tail tutor lists)", ["node", "tools/build-roster-rows.js"])
     run("legal pages (contents card + clause ids)", ["python3", "tools/build-legal-pages.py"])
     run("research quarantine", ["python3", "tools/quarantine-country-funnels.py"])

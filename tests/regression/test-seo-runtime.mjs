@@ -66,12 +66,16 @@ for (const browserLanguage of browsers) {
       const markets = window.EKGURU_MARKETS;
       const fileName = file === 'index.html' ? '' : file;
       const fallback = 'https://ekguru.shop/' + fileName;
-      const canonical = 'https://ekguru.shop/' + (selected === 'en' ? '' : selected + '/') + fileName;
+      const canonical = file === 'join.html'
+        ? 'https://ekguru.shop/join.html'
+        : 'https://ekguru.shop/' + (selected === 'en' ? '' : selected + '/') + fileName;
       assert.equal(d.querySelector('link[rel="canonical"]').href, canonical);
       assert.equal(d.querySelector('link[hreflang="x-default"]').href, fallback);
       assert.equal(window.EKGURU_LANG, selected, 'explicit learner choice still works');
       for (const m of markets) {
-        const expected = 'https://ekguru.shop/' + (m.code === 'en' ? '' : m.code + '/') + fileName;
+        const expected = m.code === 'en'
+          ? 'https://ekguru.shop/' + fileName
+          : 'https://ekguru.shop/' + m.code + '/' + fileName;
         for (const language of [m.code, m.locale]) {
           const links = [...d.querySelectorAll('link[hreflang]')].filter(e => e.hreflang === language);
           assert.equal(links.length, 1, `${file} ${selected}: one ${language} alternate`);
@@ -90,6 +94,26 @@ for (const browserLanguage of browsers) {
   }
 }
 console.log(`PASS ${internationalCases} international runtime cases: real translated targets, generic/regional tags, stable default and locale deduplication`);
+
+// /join/ is a noindex alias. The owner-frozen join.html page remains its
+// canonical; translated canonicals remain self-referential with reciprocal alternates.
+for (const [file, route, expectedCanonical] of [
+  ['join/index.html', '/join/', 'https://ekguru.shop/join.html'],
+  ['es/join.html', '/es/join.html', 'https://ekguru.shop/es/join.html'],
+]) {
+  const dom = new JSDOM(read(file), { url: 'https://ekguru.shop' + route, runScripts: 'outside-only' });
+  dom.window.eval(read('js/site-config.js'));
+  dom.window.eval(read('js/i18n.js'));
+  dom.window.eval(read('js/seo.js'));
+  const d = dom.window.document;
+  assert.equal(d.querySelector('link[rel="canonical"]').href, expectedCanonical);
+  assert.equal(d.querySelector('link[hreflang="en"]').href, 'https://ekguru.shop/join.html');
+  assert.equal(d.querySelector('link[hreflang="x-default"]').href, 'https://ekguru.shop/join.html');
+  assert.equal(d.querySelector('link[hreflang="es"]').href, 'https://ekguru.shop/es/join.html');
+  if (route === '/join/') assert.match(d.querySelector('meta[name="robots"]').content, /noindex/);
+  dom.window.close();
+}
+console.log('PASS clean /join/ runtime SEO and translated join alternates');
 
 // No x-default="" (which resolves to the current URL) on the noindex shell.
 {

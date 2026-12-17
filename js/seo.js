@@ -22,7 +22,8 @@
      canonical, hreflang and JSON-LD with unrelated home metadata. Static
      course/tool/tutor pages already own their search metadata. */
   var route = location.pathname;
-  var rootPage = /^\/(?:index\.html|find-tutors\.html|join\.html|tutor\.html)?$/.test(route);
+  var isJoinAlias = route === "/join/";
+  var rootPage = /^\/(?:index\.html|find-tutors\.html|join\.html|tutor\.html)?$/.test(route) || isJoinAlias;
   var translatedPage = M.some(function (market) {
     return market.code !== "en" &&
       (route === "/" + market.code + "/" ||
@@ -34,6 +35,7 @@
 
   /* ---------- helpers ---------- */
   function page() {
+    if (location.pathname === "/join/") return "join.html";
     var p = location.pathname.split("/").pop();
     return (!p || p === "") ? "index.html" : p;
   }
@@ -262,7 +264,7 @@
      canonical block below no longer re-states noindex either. */
   var isTutorShell = pg === "tutor.html";
 
-  if (badId) {
+  if (badId || isJoinAlias) {
     meta("name", "robots", "noindex, follow");
     meta("name", "googlebot", "noindex, follow");
   } else if (!isTutorShell) {
@@ -309,6 +311,8 @@
        would be the exact contradiction Google warns about, so this
        page simply gets none. */
     canonical = "";
+  } else if (isJoinAlias || route === "/join.html") {
+    canonical = BASE + "join.html";
   } else if (hasLangFileEarly(pg) && L !== "en") {
     canonical = BASE + L + "/" + (pg === "index.html" ? "" : pg);
   } else {

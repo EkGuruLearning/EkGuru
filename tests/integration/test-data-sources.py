@@ -3,20 +3,15 @@
 
 Two live modes, detected from js/site-config.js:
 
-  LIVE   — the four csvUrl fields hold published Google Sheet URLs.
-           Each is fetched with the FIXED fallback order (U0, 30 Sep 2026):
-               1. the URL with output=csv
-               2. on non-200 / non-CSV / no id column — the same URL with
-                  output=tsv  (Google's published-CSV endpoint for this
-                  workbook answers HTTP 500 while output=tsv answers 200)
-           When every sheet is only reachable via TSV the run reports
-           "PASS (tsv fallback)" — the data path is alive, the CSV endpoint
-           is not. When BOTH formats fail for any tab, it is a FAIL.
+  LIVE   — settings/content use their published-sheet CSV URLs. Tutors are
+           read from the configured Apps Script feed, which is also the
+           first-choice runtime source and strips private tutor fields before
+           returning data. This avoids treating a retired/private published
+           Sheet URL as the production data path. Other published sheets keep
+           the CSV-then-TSV fallback.
 
            Schema checks (required header columns, unique ids, settings
-           key/value shape) run on whichever format answered — CSV and TSV
-           are parsed with one parser (csv module, delimiter-aware) so the
-           checks cannot drift between the two.
+           key/value shape) run on the data actually served to visitors.
 
   PAUSED — the four csvUrl fields are empty + pausedForReupload flags set
            (DATA_SOURCE_STATUS = PAUSED_FOR_REUPLOAD, v101, 11 Sep 2026).
@@ -66,6 +61,13 @@ def reviews_feed_only():
     cfg = (ROOT / "js" / "site-config.js").read_text(encoding="utf-8")
     m = re.search(r'reviews:\s*\{[^}]*?csvUrl:\s*"([^"]*)"', cfg, re.S)
     return bool(m) and m.group(1).strip() == ""
+
+def get_feed_url():
+    """Read the single configured Apps Script deployment URL."""
+    cfg = (ROOT / "js" / "site-config.js").read_text(encoding="utf-8")
+    m = re.search(r'feed:\s*\{[^}]*?url:\s*"([^"]*)"', cfg, re.S)
+    url = m.group(1).strip() if m else ""
+    return url if re.fullmatch(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec", url) else ""
 
 def is_paused():
     cfg = (ROOT / "js" / "site-config.js").read_text(encoding="utf-8")
@@ -129,6 +131,23 @@ def check(name, cond, detail=""):
     if not cond:
         failures.append(name)
 
+def fetch_tutor_feed(url):
+    """Fetch the same private-field-stripped tutor feed used by the site."""
+    endpoint = url + "?tab=tutors&format=json"
+    try:
+        status, ctype, text, attempts = fetch_retry(endpoint, label="tutors feed")
+        body = json.loads(text)
+        if status != 200 or not isinstance(body, dict) or body.get("ok") is not True:
+            raise ValueError(f"unexpected feed response: HTTP {status}, {text[:120]}")
+        header, rows = body.get("header"), body.get("rows")
+        if not isinstance(header, list) or not isinstance(rows, list):
+            raise ValueError("feed response is missing header/rows arrays")
+        print(f"  [tutors] Apps Script feed answered on attempt {attempts}/3 ({len(rows)} data rows)")
+        return [header] + rows, [str(h).strip().lower() for h in header]
+    except Exception as e:                       # noqa: BLE001 — endpoint failure is surfaced below
+        print(f"  [tutors] Apps Script feed -> {type(e).__name__}: {e}")
+        return None, []
+
 def fetch_sheet(url, label):
     """CSV first, TSV second (the U0 contract). Returns rows or None."""
     for fmt in ("csv", "tsv"):
@@ -175,7 +194,7 @@ elif len(live_urls) == 0 and is_paused():
     print("  MODE = PAUSED_FOR_REUPLOAD (by design, v101) — validating local csv/*.csv")
 elif len(live_urls) == 4:
     MODE = "LIVE"
-    print("  MODE = LIVE — fetching published Google Sheets (csv first, tsv fallback)")
+    print("  MODE = LIVE — tutors feed plus published-sheet checks (csv first, tsv fallback)")
 elif len(live_urls) == 3 and reviews_feed_only():
     MODE = "LIVE"
     REVIEWS_FEED_ONLY = True
@@ -186,8 +205,10 @@ else:
     failures.append("mixed csvUrl state: all four must be set (LIVE) or all empty + paused (PAUSED)")
 
 sheets = {}
+FEED_URL = get_feed_url()
 
 if MODE == "LIVE":
+    check("tutors: configured Apps Script feed URL", bool(FEED_URL))
     print("\n== 1. Configured CSV/TSV endpoints ==")
     urls = live_urls
     BASE = "2PACX-1vQIman_Um2wQrj_3mXqqgq4k69zzmJHkhZ1TRoAnh2jcamhzoo-0VeTd55UieGMi6mEaTl3Zy84G44h"
@@ -216,11 +237,15 @@ if MODE == "LIVE":
     print("  tabs configured:", sorted(labeled.keys()))
 
     for label, u in labeled.items():
-        rows, head = fetch_sheet(u, label)
-        if rows is None:
-            check(f"{label}: reachable in ANY format (csv AND tsv failed)", False)
-            sheets[label] = ([], [])
-            continue
+        if label == "tutors":
+            rows, head = fetch_tutor_feed(FEED_URL) if FEED_URL else (None, [])
+            check("tutors: reachable through configured public feed", rows is not None)
+        else:
+            rows, head = fetch_sheet(u, label)
+            if rows is None:
+                check(f"{label}: reachable in ANY format (csv AND tsv failed)", False)
+                sheets[label] = ([], [])
+                continue
         check(f"{label}: has header row", len(rows) >= 2 and len(head) > 0)
         sheets[label] = (rows, head)
 
@@ -266,10 +291,14 @@ elif MODE == "PAUSED":
 print("\n== 2. Schema checks (identical for csv and tsv) ==")
 t_rows, t_head = sheets.get("tutors", ([], []))
 check("tutors: has 'id' column", "id" in t_head, str(t_head[:8]))
-check("tutors: has 'formkey' column", "formkey" in t_head)
 check("tutors: has 'holiday' column", "holiday" in t_head)
 check("tutors: has 'exams' column", "exams" in t_head)
-check("tutors: has 'email' column", "email" in t_head)
+if MODE == "LIVE":
+    leaked = sorted(set(t_head) & {"email", "notification_email", "formkey", "whatsapp", "phone", "mobile"})
+    check("tutors feed: private contact/key columns are stripped", not leaked, str(leaked))
+else:
+    check("tutors fixture: has 'formkey' column", "formkey" in t_head)
+    check("tutors fixture: has 'email' column", "email" in t_head)
 t_ids = [r[t_head.index("id")] for r in data_rows(t_rows) if t_head]
 check("tutors: has data rows", len(t_ids) >= 1, f"got {len(t_ids)}")
 check("tutors: unique ids", len(set(t_ids)) == len(t_ids), f"dup? {[k for k,v in Counter(t_ids).items() if v>1]}")
@@ -314,11 +343,13 @@ print("\n== 3. Apps Script endpoint ==")
 if MODE == "OFFLINE":
     print("  skipped (offline verification mode)")
 else:
-    APPS = "https://script.google.com/macros/s/AKfycbzdX02U8KQU0XZpqXp4ACuNDAShrOKcHPCrMW5R3UcWOtHuWqquyouppkNusnLIz5ri/exec"
+    APPS = FEED_URL
     try:
+        if not APPS:
+            raise ValueError("js/site-config.js has no valid feed.url")
         status, ctype, text, tries = fetch_retry(APPS, label="Apps Script")
         body = json.loads(text)
-        check("Apps Script: HTTP 200 JSON health", status == 200 and "json" in ctype and str(body.get("success")).lower() == "true", f"{status} {text[:80]}")
+        check("Apps Script: HTTP 200 JSON health", status == 200 and "json" in ctype and str(body.get("ok", body.get("success"))).lower() == "true", f"{status} {text[:80]}")
         if tries > 1:
             print(f"  [Apps Script] answered on attempt {tries}/3 (the earlier timeout was transient)")
     except Exception as e:

@@ -95,6 +95,8 @@ def audit(public: set[str], pages: dict[str, Page]) -> tuple[list[str], int]:
     errors = []
     checked = 0
     for source, page in sorted(pages.items()):
+        source_url = page_url(source)
+        source_is_canonical = page.canonicals == [source_url]
         base = urljoin(page_url(source), page.base)
         for tag, key, ref in page.refs:
             target = public_target(urljoin(base, ref), public)
@@ -112,7 +114,10 @@ def audit(public: set[str], pages: dict[str, Page]) -> tuple[list[str], int]:
             alternate = pages[target]
             if alternate.canonicals != [url]:
                 errors.append(f"{source}: hreflang {language} target is not self-canonical: {url}")
-            if page_url(source) not in alternate.alternates.values():
+            # Compatibility aliases (for example /join.html) canonicalize to
+            # the clean route. They share that route's alternate set, so the
+            # canonical page—not the alias URL—must be the reciprocal target.
+            if source_is_canonical and source_url not in alternate.alternates.values():
                 errors.append(f"{source}: hreflang {language} has no return link: {url}")
     return errors, checked
 

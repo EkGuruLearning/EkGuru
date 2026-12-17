@@ -1088,7 +1088,7 @@ function updateManifest(publics, check, results) {
   shortcuts.push({
     name: "Become a tutor", short_name: "Teach",
     description: "Apply to teach Hindi on EkGuru",
-    url: "./join.html?utm_source=pwa_shortcut", icons: icon
+    url: "/join/?utm_source=pwa_shortcut", icons: icon
   });
   for (const t of publics) {
     shortcuts.push({

@@ -49,7 +49,7 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_nonreciprocal_and_noncanonical_alternates_fail(self):
         pages = {
-            "index.html": Page('<link rel="alternate" hreflang="es" href="https://ekguru.shop/es/">'),
+            "index.html": Page('<link rel="canonical" href="https://ekguru.shop/"><link rel="alternate" hreflang="es" href="https://ekguru.shop/es/">'),
             "es/index.html": Page('<link rel="canonical" href="https://ekguru.shop/other/">'),
         }
         errors, _ = audit(set(pages), pages)
@@ -63,6 +63,27 @@ class DiscoveryTests(unittest.TestCase):
             "es/index.html": Page('<link rel="canonical" href="https://ekguru.shop/es/">' + links),
         }
         self.assertEqual(audit(set(pages), pages)[0], [])
+
+    def test_canonical_alias_shares_reciprocal_alternate_set(self):
+        clean = (
+            '<link rel="canonical" href="https://ekguru.shop/join/">'
+            '<link rel="alternate" hreflang="en" href="https://ekguru.shop/join/">'
+            '<link rel="alternate" hreflang="es" href="https://ekguru.shop/es/join.html">'
+        )
+        translated = (
+            '<link rel="canonical" href="https://ekguru.shop/es/join.html">'
+            '<link rel="alternate" hreflang="en" href="https://ekguru.shop/join/">'
+            '<link rel="alternate" hreflang="es" href="https://ekguru.shop/es/join.html">'
+        )
+        pages = {
+            "join.html": Page(clean),
+            "join/index.html": Page(clean),
+            "es/join.html": Page(translated),
+        }
+        # The legacy English file carries the canonical route's alternate set
+        # while canonicalizing to /join/; the cleaned route remains reciprocal.
+        errors, _ = audit(set(pages), pages)
+        self.assertFalse(any("join.html: hreflang" in error for error in errors), errors)
 
 
 class LiveGateTests(unittest.TestCase):

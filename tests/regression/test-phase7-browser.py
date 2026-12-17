@@ -3,7 +3,7 @@
   · /languages/ renders the registry: Hindi "Available", BETA starter packs
   · /start/ onboarding: pick target=Hindi, goal=travel, level=beginner,
     script=no → rule-based recommendation with real links (no fake content)
-  · /start/ onboarding: target=Spanish → honest starter-pack (beta) result
+  · /start/ onboarding: only the full Hindi course is selectable (no beta labels)
   · audio provider abstraction resolves BROWSER_TTS for hi-IN
 """
 import json, os, sys, time
@@ -28,8 +28,16 @@ with sync_playwright() as p:
     if langs < 30 or not has_available or not has_beta:
         fails.append("languages hub incomplete (%d cells)" % langs)
 
-    # ---- onboarding: Hindi / travel / beginner / no-script ----
+    # ---- Hindi-only planner: no beta or planned target languages ----
     pg.goto(BASE + "/start/", wait_until="networkidle")
+    target_options = pg.locator("#ob-target option").all_text_contents()
+    note("onboarding.targets", target_options)
+    if len(target_options) != 1 or not target_options[0].startswith("Hindi"):
+        fails.append("onboarding should only offer the full Hindi course")
+    if "beta starter" in pg.locator("#ob-step1").inner_text().lower():
+        fails.append("onboarding exposes beta starter labels")
+
+    # ---- onboarding: Hindi / travel / beginner / no-script ----
     pg.select_option("#ob-target", "hi")
     pg.click("#ob-next")
     pg.select_option("#ob-goal", "travel")
@@ -47,20 +55,8 @@ with sync_playwright() as p:
     if "travel" not in result.lower() and "start this path" not in result.lower():
         fails.append("onboarding hindi: travel goal not reflected in result")
 
-    # ---- onboarding: Spanish → starter pack (beta), honest ----
-    pg.goto(BASE + "/start/", wait_until="networkidle")
-    pg.select_option("#ob-target", "es")
-    pg.click("#ob-next")
-    pg.click("#ob-next")
-    pg.wait_for_timeout(300)
-    result_es = pg.evaluate("() => document.getElementById('ob-result').innerText")
-    note("onboarding.es.result", result_es[:200])
-    if "starter pack" not in result_es.lower():
-        fails.append("onboarding spanish: no honest starter-pack (beta) result")
-    es_href = pg.evaluate("() => { var a=document.querySelector('#ob-result a.btn'); return a ? a.getAttribute('href') : null; }")
-    note("onboarding.es.link", es_href)
-    if es_href != "/languages/es/":
-        fails.append("onboarding spanish: starter-pack link wrong: %r" % es_href)
+    # The general language library remains available elsewhere, but this
+    # starting-point planner intentionally offers the full Hindi course only.
 
     # ---- audio provider abstraction (on a lesson, which loads hindi-audio.js) ----
     pg.goto(BASE + "/learn/how-to-say-hello-in-hindi/", wait_until="networkidle")

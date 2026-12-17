@@ -22,16 +22,20 @@ function standaloneLayout(file, html) {
     }
     return "redirect";
   }
-  if (previewUrl(file, html)) return "lesson";
+  if (previewUrl(file, html)) return html.includes("ekguru:shell-header:start") ? "shell-lesson" : "lesson";
   if (file === "learn/hindi/practice/worksheets/print/index.html" ||
       file === "materials/hindi-teaching-resources/index.html") {
-    if (!html.includes('<header class="eg-resource-header">') ||
-        !html.includes('<footer class="eg-resource-footer">') ||
-        !html.includes('href="/css/hindi-resources.css"') ||
-        !html.includes('href="/books/"') || !html.includes('href="#main"')) {
+    if (!html.includes('href="/css/hindi-resources.css"') ||
+        !html.includes('/books/') || !html.includes('href="#main"')) {
       throw new Error(file + ": rebuild with tools/build-hindi-resources.py");
     }
-    return "resource";
+    // The print view is intentionally shell-free so only its worksheets print;
+    // the teaching guide uses the shared site shell injected by ultra.
+    if (file === "learn/hindi/practice/worksheets/print/index.html") return "print-resource";
+    if (!html.includes("ekguru:shell-header:start") || !html.includes("ekguru:shell-footer:start")) {
+      throw new Error(file + ": teaching guide needs the shared site shell");
+    }
+    return "shell-resource";
   }
   return null;
 }
@@ -39,10 +43,14 @@ function standaloneLayout(file, html) {
 function verifyLayout(file, html) {
   const mode = standaloneLayout(file, html);
   if (!mode) return false;
-  if (html.includes("ekguru:shell-header:") || html.includes("ekguru:shell-footer:") ||
+  const hasShell = html.includes("ekguru:shell-header:") || html.includes("ekguru:shell-footer:");
+  const expectsShell = mode === "shell-resource" || mode === "shell-lesson";
+  if ((!expectsShell && hasShell) ||
+      (expectsShell && (!html.includes("ekguru:shell-header:start") || !html.includes("ekguru:shell-footer:start"))) ||
       (html.match(/<main\b/gi) || []).length !== 1 || !/<main\b[^>]*\bid="(?:main|lesson)"/.test(html) ||
-      (html.match(/<header\b/gi) || []).length > 1 || (html.match(/<footer\b/gi) || []).length > 1) {
-    throw new Error(file + ": expected a single standalone layout with a labelled main landmark");
+      (html.match(/<header\b/gi) || []).length > (mode === "shell-lesson" ? 2 : 1) ||
+      (html.match(/<footer\b/gi) || []).length > (mode === "shell-lesson" ? 2 : 1)) {
+    throw new Error(file + ": expected a single layout with a labelled main landmark");
   }
   if (mode === "lesson" && !html.includes('href="#main"') && !html.includes('href="#lesson"')) {
     throw new Error(file + ": lesson needs a skip link");

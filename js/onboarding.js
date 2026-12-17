@@ -1,12 +1,10 @@
 /* =========================================================
    EkGuru — GOAL-BASED ONBOARDING  (Phase 7 §17, deterministic)
    ---------------------------------------------------------
-   A rules-based recommender, NOT "AI personalization". It reads
-   the language registry (js/languages.js) and the learning paths
-   (js/learning-paths.js) and maps goal+level+time+script+context
-   to a concrete recommendation. Honest: for a target language
-   with no content it says so and points back to Hindi, which is
-   the only PRODUCTION language today.
+   A rules-based Hindi recommender, NOT "AI personalization". It reads
+   the language registry (js/languages.js) and learning paths, then maps
+   goal+level+time+script+context to a concrete Hindi recommendation.
+   Other language starter packs are intentionally not offered by this planner.
 
    Mounts on any element with id="onboarding-app".
    ========================================================= */
@@ -34,27 +32,18 @@
   var state = { source: "en", target: "hi", goal: "everyday", level: "beginner", time: "15", script: "yes", country: "" };
 
   function langOptions() {
-    var prod = LANGS.filter(function (l) { return l.productionStatus === "PRODUCTION"; });
-    var rest = LANGS.filter(function (l) { return l.productionStatus !== "PRODUCTION"; });
-    return {
-      prod: prod,
-      planned: rest,
-      opts: [].concat(prod, rest).map(function (l) {
-        var tag = l.productionStatus === "PRODUCTION" ? " — available"
-          : (l.starterPack ? " — beta starter" : " — coming");
-        return '<option value="' + esc(l.id) + '">' + esc(l.name) + tag + "</option>";
-      }).join("")
-    };
+    var hindi = LANGS.filter(function (l) {
+      return l.id === "hi" && l.productionStatus === "PRODUCTION";
+    });
+    return hindi.map(function (l) {
+      return '<option value="' + esc(l.id) + '">' + esc(l.name) + ' — full course</option>';
+    }).join("");
   }
 
   function step1() {
-    var lo = langOptions();
-    var html =
-      '<p class="lede">Three questions, no account, nothing saved. The result is a rule-based suggestion, not AI.</p>' +
-      '<div class="ob-row"><label for="ob-target">What do you want to learn?</label>' +
-      '<select id="ob-target">' + lo.opts + "</select></div>" +
-      '<p class="muted" style="font-size:.8rem">Hindi is fully available. Other languages are listed honestly as "beta starter" (a free starter pack) or "coming" (no content yet) — no empty lessons.</p>';
-    return html;
+    return '<p class="lede">Three questions, no account and nothing saved. This planner focuses on Hindi and gives a rule-based suggestion—not AI.</p>' +
+      '<div class="ob-row"><label for="ob-target">Language for this learning plan</label>' +
+      '<select id="ob-target">' + langOptions() + "</select></div>";
   }
 
   function step2() {
@@ -80,15 +69,7 @@
     LANGS.forEach(function (l) { if (l.id === state.target) lang = l; });
     if (!lang) return { unavailable: true };
 
-    if (lang.productionStatus !== "PRODUCTION") {
-      if (lang.starterPack) {
-        return { starter: true, lang: lang, counts: lang.starterCounts || { vocab: 24, phrase: 12, grammar: 4 } };
-      }
-      return {
-        planned: true, lang: lang,
-        msg: "honest: " + lang.name + " (" + lang.nativeName + ") has no content yet. Hindi is the only language with a full course today.",
-      };
-    }
+    if (lang.id !== "hi" || lang.productionStatus !== "PRODUCTION") return { unavailable: true };
 
     var goalSlug = { everyday: "everyday-hindi", travel: "travel-hindi", speaking: "speaking-starter",
                      reading: "reading-hindi", grammar: "grammar-foundations", heritage: "everyday-hindi" }[state.goal];
@@ -119,18 +100,6 @@
     var html;
     if (r.unavailable) {
       html = '<div class="note">Please choose a language.</div>';
-    } else if (r.starter) {
-      html =
-        '<div class="note"><b>' + esc(r.lang.name) + " (" + esc(r.lang.nativeName) + ") has a free starter pack (beta).</b> " +
-        "Basic words, phrases and grammar to get you started — but this is reference content, not a full course. Hindi is the only language with a full course today.</div>" +
-        '<p><a class="btn" href="/languages/' + esc(r.lang.id) + '/">Open the ' + esc(r.lang.name) + ' starter pack</a> ' +
-        '<a class="btn ghost" href="/learn/hindi/">Learn Hindi instead</a></p>';
-    } else if (r.planned) {
-      html =
-        '<div class="note"><b>' + esc(r.lang.name) + " (" + esc(r.lang.nativeName) + ") is planned.</b> " + esc(r.msg) +
-        '</div><p><a class="btn" href="/learn/hindi/">Learn Hindi instead</a> <a class="btn ghost" href="/languages/">See all languages</a></p>' +
-        '<p class="muted" style="font-size:.8rem">No empty lessons are created just to fill a language list. ' + esc(r.lang.name) +
-        " becomes available when real, reviewed content exists.</p>";
     } else {
       var cards = r.items.map(function (it) {
         return '<div class="ob-card"><div><b>' + esc(it.title) + "</b><p class=\"muted\">" + esc(it.note) + "</p></div>" +

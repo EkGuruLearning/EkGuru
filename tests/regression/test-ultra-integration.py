@@ -12,6 +12,8 @@ from lib.ultra_content import ROOT, Page, load, pages, route
 spec = importlib.util.spec_from_file_location('au', ROOT / 'tools/apply-ultra.py'); au = importlib.util.module_from_spec(spec); spec.loader.exec_module(au)
 meta = load('data/editorial/page-metadata.json')['pages']; errors = []; n = 0
 checks = 0
+if au.learning_code('src/course-practice-previews/mr.html') != 'mr':
+    errors.append('Marathi practice-preview source must retain its own learning-language code')
 def fail(rel, msg): errors.append(f'{rel}: {msg}')
 for p in pages():
     rel = p.relative_to(ROOT).as_posix()

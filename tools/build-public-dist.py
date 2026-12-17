@@ -102,9 +102,11 @@ def iter_public():
 # page gets the same link without a checked-in rewrite of thousands of pages.
 # Only the shared main navigation is matched; page content and footers are untouched.
 SHELL_HEADER = re.compile(rb"<!-- ekguru:shell-header:start -->.*?<!-- ekguru:shell-header:end -->", re.S)
+SHELL_FOOTER = re.compile(rb"<!-- ekguru:shell-footer:start -->.*?<!-- ekguru:shell-footer:end -->", re.S)
 MAIN_NAV = re.compile(rb'(<nav class="nav" aria-label="Main">)(.*?)(</nav>)', re.S)
 LEARN_LINK = re.compile(rb'(?m)^([ \t]*)<a href="((?:\.\./)*)learn/"[^>]*>[^<]*</a>')
 BOOKS_LINK = re.compile(rb'<a\b[^>]*\bhref="(?:\.\./|/)*books/"')
+KIDS_NOTES_LINK = re.compile(rb'<a\b[^>]*\bhref="(?:\.\./|/)*kids-notes/"')
 BOOKS_LABEL = {
     "ar": "الكتب", "de": "Bücher", "es": "Libros",
     "fr": "Livres", "ja": "書籍", "pt": "Livros",
@@ -326,17 +328,23 @@ def check(out):
                     continue
                 if PRIVATE_REF.search(txt):
                     fails.append("public file links a private path: " + rel)
-    for rel in ("index.html", "learn/index.html", "books/index.html", "es/index.html"):
+    for rel in ("index.html", "learn/index.html", "books/index.html", "kids-notes/index.html", "es/index.html"):
         path = os.path.join(out, rel)
         if not os.path.isfile(path):
-            fails.append("missing page for Books nav check: " + rel)
+            fails.append("missing resource page for navigation check: " + rel)
             continue
         with open(path, "rb") as f:
-            shell = SHELL_HEADER.search(f.read())
+            raw = f.read()
+        shell = SHELL_HEADER.search(raw)
         nav = MAIN_NAV.search(shell[0]) if shell else None
+        footer_match = SHELL_FOOTER.search(raw)
         prefix = b"../" * rel.count("/")
-        if not nav or len(BOOKS_LINK.findall(nav[2])) != 1 or b'href="' + prefix + b'books/"' not in nav[2]:
-            fails.append("missing, incorrect or duplicated Books link in public navigation: " + rel)
+        for label, pattern, route in (("Books", BOOKS_LINK, b"books/"), ("Kids’ Notes", KIDS_NOTES_LINK, b"kids-notes/")):
+            expected = b'href="' + prefix + route + b'"'
+            if not nav or len(pattern.findall(nav[2])) != 1 or expected not in nav[2]:
+                fails.append("missing, incorrect or duplicated " + label + " link in public navigation: " + rel)
+            if not footer_match or len(pattern.findall(footer_match[0])) != 1 or expected not in footer_match[0]:
+                fails.append("missing, incorrect or duplicated " + label + " link in public footer: " + rel)
     return fails + check_course_previews(out, urls), len(urls)
 
 

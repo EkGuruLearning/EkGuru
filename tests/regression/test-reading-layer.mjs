@@ -96,11 +96,17 @@ check("the six exceptions carry no reading-layer class",
 /* ---------- 2. the duplicated CSS stays gone ---------- */
 let cssBytes = 0, worst = ["", 0];
 for (const [p, h] of legacy) {
-  const css = [...h.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].join("").length;
+  /* Contact owns an independently generated first-paint critical stylesheet,
+     guarded by tools/build-contact-critical.py and its source fingerprint.
+     It is not a per-page copy of the reading-layer body CSS measured here. */
+  const blocks = [...h.matchAll(/<style([^>]*)>([\s\S]*?)<\/style>/g)]
+    .filter(([, attrs]) => !/\bid=["']contact-critical["']/i.test(attrs));
+  const css = blocks.map(([, , content]) => content).join("").length;
   cssBytes += css;
   if (css > worst[1]) worst = [p, css];
 }
-const withStyle = legacy.filter(([, h]) => /<style/.test(h)).length;
+const withStyle = legacy.filter(([, h]) => [...h.matchAll(/<style([^>]*)>/g)]
+  .some(([, attrs]) => !/\bid=["']contact-critical["']/i.test(attrs))).length;
 check("the 976 copies of the body CSS are gone",
   cssBytes < 4000 && withStyle <= 3,
   cssBytes + " bytes left in " + withStyle + " page(s), worst: " + worst[0] + " (" + worst[1] + " B)");

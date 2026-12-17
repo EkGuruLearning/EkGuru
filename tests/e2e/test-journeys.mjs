@@ -74,7 +74,7 @@ test("J4 about privacy terms contact", async ({ page }) => {
   await page.goto(base + "/terms/");
   await expect(page.locator("h1")).toHaveCount(1);
   await page.goto(base + "/contact/");
-  await expect(page.getByRole("link", { name: "support@ekguru.shop" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "EkGuruLearning@gmail.com" }).first()).toBeVisible();
   await expect(page.locator("#cf-name")).toBeVisible();
 });
 
