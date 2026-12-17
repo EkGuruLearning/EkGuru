@@ -124,7 +124,6 @@ const NAV = [
   ["Learn", "nav.learn", "learn"],
   ["Tutors", "nav.tutors", "findTutors"],
   ["Books", "nav.books", "books"],
-  ["Kids’ Notes", "nav.kidsNotes", "kidsNotes"],
   ["About", "nav.about", "about"],
   ["Contact", "nav.contact", "contact"],
 ];

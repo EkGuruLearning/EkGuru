@@ -5,6 +5,8 @@ import { JSDOM } from 'jsdom';
 
 const root = process.cwd();
 const kids = fs.readFileSync(path.join(root, 'kids-notes/index.html'), 'utf8');
+const materialGuide = fs.readFileSync(path.join(root, 'materials/hindi-teaching-resources/index.html'), 'utf8');
+const marathiPreview = fs.readFileSync(path.join(root, 'src/course-practice-previews/mr.html'), 'utf8');
 const about = fs.readFileSync(path.join(root, 'about/index.html'), 'utf8');
 const books = fs.readFileSync(path.join(root, 'books/index.html'), 'utf8');
 
@@ -25,7 +27,16 @@ assert.match(kids, /<link rel="canonical" href="https:\/\/ekguru\.shop\/kids-not
 assert.match(kids, /Hindi teaching notes for English-medium kids/);
 assert.match(kids, /mini worksheet/);
 assert.match(kids, /href="\/learn\/hindi-how-to-write-vowels\/#free-swar-worksheet"/);
-assert.match(kids, /href="\/books\/"/);
+assert.match(kids, /href="\/books\/"[^>]*>Browse all books<\/a>/, 'kids notes: explicit link opens the main Books catalogue');
+assert.match(kids, /href="\/books\/hindi-alphabet-books-for-kids\/">Explore Hindi books for kids<\/a>/, 'kids notes: child-specific books link remains available');
+const kidsMenu = kids.match(/<nav class="nav"[\s\S]*?<\/nav>/);
+assert.ok(kidsMenu, 'kids notes: shared menu exists');
+assert.doesNotMatch(kidsMenu[0], /kids-notes\//, 'Kids’ Notes is removed from the header menu');
+for (const [label, html] of [['teaching resources', materialGuide], ['Marathi practice preview source', marathiPreview]]) {
+  const headerNav = html.match(/<nav class="nav"[\s\S]*?<\/nav>/);
+  assert.ok(headerNav, `${label}: shared menu exists`);
+  assert.doesNotMatch(headerNav[0], /kids-notes\//, `${label}: Kids’ Notes is absent from menu`);
+}
 assert.match(kids, /href="\/hindi\/for-kids\/"/);
 assert.match(kids, /id="print-kids-notes"[^>]*hidden/);
 assert.match(kids, /Explore 1-on-1 Hindi tutors for children/);
