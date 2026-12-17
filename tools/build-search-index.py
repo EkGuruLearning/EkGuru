@@ -172,7 +172,6 @@ def main():
                      ("learn/my-learning/", "Page"),
                      ("learn/contexts/india-visitor/", "Page"),
                      ("learn/contexts/heritage/", "Page"),
-                     ("kids-notes/", "Material"),
                      ("learn/hindi/intermediate/", "Page"),
                      ("learn/hindi/", "Page")):
         if hub in by_url or not os.path.exists(os.path.join(hub, "index.html")) or not is_public(hub):

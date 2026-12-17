@@ -22,7 +22,8 @@
      canonical, hreflang and JSON-LD with unrelated home metadata. Static
      course/tool/tutor pages already own their search metadata. */
   var route = location.pathname;
-  var rootPage = /^\/(?:index\.html|find-tutors\.html|join\.html|tutor\.html)?$/.test(route) || route === "/join/";
+  var isJoinAlias = route === "/join/";
+  var rootPage = /^\/(?:index\.html|find-tutors\.html|join\.html|tutor\.html)?$/.test(route) || isJoinAlias;
   var translatedPage = M.some(function (market) {
     return market.code !== "en" &&
       (route === "/" + market.code + "/" ||
@@ -263,7 +264,7 @@
      canonical block below no longer re-states noindex either. */
   var isTutorShell = pg === "tutor.html";
 
-  if (badId) {
+  if (badId || isJoinAlias) {
     meta("name", "robots", "noindex, follow");
     meta("name", "googlebot", "noindex, follow");
   } else if (!isTutorShell) {
@@ -310,8 +311,8 @@
        would be the exact contradiction Google warns about, so this
        page simply gets none. */
     canonical = "";
-  } else if (route === "/join/" || route === "/join.html") {
-    canonical = BASE + "join/";
+  } else if (isJoinAlias || route === "/join.html") {
+    canonical = BASE + "join.html";
   } else if (hasLangFileEarly(pg) && L !== "en") {
     canonical = BASE + L + "/" + (pg === "index.html" ? "" : pg);
   } else {
@@ -335,10 +336,6 @@
      other language once it loads. */
   document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(function (n) { n.remove(); });
   var fileName = (pg === "index.html" ? "" : pg);
-  var cleanJoin = route === "/join/" || route === "/join.html" || M.some(function (market) {
-    return market.code !== "en" && route === "/" + market.code + "/join.html";
-  });
-  var localeFileName = cleanJoin ? "join.html" : fileName;
   var hasLangFile = !tutor && ["index.html", "find-tutors.html", "join.html"].indexOf(pg) > -1;
 
   M.forEach(function (m) {
@@ -346,7 +343,7 @@
     el.rel = "alternate";
     el.hreflang = m.locale;
     if (hasLangFile) {
-      el.href = m.code === "en" ? (cleanJoin ? BASE + "join/" : BASE + fileName) : BASE + m.code + "/" + localeFileName;
+      el.href = m.code === "en" ? BASE + fileName : BASE + m.code + "/" + fileName;
     } else {
       el.href = BASE + fileName + "?" +
         (tutor ? "id=" + encodeURIComponent(tutor.id) + "&" : "") + "lang=" + m.code;
@@ -362,14 +359,14 @@
     el.rel = "alternate";
     el.hreflang = m.code;
     el.href = hasLangFile
-      ? (m.code === "en" ? (cleanJoin ? BASE + "join/" : BASE + fileName) : BASE + m.code + "/" + localeFileName)
+      ? (m.code === "en" ? BASE + fileName : BASE + m.code + "/" + fileName)
       : BASE + fileName + "?" + (tutor ? "id=" + encodeURIComponent(tutor.id) + "&" : "") + "lang=" + m.code;
     document.head.appendChild(el);
   });
   /* One default per translated page family, identical to the static HTML.
      Never point x-default at each visitor's selected language, or emit an
      empty href on the deliberately noindex tutor shell. */
-  var defaultUrl = hasLangFile ? (cleanJoin ? BASE + "join/" : BASE + fileName) : canonical;
+  var defaultUrl = hasLangFile ? BASE + fileName : canonical;
   if (defaultUrl) {
     var xd = document.createElement("link");
     xd.rel = "alternate"; xd.hreflang = "x-default"; xd.href = defaultUrl;
@@ -455,7 +452,7 @@
   /* --- Breadcrumbs --- */
   var crumbs = [{ "@type": "ListItem", position: 1, name: "Home", item: BASE }];
   if (pg === "find-tutors.html") crumbs.push({ "@type": "ListItem", position: 2, name: "Find Hindi Tutors", item: BASE + "find-tutors.html" });
-  if (pg === "join.html") crumbs.push({ "@type": "ListItem", position: 2, name: "Become a Tutor", item: BASE + "join/" });
+  if (pg === "join.html") crumbs.push({ "@type": "ListItem", position: 2, name: "Become a Tutor", item: BASE + "join.html" });
   if (tutor) {
     crumbs.push({ "@type": "ListItem", position: 2, name: "Hindi Tutors", item: BASE + "find-tutors.html" });
     crumbs.push({ "@type": "ListItem", position: 3, name: tutor.name, item: canonical });

@@ -20,6 +20,7 @@ const kidsFaq = kidsGraph.find((node) => node['@type'] === 'FAQPage');
 assert.ok(learningResource, 'kids notes: LearningResource schema exists');
 assert.equal(learningResource.isAccessibleForFree, true);
 assert.equal(kidsFaq.mainEntity.length, 3, 'kids notes: all three visible FAQs are structured');
+assert.match(kids, /<meta name="robots" content="noindex,follow">/);
 assert.match(kids, /<link rel="canonical" href="https:\/\/ekguru\.shop\/kids-notes\/">/);
 assert.match(kids, /Hindi teaching notes for English-medium kids/);
 assert.match(kids, /mini worksheet/);
@@ -69,12 +70,10 @@ for (const href of ['/learn/hindi-alphabet-for-beginners/', '/learn/hindi-senten
 }
 
 const searchIndex = JSON.parse(fs.readFileSync(path.join(root, 'search-index.json'), 'utf8'));
-assert.ok(searchIndex.some((row) => row.u === 'kids-notes/' && row.s === 'Material'), 'Kids’ Notes is available in site search as a teaching material');
+assert.ok(!searchIndex.some((row) => row.u === 'kids-notes/'), 'new noindex kids-notes page stays out of site search until owner approval');
 
 const sitemapText = fs.readdirSync(root).filter((name) => /^sitemap.*\.xml$/.test(name)).map((name) => fs.readFileSync(path.join(root, name), 'utf8')).join('\n');
-for (const href of ['/books/', '/kids-notes/']) {
-  const entry = `<loc>https://ekguru.shop${href}</loc>`;
-  assert.ok(sitemapText.includes(entry), `${href} is discoverable in a sitemap`);
-}
+assert.ok(sitemapText.includes('<loc>https://ekguru.shop/books/</loc>'), '/books/ is discoverable in a sitemap');
+assert.ok(!sitemapText.includes('<loc>https://ekguru.shop/kids-notes/</loc>'), 'new kids-notes page remains out of sitemaps until owner approval');
 
 console.log('ok: kids notes content, print rules, metadata, schema, discovery CTAs, internal links, About founder entity, book pathways and sitemap entries');
