@@ -449,7 +449,7 @@ byId('gallery-lightbox').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||
 function renderProductPage(product) {
   byId('product-crumb-title').textContent = product.title;
   void loadGalleryExtras(product);
-  const highlights=[isCollection(product)?product.bookCount+' books in your private reader':'Read online with your private code','Preview available sample pages before purchase',hindiCollections.includes(product.collection) ? product.age : 'Designed for '+product.age];
+  const highlights=[isCollection(product)?product.bookCount+' books in your private reader':'Read online with your private code','Preview available sample pages before purchase',product.age];
   byId('product-highlights').replaceChildren(...highlights.map(t=>element('li',t)));
   byId('product-availability-text').textContent=canPurchase(product)?(methods.length?'Available to purchase online':'Request a payment link'):'Preview only — not currently for sale';
   byId('product-buy-actions').append(payBookButton);
@@ -1011,6 +1011,9 @@ async function loadCatalogue(force=true) {
   byId('retry-catalogue').hidden = true;
   try {
     const { products, gateways, fx, sampleVisible, cartCheckout } = await shelfRequest(force);
+    for(const p of products){
+      if(isCollection(p))p.age=String(p.age||'').replace(/PDF books|PDFs/g,'online books');
+    }
     cartCheckoutEnabled = cartCheckout === true;
     methods = gateways.filter(gateway => Object.hasOwn(names, gateway) && (!razorpayLink || gateway === 'razorpay'));
     loadCurrencies(fx);
