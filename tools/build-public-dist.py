@@ -339,10 +339,13 @@ def check(out):
         nav = MAIN_NAV.search(shell[0]) if shell else None
         footer_match = SHELL_FOOTER.search(raw)
         prefix = b"../" * rel.count("/")
-        for label, pattern, route in (("Books", BOOKS_LINK, b"books/"), ("Kids’ Notes", KIDS_NOTES_LINK, b"kids-notes/")):
-            expected = b'href="' + prefix + route + b'"'
-            if not nav or len(pattern.findall(nav[2])) != 1 or expected not in nav[2]:
-                fails.append("missing, incorrect or duplicated " + label + " link in public navigation: " + rel)
+        books_href = b'href="' + prefix + b"books/"
+        kids_notes_href = b'href="' + prefix + b"kids-notes/"
+        if not nav or len(BOOKS_LINK.findall(nav[2])) != 1 or books_href not in nav[2]:
+            fails.append("missing, incorrect or duplicated Books link in public navigation: " + rel)
+        if nav and KIDS_NOTES_LINK.search(nav[2]):
+            fails.append("Kids’ Notes must stay out of the public header navigation: " + rel)
+        for label, pattern, expected in (("Books", BOOKS_LINK, books_href), ("Hindi notes for kids", KIDS_NOTES_LINK, kids_notes_href)):
             if not footer_match or len(pattern.findall(footer_match[0])) != 1 or expected not in footer_match[0]:
                 fails.append("missing, incorrect or duplicated " + label + " link in public footer: " + rel)
     return fails + check_course_previews(out, urls), len(urls)
