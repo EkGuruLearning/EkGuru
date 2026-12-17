@@ -579,7 +579,8 @@ console.log("F. Search overlap contract — static + real-index runtime");
   r = await query("conversation");
   ok(!r.box.hidden && r.options.length >= 1 && r.options.length <= 6, "conversation: 1–6 rows paint (19 hits)");
   r = await query("kids");
-  ok(r.box.hidden && r.options.length === 0, "kids: 0 title/desc/keyword hits → closes honestly, no stale rows");
+  ok(!r.box.hidden && r.options.length === 1 && r.options[0].getAttribute("href").includes("books/"),
+    "kids: indexed Hindi books result appears instead of an empty panel");
   r = await query("/j");
   ok(r.box.hidden, "/j: punctuation query closes honestly (no crash)");
   r = await query("hindi");
