@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-/* Loader smoke test against the LIVE production Sheet.
+/* Loader smoke test against the LIVE production tutor feed.
 
    What it proves, in CI (this is the network step):
 
-   1. The published Sheet is reachable through the shared fetch contract:
-      output=csv first, output=tsv fallback. When csv is down the run reports
-      the fallback — that is the PASS path, not a failure.
+   1. The configured Apps Script feed serves the public tutor data. If that
+      fails, the published Sheet is still tried through the shared fetch
+      contract: output=csv first, output=tsv fallback.
    2. js/sheet.js applies the fetched data through the exact browser code path
       (parse -> records -> applyRecords) and publishes exactly the current
       rule: active registry tutors, plus approved=yes sheet-only tutors that
@@ -28,7 +28,10 @@ const cfgText = fs.readFileSync(path.join(__dirname, "../..", "js", "site-config
 const m = /sheet:\s*\{[\s\S]*?csvUrl:\s*"([^"]+)"/.exec(cfgText);
 if (!m) { console.error("could not find sheet.csvUrl in js/site-config.js"); process.exit(1); }
 const CSV_URL = m[1];
-console.log("sheet.csvUrl:", CSV_URL.slice(0, 70) + "…");
+const feedMatch = /feed:\s*\{[\s\S]*?url:\s*"([^"]*)"/.exec(cfgText);
+const FEED_URL = feedMatch && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(feedMatch[1])
+  ? feedMatch[1] : "";
+console.log("tutor feed:", FEED_URL ? FEED_URL.slice(0, 70) + "…" : "not configured");
 
 const REGISTRY = (() => {
   const src = fs.readFileSync(path.join(__dirname, "../..", "js", "tutors", "_registry.js"), "utf8");
@@ -37,18 +40,35 @@ const REGISTRY = (() => {
 })();
 
 (async function () {
-  /* ---- 1. the live fetch, through the shared fallback contract ---- */
+  /* ---- 1. live fetch follows the browser's feed-first contract ---- */
   let rows, fmt, usedFallback, rawText;
-  try {
-    const got = await SHEET_FETCH.fetchSheetRows((u) => fetch(u), CSV_URL);
-    rows = got.rows; fmt = got.format; usedFallback = got.usedFallback; rawText = got.text;
-  } catch (e) {
-    console.log("FAIL: published Sheet unreachable in every format: " + e.message);
-    process.exit(1);
+  let feedError = "";
+  if (FEED_URL) {
+    try {
+      const response = await fetch(FEED_URL + "?tab=tutors&t=" + Date.now());
+      const text = await response.text();
+      if (!response.ok || /^\s*</.test(text)) throw new Error("HTTP " + response.status + " or HTML response");
+      const feedRows = SHEET_FETCH.parseCSV(text);
+      const feedHead = SHEET_FETCH.headerOf(feedRows);
+      if (feedHead.indexOf("id") === -1) throw new Error("feed has no tutor id column");
+      rows = feedRows; fmt = "Apps Script feed"; usedFallback = false; rawText = text;
+    } catch (e) { feedError = e.message || String(e); }
+  } else {
+    feedError = "no valid feed.url in js/site-config.js";
   }
-  console.log(`live sheet: ${rows.length} rows via output=${fmt}` +
-    (usedFallback ? "  (tsv fallback — csv endpoint down, expected 30 Sep 2026)" : ""));
-  if (usedFallback) console.log("PASS  csv -> tsv fallback on the live endpoint");
+  if (!rows) {
+    try {
+      const got = await SHEET_FETCH.fetchSheetRows((u) => fetch(u), CSV_URL);
+      rows = got.rows; fmt = got.format; usedFallback = true; rawText = got.text;
+      console.log("feed unavailable; CSV/TSV fallback:", feedError);
+    } catch (e) {
+      console.log("FAIL: tutor feed and published Sheet are unreachable: feed=" + feedError + "; " + e.message);
+      process.exit(1);
+    }
+  }
+  console.log(`live sheet: ${rows.length} rows via ${fmt}` +
+    (usedFallback ? "  (published CSV/TSV fallback)" : ""));
+  if (usedFallback) console.log("PASS  feed -> published Sheet fallback");
 
   const head = SHEET_FETCH.headerOf(rows);
   const recs = SHEET_FETCH.toRecords(rows);
@@ -74,7 +94,7 @@ const REGISTRY = (() => {
   console.warn = function () { warns.push([].join.call(arguments, " ")); origWarn.apply(console, arguments); };
 
   global.window = {};
-  window.EKGURU_SITE = { sheet: { csvUrl: CSV_URL, cacheMinutes: 5, alwaysRevalidate: true } };
+  window.EKGURU_SITE = { sheet: { csvUrl: CSV_URL, cacheMinutes: 5, alwaysRevalidate: true }, feed: { url: FEED_URL, cacheSeconds: 30 } };
   window.EKGURU_TUTORS = REGISTRY.map((id) => ({ id, name: id }));
   window.EKGURU_TUTOR_DEFAULTS = { thumb: "images/placeholder-tutor.jpg", photo: null, headline: "" };
   window.EKGURU_TUTOR_ORDER = REGISTRY.slice();
@@ -83,11 +103,17 @@ const REGISTRY = (() => {
      applies them exactly as a browser would have (its own parser, its own
      csv/tsv sniff). Never a rows -> text round trip: multi-line about/bio
      cells would lose their quoting. */
-  global.fetch = window.fetch = () => Promise.resolve({
-    ok: true, status: 200,
-    headers: { get: () => (fmt === "tsv" ? "text/tab-separated-values" : "text/csv") },
-    text: () => Promise.resolve(rawText)
-  });
+  const browserRequests = [];
+  global.fetch = window.fetch = (url) => {
+    browserRequests.push(String(url));
+    const isFeed = !!FEED_URL && String(url).startsWith(FEED_URL);
+    const failFeed = usedFallback && isFeed;
+    return Promise.resolve({
+      ok: !failFeed, status: failFeed ? 503 : 200,
+      headers: { get: () => (fmt === "tsv" ? "text/tab-separated-values" : "text/csv") },
+      text: () => Promise.resolve(failFeed ? "temporarily unavailable" : rawText)
+    });
+  };
   global.localStorage = (function () {
     const s = {};
     return { getItem: (k) => (k in s ? s[k] : null), setItem: (k, v) => { s[k] = String(v); }, removeItem: (k) => { delete s[k]; } };
@@ -111,13 +137,34 @@ const REGISTRY = (() => {
     const info = window.EKGURU_SHEET_INFO || {};
     console.log("EKGURU_SHEET_INFO:", JSON.stringify(info));
     const missing = warns.filter((w) => /missing columns/.test(w));
+    const privateFeedColumns = new Set(["email", "notification_email", "formkey"]);
+    const unexpectedMissing = usedFallback ? missing : missing.filter((w) => {
+      const start = w.indexOf("missing columns:");
+      const end = w.indexOf(" —", start);
+      if (start < 0 || end < 0) return true;
+      const cols = w.slice(start + "missing columns:".length, end).trim();
+      return cols.split(",").some((column) => !privateFeedColumns.has(column.trim().toLowerCase()));
+    });
     console.log("tutors published after apply:", window.EKGURU_TUTORS.map((t) => t.id).join(", ") || "(none)");
     console.log("expected (active registry + approved/photo-eligible sheet rows):", shouldShow.join(", ") || "(none)");
 
     let ok = true;
     if (info.loaded !== true) { console.log("FAIL: sheet did not load"); ok = false; }
     if (!(info.rows >= 1)) { console.log("FAIL: expected >=1 rows, got " + info.rows); ok = false; }
-    if (missing.length) { console.log("FAIL: unexpected missing-column warnings:\n" + missing.join("\n")); ok = false; }
+    if (unexpectedMissing.length) { console.log("FAIL: unexpected missing-column warnings:\n" + unexpectedMissing.join("\n")); ok = false; }
+    if (!usedFallback) {
+      const privateLeaks = head.filter((column) => ["email", "notification_email", "formkey", "whatsapp", "phone", "mobile"].includes(column));
+      if (privateLeaks.length) { console.log("FAIL: private tutor columns in public feed: " + privateLeaks.join(", ")); ok = false; }
+    }
+    if (FEED_URL && !(browserRequests[0] || "").startsWith(FEED_URL + "?tab=tutors")) {
+      console.log("FAIL: browser did not try the configured tutors feed first"); ok = false;
+    }
+    if (!usedFallback && browserRequests.some((u) => u.startsWith(CSV_URL))) {
+      console.log("FAIL: browser touched the retired published Sheet although the feed worked"); ok = false;
+    }
+    if (usedFallback && !browserRequests.some((u) => u.startsWith("https://docs.google.com/spreadsheets/"))) {
+      console.log("FAIL: browser did not attempt the published Sheet fallback"); ok = false;
+    }
 
     const present = window.EKGURU_TUTORS.map((t) => t.id);
     const wrongMissing = shouldShow.filter((id) => present.indexOf(id) === -1);
