@@ -47,7 +47,7 @@ TUTOR = '''<h1>Hindi teaching resources: a beginner lesson plan</h1>
 <ol><li>Which greeting did we practise?</li><li>What does पानी mean?</li><li>Which word means mango: आम or माँ?</li><li>Write or point to आ in आम.</li></ol>
 <details><summary>Show homework answers</summary><ol><li>नमस्ते (namaste, hello).</li><li>Water.</li><li>आम (ām).</li><li>आ is the first character of आम.</li></ol></details>
 <h2>More independent Hindi teaching notes</h2>
-<p><a href="/learn/hindi/practice/worksheets/#original-worksheets">First words, swar, vyanjan and matra worksheets with answers</a> · <a href="/learn/hindi/">Hindi learning hub</a> · <a href="/ask/is-italki-or-preply-better-for-hindi/#teaching-notes">Notes for online Hindi tutoring</a> · <a href="/materials/">More free materials</a>.</p>'''
+<p><a href="/learn/hindi/practice/worksheets/#original-worksheets">First words, swar, vyanjan and matra worksheets with answers</a> · <a href="/learn/hindi/">Hindi learning hub</a> · <a href="/ask/is-italki-or-preply-better-for-hindi/#teaching-notes">Notes for online Hindi tutoring</a> · <a href="/materials/">More free materials</a> · <a href="/support/">Support EkGuru</a>.</p>'''
 
 
 def page(title, description, path, body, noindex=False):
