@@ -16,6 +16,7 @@ const rates = new Map([['USD', 1]]);
 const razorpayCurrencies = new Set(['USD', 'INR', 'EUR', 'GBP', 'CAD', 'AUD', 'SGD', 'AED', 'NZD', 'JPY']);
 const hindiCollections = ['hindi-grammar','hindi-readers', 'hindi-words', 'hindi-library'];
 const romanTitles = {
+  "grammar-01":"vyakaran vyakran shabd shabdon ki pehchan pahchan sangya kriya nouns adjectives","grammar-02":"vyakaran vyakran kriya aur kaal kal verbs tenses","grammar-03":"vyakaran vyakran vaakya vakya nirman nirmaan sentence formation","grammar-04":"vyakaran vyakran unnat hindi advanced Hindi","grammar-action":"vyakaran vyakran chitron mein chitra pictures picture grammar","real-life-01":"rozmarra rojmarra ki hindi conversation bolchal bol chaal speaking","comic-world-01":"Alex ka safar comics comic kahaniyan kahani story","listen-speak":"suniye aur boliye suno bolo speaking conversation dialogues","dictionary-600":"shabd aur vaakya vakya shabdkosh chitra shabdakosh vocabulary","stories-148":"kahani kahaniyan kahaniya kahaniyon ki duniya kathayen story reading comprehension",
   "shabd-1": "Hindi words vocabulary",
   "shabd-2": "Hindi words vocabulary",
   "hindi-fruits": "Phal",
@@ -580,7 +581,7 @@ function filterCatalogue() {
     if(cards.some((card,i)=>grid.children[i]!==card))grid.append(...cards);
   }
   const drawing=byId('drawing-edition');
-  drawing.hidden=!(drawingPageCount>0 && ['all','free'].includes(category) && words.every(word=>normalizeSearch(drawing.textContent+' kids drawing coloring colours activity workbook bacche chitra rang').includes(word)));
+  drawing.hidden=!(drawingPageCount>0 && ['all','free'].includes(category) && words.every(word=>normalizeSearch(drawing.textContent+' kids drawing coloring colours activity workbook bacche chitra banao rang bharo bachchon ki kitab drawing book').includes(word)));
   if(!drawing.hidden)count++;
   const sample=byId('free-hindi-book');
   sample.hidden=!(sampleInCatalogue&&(category==='all'||category==='free'||category==='ages-0-3')&&words.every(word=>normalizeSearch(sample.textContent).includes(word)));
@@ -909,7 +910,7 @@ function renderCatalogue(products, sampleVisible = false, drawings = 0) {
   byId('ages-3-6').hidden = !olderBooks.length;
   filterCatalogue();
   updateShopControls();
-  if (!activeOrder && hindiCollections.includes(location.hash.slice(1))) {
+  if (!activeOrder && [...hindiCollections,'drawing-edition'].includes(location.hash.slice(1))) {
     const target = byId(location.hash.slice(1));
     if (!target.hidden) target.scrollIntoView();
   }
@@ -929,7 +930,7 @@ function renderCatalogue(products, sampleVisible = false, drawings = 0) {
 }
 
 // The public response contains only visible cards, gateway names and currency quotes.
-const shelfKey='ekguru:public-books:20261217.1';
+const shelfKey='ekguru:public-books:20261220.2';
 async function shelfRequest(force) {
   const fresh=request('/catalog'+(force?'?refresh=1':''),{cache:force?'no-store':'default'}).then(data=>{
     if(!Array.isArray(data.products)||!Array.isArray(data.gateways))throw new Error('catalogue_invalid');
