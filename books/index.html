@@ -8,7 +8,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <link rel="preload" href="./shop.js?v=reader-20261217-3" as="script">
+  <link rel="preload" href="./shop.js?v=editions-20261220-1" as="script">
   <meta name="description" content="Learn Hindi with Devanagari, Roman Hindi and English. Find picture books, barakhadi, numbers and vocabulary for beginners, families and Hindi tutors.">
   <title>Learn Hindi Online | Hindi Books for Beginners &amp; Tutors | EkGuru</title>
   <link rel="canonical" href="https://ekguru.shop/books/">
@@ -23,12 +23,13 @@
   <link rel="stylesheet" href="./shop.css?v=reader-20261217-2">
   <script defer src="../js/site-config.js"></script>
   <script defer src="../js/intake.js"></script>
-  <script defer src="./shop.js?v=reader-20261217-3"></script>
+  <script defer src="./shop.js?v=editions-20261220-1"></script>
   <script defer src="./requests.js?v=secure-cart-billing-20261214-6"></script>
 <!-- ekguru:ultra-assets:start -->
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/ultra.css">
 <!-- ekguru:ultra-assets:end -->
+<link rel="stylesheet" href="./editions.css?v=1">
 </head>
 <body>
 <!-- ekguru:shell-header:start -->
@@ -88,12 +89,12 @@
         <button class="button" id="open-payment-request" type="button" hidden>Request a payment link</button>
       </div>
       <div class="store-trust" aria-label="About our books"><span>Read online · No paid PDF downloads</span><span>Preview before purchase</span><span>Payment through available gateways</span><a href="/contact/">Customer support</a></div>
-      <nav class="store-quick-nav" aria-label="Bookshop categories"><button type="button" data-shop-category="all" aria-pressed="true">All books</button><button type="button" data-shop-category="hindi-letters" aria-pressed="false">Letters &amp; numbers</button><button type="button" data-shop-category="hindi-words" aria-pressed="false">Shabd</button><button type="button" data-shop-category="hindi-library" aria-pressed="false">Topic books</button><button type="button" data-shop-category="ages-0-3" aria-pressed="false">Ages 0–3</button><button type="button" data-shop-category="ages-3-6" aria-pressed="false">Ages 3–6</button><button type="button" data-shop-category="bundles" aria-pressed="false">Collections</button><button type="button" data-shop-category="free" aria-pressed="false">Free sample</button></nav>
+      <nav class="store-quick-nav" aria-label="Bookshop categories"><button type="button" data-shop-category="all" aria-pressed="true">All books</button><button type="button" data-shop-category="hindi-letters" aria-pressed="false">Letters &amp; numbers</button><button type="button" data-shop-category="hindi-grammar" aria-pressed="false">Grammar</button><button type="button" data-shop-category="hindi-readers" aria-pressed="false">Stories & speaking</button><button type="button" data-shop-category="hindi-words" aria-pressed="false">Shabd</button><button type="button" data-shop-category="hindi-library" aria-pressed="false">Topic books</button><button type="button" data-shop-category="ages-0-3" aria-pressed="false">Ages 0–3</button><button type="button" data-shop-category="ages-3-6" aria-pressed="false">Ages 3–6</button><button type="button" data-shop-category="bundles" aria-pressed="false">Collections</button><button type="button" data-shop-category="free" aria-pressed="false">Free books</button></nav>
       <div class="store-shopping-tools"><button type="button" class="store-secondary" data-shop-open="saved">♡ Saved books <span data-shop-count="saved">0</span></button><button type="button" class="store-secondary" data-shop-open="compare">Compare <span data-shop-count="compare">0</span>/3</button><button type="button" class="store-secondary" data-shop-open="recent">Recently viewed</button><button type="button" class="store-secondary bag-open" data-shop-open="bag">Shopping bag <span data-shop-count="bag">0</span></button></div>
       <div class="store-toolbar">
         <div class="store-search"><label for="book-search">Find a book</label><input id="book-search" type="search" placeholder="Search Hindi books, स्वर, numbers…" autocomplete="off" list="book-search-suggestions"><button class="store-secondary" type="button" id="clear-book-search" hidden>Clear</button><datalist id="book-search-suggestions"></datalist></div>
         <div id="store-filters" class="store-filters" hidden>
-          <label for="book-category">Category<select id="book-category"><option value="all">All books</option><option value="hindi-letters">Hindi letters &amp; numbers</option><option value="hindi-words">Shabd</option><option value="hindi-library">Topic books</option><option value="ages-0-3">Ages 0–3</option><option value="ages-3-6">Ages 3–6</option><option value="bundles">Bundles</option><option value="free">Free sample</option><option value="other">More books</option></select></label>
+          <label for="book-category">Category<select id="book-category"><option value="all">All books</option><option value="hindi-letters">Hindi letters &amp; numbers</option><option value="hindi-grammar">Grammar</option><option value="hindi-readers">Stories & speaking</option><option value="hindi-words">Shabd</option><option value="hindi-library">Topic books</option><option value="ages-0-3">Ages 0–3</option><option value="ages-3-6">Ages 3–6</option><option value="bundles">Bundles</option><option value="free">Free books</option><option value="other">More books</option></select></label>
           <label for="book-sort">Sort within collections<select id="book-sort"><option value="default">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="title">Title: A to Z</option></select></label>
         </div>
         <p id="book-search-status" role="status" aria-live="polite"></p>
@@ -110,10 +111,23 @@
       <p id="catalogue-status" role="status">Loading books…</p>
       <div id="catalogue-skeleton" class="catalogue-skeleton" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
       <button class="button" type="button" id="retry-catalogue" hidden>Reload books</button>
-      <section id="hindi-letters" class="book-collection" aria-labelledby="letters-heading" hidden>
+      <section id="drawing-edition" class="book-collection" aria-labelledby="drawing-title" hidden>
+          <div class="draw-feature">
+            <a href="./drawing/" tabindex="-1" aria-hidden="true"><img width="518" height="733" src="./covers/kids-drawing-300.jpg" alt=""></a>
+            <div><p class="draw-kind">FREE BOOK &nbsp; / &nbsp; <span id="drawing-count">300</span> PAGES</p>
+              <h3 id="drawing-title">Kids’ Drawing &amp; Colouring</h3>
+              <p lang="hi">चित्र बनाओ, रंग भरो</p>
+              <p>Grab a pencil and a sheet of paper. Pick a picture and make it your own.</p>
+              <a class="draw-open" href="./drawing/">Read the full book free <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </section>
+        <section id="hindi-letters" class="book-collection" aria-labelledby="letters-heading" hidden>
         <div class="section-header"><h3 id="letters-heading">Hindi letters</h3><p>Look, listen and write · For beginners of all ages</p></div>
         <div class="book-grid" id="letter-books"></div>
       </section>
+      <section id="hindi-grammar" class="book-collection" aria-labelledby="hindi-grammar-heading" hidden><div class="section-header"><h3 id="hindi-grammar-heading">Hindi grammar · हिंदी व्याकरण</h3><p>Start with words, move on to verbs and sentences, then put grammar into practice.</p></div><div class="book-grid" id="hindi-grammar-books"></div></section>
+      <section id="hindi-readers" class="book-collection" aria-labelledby="hindi-readers-heading" hidden><div class="section-header"><h3 id="hindi-readers-heading">Stories, conversation and vocabulary · पढ़िए और बोलिए</h3><p>Read with Alex, practise everyday conversations and look up new words in the picture dictionary.</p></div><div class="book-grid" id="hindi-readers-books"></div></section>
       <section id="hindi-words" class="book-collection" aria-labelledby="hindi-words-heading" hidden>
         <div class="section-header"><h3 id="hindi-words-heading">Hindi word readers · शब्दों की दुनिया</h3><p>Start with Part 1, then practise new words in Part 2.</p></div>
         <div class="book-grid" id="hindi-words-books"></div>
