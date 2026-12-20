@@ -16,10 +16,15 @@ function go(value){
 async function start(){retry.hidden=true;try{
  const r=await fetch(api+'/catalog');if(!r.ok)throw Error();
  const {drawingPages}=await r.json();
- if(!Number.isInteger(drawingPages)||drawingPages<1){note.textContent='This edition is currently unavailable.';retry.hidden=false;return}
+ if(!Number.isInteger(drawingPages)||drawingPages<1){location.replace('../');return}
+ document.title='Kids’ Drawing and Colouring · चित्र बनाओ, रंग भरो | EkGuru';
+ q('h1').textContent='Kids’ Drawing & Colouring';
+ q('.title p').textContent='चित्र बनाओ, रंग भरो';
+ q('.title').hidden=false;
+ q('header span').hidden=false;
  count=drawingPages;field.max=count;q('#total').textContent='/ '+count;q('nav').hidden=false;
  go(new URLSearchParams(location.hash.slice(1)).get('page')||remembered());
-}catch{note.textContent='The book could not load. Check your connection and try again.';retry.hidden=false}}
+}catch{location.replace('../')}}
 q('form').onsubmit=e=>{e.preventDefault();go(field.value)};q('#prev').onclick=()=>go(current-1);q('#next').onclick=()=>go(current+1);
 retry.onclick=()=>count?go(current):start();
 q('#zoom').onclick=e=>{const on=area.classList.toggle('zoom');e.currentTarget.setAttribute('aria-pressed',String(on));e.currentTarget.textContent=on?'Fit':'Zoom'};
