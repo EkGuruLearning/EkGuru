@@ -859,18 +859,20 @@ function productCard(product) {
 }
 
 function renderCatalogue(products, sampleVisible = false, drawings = 0) {
-  drawingPageCount=Number.isSafeInteger(drawings) && drawings>0 ? drawings : 0;
+  drawingPageCount=Number.isSafeInteger(drawings) && drawings>0 ? 568 : 0;
   const feature=byId('drawing-edition');
   if (drawingPageCount > 0) {
     feature.setAttribute('aria-labelledby','drawing-title');
     if (!byId('drawing-count')) feature.innerHTML=`
           <div class="draw-feature">
-            <a href="./drawing/" tabindex="-1" aria-hidden="true"><img width="518" height="733" src="${api}/drawing/1.jpg" alt=""></a>
-            <div><p class="draw-kind">FREE BOOK &nbsp; / &nbsp; <span id="drawing-count">300</span> PAGES</p>
+            <a href="./drawing/" tabindex="-1" aria-hidden="true"><img width="518" height="733" src="./drawing/cover.webp" alt=""></a>
+            <div><p class="draw-kind">FREE BOOK &nbsp; / &nbsp; <span id="drawing-count">568</span> PAGES</p>
               <h3 id="drawing-title">Kids’ Drawing &amp; Colouring</h3>
               <p lang="hi">चित्र बनाओ, रंग भरो</p>
-              <p>Grab a pencil and a sheet of paper. Pick a picture and make it your own.</p>
-              <a class="draw-open" href="./drawing/">Read the full book free <span aria-hidden="true">→</span></a>
+              <p>Choose from 562 activities in Hindi and English. Trace a peacock, finish a butterfly or draw your own picture.</p>
+              <a class="draw-open" href="./drawing/">Read free <span aria-hidden="true">→</span></a>
+              <a class="draw-pdf" download href="./drawing/EkGuru-Kids-Drawing-Lite.pdf">Download PDF · 34.7 MB</a>
+              <a class="draw-pdf" download href="./drawing/EkGuru-Kids-Drawing-A4.pdf">Print A4 · 70.9 MB</a>
             </div>
           </div>
         `;
@@ -949,7 +951,7 @@ function renderCatalogue(products, sampleVisible = false, drawings = 0) {
 }
 
 // The public response contains only visible cards, gateway names and currency quotes.
-const shelfKey='ekguru:public-books:20261220.3';
+const shelfKey='ekguru:public-books:20261220.4';
 async function shelfRequest(force) {
   const fresh=request('/catalog'+(force?'?refresh=1':''),{cache:force?'no-store':'default'}).then(data=>{
     if(!Array.isArray(data.products)||!Array.isArray(data.gateways))throw new Error('catalogue_invalid');

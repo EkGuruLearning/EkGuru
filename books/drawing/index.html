@@ -1,14 +1,71 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EkGuru Books</title>
-<meta name="robots" content="noindex, nofollow">
-<link rel="stylesheet" href="reader.css"><script defer src="reader.js?v=visibility-1"></script></head>
-<body><header><a href="../">← EkGuru™ Books</a><span hidden>FREE EDITION</span></header>
-<main><div class="title" hidden><h1></h1><p lang="hi"></p></div>
-<p id="notice" role="status">Opening the book…</p>
-<nav aria-label="Page controls" hidden><button id="prev" type="button" aria-label="Previous page">←</button>
-<form><label for="page">Page</label><input id="page" type="number" min="1" inputmode="numeric" required><span id="total"></span><button type="submit">Go</button></form>
-<button id="next" type="button" aria-label="Next page">→</button><button type="button" id="zoom" aria-pressed="false">Zoom</button></nav>
-<section aria-label="Drawing page" hidden><img alt="" draggable="false"></section>
-<button type="button" id="retry" hidden>Retry</button>
-<footer>EkGuru™ · One student, one goal, one guru.</footer></main></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kids’ Drawing &amp; Colouring | चित्र बनाओ, रंग भरो | EkGuru™</title>
+<meta name="description" content="Read or download a free Hindi and English picture workbook by Prakash. Explore 562 drawing activities, from dot puzzles to detailed patterns, on 568 printable A4 pages.">
+<link rel="canonical" href="https://ekguru.shop/books/drawing/">
+<meta property="og:title" content="Kids’ Drawing &amp; Colouring • EkGuru™">
+<meta property="og:image" content="https://ekguru.shop/books/drawing/cover.webp">
+<meta name="theme-color" content="#faf9f5">
+<link rel="stylesheet" href="reader.css?v=colour568"><script src="reader.js?v=colour568" defer></script>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+<defs>
+<symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M5.5 8H7m-1.5 4H7m-1.5 4H7"/></symbol>
+<symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4Z"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="spread" viewBox="0 0 24 24"><path d="M12 5C8 3 6 3 2 4v15c4-1 6-1 10 1 4-2 6-2 10-1V4c-4-1-6-1-10 1v15"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</defs></svg>
+<header>
+<a class="back" href="../#drawing-edition" aria-label="Back to EkGuru Books"><svg><use href="#left"/></svg><span>EkGuru™ Books</span></a>
+<div class="title"><h1>Kids’ Drawing &amp; Colouring</h1><span lang="hi">चित्र बनाओ, रंग भरो</span></div>
+<button class="download" id="get"><svg><use href="#down"/></svg>Free PDF</button>
+</header>
+<div id="controls" role="toolbar" aria-label="Reading tools">
+<button id="toc" aria-controls="library" aria-expanded="false" title="Browse sections and pages"><svg><use href="#menu"/></svg><span>Pages</span></button>
+<button id="save" aria-label="Bookmark this page" title="Bookmark this page" aria-pressed="false"><svg><use href="#bookmark"/></svg></button>
+<div class="sep"></div>
+<button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Fit page or fill width" aria-label="Fit page or width">Fit</button><button id="plus" aria-label="Zoom in">+</button>
+<div class="sep"></div>
+<button id="pair" aria-pressed="false" aria-label="Show two pages" title="Two-page view"><svg><use href="#spread"/></svg></button>
+<button id="expand" title="Full screen" aria-label="Full screen"><svg><use href="#full"/></svg></button>
+</div>
+<main>
+<aside id="library" aria-label="Page browser" hidden>
+<div class="asidehead"><strong>Explore the book</strong><button id="close" aria-label="Close page browser"><svg><use href="#close"/></svg></button></div>
+<input type="search" id="search" placeholder="Search in Hindi or English" aria-label="Search pages in Hindi or English" autocomplete="off">
+<div id="tabs"><button data-mode="sections" aria-pressed="true">Contents</button><button data-mode="pages">Pages</button><button data-mode="saves">Saved</button></div>
+<div id="shelf"></div>
+</aside>
+<div id="view">
+<button id="prevSide" class="side" aria-label="Previous page"><svg><use href="#left"/></svg></button>
+<div id="viewport" tabindex="0" role="region" aria-label="Book pages"><div id="holder"><div id="leaves"><img class="page" src="web/1.webp" fetchpriority="high" width="1210" height="1711" alt="Cover of Kids’ Drawing and Colouring"></div></div></div>
+<button id="nextSide" class="side" aria-label="Next page"><svg><use href="#right"/></svg></button>
+</div>
+</main>
+<footer>
+<input id="seek" type="range" min="1" max="568" value="1" aria-label="Go to a page">
+<nav aria-label="Reading navigation">
+<button id="first" aria-label="Go to cover" title="Cover">1</button>
+<button id="prev" aria-label="Previous page"><svg><use href="#left"/></svg></button>
+<form id="jump"><label for="number">Page</label><input id="number" type="text" inputmode="numeric" maxlength="4" value="1" pattern="[0-9]+" aria-label="Page number"><span>of 568</span></form>
+<button id="next" aria-label="Next page"><svg><use href="#right"/></svg></button>
+<button id="last" aria-label="Last page" title="Last page">568</button>
+</nav>
+</footer>
+<output id="status" class="sr" aria-live="polite"></output>
+<dialog id="files" aria-labelledby="downloads">
+<div class="asidehead"><strong id="downloads">Download the free book</strong><button id="done" aria-label="Close downloads"><svg><use href="#close"/></svg></button></div>
+<p>All 568 pages in each PDF. No sign-in required.</p>
+<a href="EkGuru-Kids-Drawing-Lite.pdf" download><svg><use href="#down"/></svg><span>Smaller PDF<small>For phones and tablets · 34.7 MB</small></span></a>
+<a href="EkGuru-Kids-Drawing-A4.pdf" download><svg><use href="#down"/></svg><span>Print PDF<small>Higher detail for A4 printing · 70.9 MB</small></span></a>
+<p lang="hi">दोनों में पूरी किताब है। छपाई के लिए बड़ा PDF चुनें।</p>
+</dialog>
+<noscript><p><a href="EkGuru-Kids-Drawing-Lite.pdf">Download the free PDF</a> · <a href="EkGuru-Kids-Drawing-A4.pdf">A4 print edition</a></p></noscript>
+</body></html>

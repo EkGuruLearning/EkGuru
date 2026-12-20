@@ -199,6 +199,51 @@ def copy_course_previews(out):
     return count
 
 
+def copy_colour_book(out):
+    """Publish only the two public PDFs and the numbered WebP pages, never the source folder."""
+    import hashlib
+    import json
+    import tempfile
+    import zipfile
+    from pathlib import Path
+    source = Path(ROOT, 'tools', 'drawing-release')
+    dest = Path(out, 'books', 'drawing')
+    manifest = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
+    count = manifest['pages']
+    if count != len(json.loads((dest / 'pages.json').read_text(encoding='utf-8'))['items']):
+        raise ValueError('Drawing page count mismatch')
+    for item, filename in [('print', 'EkGuru-Kids-Drawing-A4.pdf'), ('lite', 'EkGuru-Kids-Drawing-Lite.pdf'), ('preview', 'pages.zip')]:
+        spec = manifest[item]
+        with tempfile.TemporaryFile() as stream:
+            digest = hashlib.sha256()
+            for index in range(1, spec['parts'] + 1):
+                chunk = (source / f'{item}-{index:03d}.part').read_bytes()
+                digest.update(chunk)
+                stream.write(chunk)
+            if digest.hexdigest() != spec['sha256'] or stream.tell() != spec['bytes']:
+                raise ValueError('Drawing asset mismatch: ' + item)
+            stream.seek(0)
+            if item != 'preview':
+                with (dest / filename).open('wb') as target:
+                    shutil.copyfileobj(stream, target)
+                continue
+            with zipfile.ZipFile(stream) as archive:
+                if len(archive.infolist()) != 2 * count:
+                    raise ValueError('Unexpected drawing page total')
+                for size in ['web', 'thumb']:
+                    (dest / size).mkdir(exist_ok=True)
+                    for i in range(1, count + 1):
+                        name = f'{size}/{i}.webp'
+                        info = archive.getinfo(name)
+                        if info.file_size > 4000000:
+                            raise ValueError('Excessive page size: ' + name)
+                        page = archive.read(info)
+                        if page[:4] != b'RIFF' or page[8:12] != b'WEBP':
+                            raise ValueError('Invalid drawing page: ' + name)
+                        (dest / name).write_bytes(page)
+    return 2 + count * 2
+
+
 def build(out):
     if os.path.isdir(out):
         shutil.rmtree(out)
@@ -217,7 +262,7 @@ def build(out):
                 with open(dst, "wb") as f:
                     f.write(updated)
         n += 1
-    return n + copy_course_previews(out)
+    return n + copy_course_previews(out) + copy_colour_book(out)
 
 
 PRIVATE_REF = re.compile(
