@@ -13,7 +13,7 @@ const { window } = dom;
 window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
 window.HTMLDialogElement.prototype.close = function () { this.open = false; };
 window.fetch = async (url) => {
-  assert.equal(url, 'https://checkout.ekguru.shop/catalog');
+  assert.equal(url, 'https://checkout.ekguru.shop/catalog?localPrices=1');
   return { ok: true, json: async () => ({
     products: [product], gateways: [], sampleVisible: true,
     fx: { rates: { USD: 1 }, defaultCurrency: 'USD' },

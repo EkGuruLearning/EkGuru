@@ -58,7 +58,7 @@ async function page({catalogueAvailable = true, catalogFx = fx, catalogue = prod
     setImmediate(() => this.dispatchEvent(new window.Event('close')));
   };
   window.fetch = async (url, options) => {
-    if (url === 'https://checkout.ekguru.shop/catalog') {
+    if (url === 'https://checkout.ekguru.shop/catalog?localPrices=1') {
       return {ok: catalogueAvailable, json: async () => ({products: catalogue, gateways, fx: catalogFx})};
     }
     if (url === 'https://checkout.ekguru.shop/orders/' + orderId) {
@@ -383,5 +383,16 @@ test('a browser with blocked storage can still open checkout and download from t
     assert.equal(document.querySelector('#downloads a').href, bookDownload.url);
   } finally {
     result.close();
+  }
+});
+
+test('INR list prices stay in rupees on direct book links', async () => {
+  for (const [id, amountMinor] of [['dhoopgaon-50', 2500], ['baalgeet-50', 2000]]) {
+    const catalogue = [{...products[1], id, amountMinor, baseMinor: amountMinor, currency: 'INR'}];
+    const {document, close} = await page({catalogue, query: '?book=' + id, rememberedCurrency: 'INR'});
+    try {
+      assert.ok(document.getElementById('book-details').open);
+      assert.equal(document.getElementById('book-details-price').textContent, '₹' + (amountMinor / 100).toFixed(2) + ' INR');
+    } finally {close();}
   }
 });
