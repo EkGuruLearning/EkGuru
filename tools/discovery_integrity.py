@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 import runpy
+import shutil
+import tempfile
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
@@ -125,6 +127,16 @@ def audit(public: set[str], pages: dict[str, Page]) -> tuple[list[str], int]:
 def main() -> int:
     builder = runpy.run_path(str(ROOT / "tools/build-public-dist.py"))
     public = set(builder["iter_public"]())
+    # The two PDFs and numbered WebPs only exist after release assembly.
+    # Check actual verified outputs so broken or misspelled URLs still fail.
+    with tempfile.TemporaryDirectory(prefix="ekguru-discovery-") as tmp:
+        output = Path(tmp)
+        drawing = output / "books/drawing"
+        drawing.mkdir(parents=True)
+        shutil.copyfile(ROOT / "books/drawing/pages.json", drawing / "pages.json")
+        builder["copy_colour_book"](tmp)
+        public.update(p.relative_to(output).as_posix()
+                      for p in drawing.rglob("*") if p.is_file() and p.name != "pages.json")
     pages = {path: Page((ROOT / path).read_text(encoding="utf-8"))
              for path in sorted(public) if path.endswith(".html")}
     errors, checked = audit(public, pages)
