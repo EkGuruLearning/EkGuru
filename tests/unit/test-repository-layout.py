@@ -1,16 +1,44 @@
 #!/usr/bin/env python3
 """Safe cleanup contracts: real test bodies, compatibility and publishing boundary."""
+import hashlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location('public_layout', ROOT / 'tools/build-public-dist.py')
 DEPLOY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(DEPLOY)
+
+
+def drawing_fixture(source):
+    """Exercise release assembly without copying the full book into each test."""
+    release = source / 'tools/drawing-release'
+    release.mkdir(parents=True)
+    reader = source / 'books/drawing'
+    reader.mkdir(parents=True)
+    pages = b'{"items":[["Cover"]]}'
+    (reader / 'pages.json').write_bytes(pages)
+    images = {f'{size}/1.webp': b'RIFF\x04\x00\x00\x00WEBP' for size in ('web', 'thumb')}
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, 'w') as out:
+        for name, data in images.items():
+            out.writestr(name, data)
+    assets = {'print': b'%PDF-print', 'lite': b'%PDF-lite', 'preview': archive.getvalue()}
+    manifest = {'pages': 1}
+    for name, data in assets.items():
+        split = len(data) // 2
+        (release / f'{name}-001.part').write_bytes(data[:split])
+        (release / f'{name}-002.part').write_bytes(data[split:])
+        manifest[name] = {'parts': 2, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
+    (release / 'manifest.json').write_text(json.dumps(manifest))
+    return {'pages.json': pages, 'EkGuru-Kids-Drawing-A4.pdf': assets['print'],
+            'EkGuru-Kids-Drawing-Lite.pdf': assets['lite'], **images}
 
 
 class RepositoryLayoutTests(unittest.TestCase):
@@ -35,7 +63,7 @@ class RepositoryLayoutTests(unittest.TestCase):
 
     def test_new_internal_folders_cannot_enter_real_build(self):
         internal = ['generators', 'integrations', 'config', 'scripts', 'tests',
-                    'docs', 'src', 'server', 'apps-script', '_site', '.artifacts']
+                    'docs', 'src', 'server', 'apps-script', '_site', '.artifacts', 'tools']
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / 'source'
             output = Path(temp) / 'output'
@@ -56,12 +84,26 @@ class RepositoryLayoutTests(unittest.TestCase):
                 file = source / 'src/course-practice-previews' / (stem + '.html')
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text('preview fixture')
+            drawing = drawing_fixture(source)
             with patch.object(DEPLOY, 'ROOT', str(source)):
-                self.assertEqual(DEPLOY.build(str(output)), len(public) + len(previews))
+                self.assertEqual(DEPLOY.build(str(output)), len(public) + len(previews) + len(drawing))
+            reader = output / 'books/drawing'
+            self.assertEqual({p.relative_to(reader).as_posix(): p.read_bytes()
+                              for p in reader.rglob('*') if p.is_file()}, drawing)
             for directory in internal:
                 self.assertFalse((output / directory).exists(), directory)
             for relative in public:
                 self.assertEqual((output / relative).read_text(), 'public fixture')
+
+    def test_drawing_build_rejects_corrupt_download_part(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'source'
+            drawing_fixture(source)
+            part = source / 'tools/drawing-release/lite-002.part'
+            part.write_bytes(b'x' * part.stat().st_size)
+            with patch.object(DEPLOY, 'ROOT', str(source)):
+                with self.assertRaisesRegex(ValueError, 'Drawing asset mismatch: lite'):
+                    DEPLOY.copy_colour_book(source)
 
     def test_html_links_to_new_internal_roots_are_rejected(self):
         for directory in ['generators', 'integrations', 'config', 'scripts', 'tests', 'docs']:
