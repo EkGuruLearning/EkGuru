@@ -8,7 +8,7 @@
 <meta property="og:title" content="Kids’ Drawing &amp; Colouring • EkGuru™">
 <meta property="og:image" content="https://ekguru.shop/books/drawing/cover.webp">
 <meta name="theme-color" content="#faf9f5">
-<link rel="stylesheet" href="reader.css?v=colour568"><script src="reader.js?v=colour568" defer></script>
+<link rel="stylesheet" href="reader.css?v=teach568-1"><script src="reader.js?v=teach568-1" defer></script>
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute">
@@ -21,21 +21,26 @@
 <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
 <symbol id="spread" viewBox="0 0 24 24"><path d="M12 5C8 3 6 3 2 4v15c4-1 6-1 10 1 4-2 6-2 10-1V4c-4-1-6-1-10 1v15"/></symbol>
 <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
-</defs></svg>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 16 16 4q1-1 2 0l2 2q1 1 0 2L8 20l-5 1z M14 6l4 4"/></symbol><symbol id="i-hi" viewBox="0 0 24 24"><path d="M3 20h7m-5-4 4 4 3-3h2L22 9l-7-7-8 8v2z M7 11l6 6"/></symbol><symbol id="i-erase" viewBox="0 0 24 24"><path d="M4 16q-1-1 0-2L14 4q1-1 2 0l5 5q1 1 0 2L11 21H9z M8 10l8 8M10 21h11"/></symbol><symbol id="i-laser" viewBox="0 0 24 24"><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l2.5 2.5m9 9L19 19M5 19l2.5-2.5m9-9L19 5M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 5-6 6 6 6M3 11h12q6 0 6 7"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 5 6 6-6 6m6-6H9q-6 0-6 7"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12q10-16 20 0-10 16-20 0M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></symbol><symbol id="i-clear" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7a4 4 0 1 1 8 0v4"/></symbol><symbol id="i-hand" viewBox="0 0 24 24"><path d="M7 13V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8q0 6-6 6-4 0-6-3l-4-6q0-2 2-1l2 2"/></symbol></defs></svg>
 <header>
 <a class="back" href="../#drawing-edition" aria-label="Back to EkGuru Books"><svg><use href="#left"/></svg><span>EkGuru™ Books</span></a>
 <div class="title"><h1>Kids’ Drawing &amp; Colouring</h1><span lang="hi">चित्र बनाओ, रंग भरो</span></div>
 <button class="download" id="get"><svg><use href="#down"/></svg>Free PDF</button>
 </header>
-<div id="controls" role="toolbar" aria-label="Reading tools">
+<div id="strip"><div id="controls" role="toolbar" aria-label="Reading tools">
 <button id="toc" aria-controls="library" aria-expanded="false" title="Browse sections and pages"><svg><use href="#menu"/></svg><span>Pages</span></button>
 <button id="save" aria-label="Bookmark this page" title="Bookmark this page" aria-pressed="false"><svg><use href="#bookmark"/></svg></button>
-<div class="sep"></div>
+<button id="teach" aria-controls="pens" aria-expanded="false" title="Teaching tools" aria-label="Teaching tools"><svg aria-hidden="true"><use href="#i-pen"/></svg><span>Teach</span></button><div class="sep"></div>
 <button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Fit page or fill width" aria-label="Fit page or width">Fit</button><button id="plus" aria-label="Zoom in">+</button>
 <div class="sep"></div>
 <button id="pair" aria-pressed="false" aria-label="Show two pages" title="Two-page view"><svg><use href="#spread"/></svg></button>
 <button id="expand" title="Full screen" aria-label="Full screen"><svg><use href="#full"/></svg></button>
 </div>
+<div id="pens" hidden role="toolbar" aria-label="Teaching tools">
+<div class="tools"><button type="button" data-tool="hand" aria-pressed="false" aria-label="Move and read" title="Move and read"><svg aria-hidden="true"><use href="#i-hand"/></svg></button><button type="button" data-tool="pen" aria-pressed="false" aria-label="Pen" title="Pen"><svg aria-hidden="true"><use href="#i-pen"/></svg></button><button type="button" data-tool="hi" aria-pressed="false" aria-label="Highlighter" title="Highlighter"><svg aria-hidden="true"><use href="#i-hi"/></svg></button><button type="button" data-tool="erase" aria-pressed="false" aria-label="Eraser" title="Eraser"><svg aria-hidden="true"><use href="#i-erase"/></svg></button><button type="button" data-tool="laser" aria-pressed="false" aria-label="Laser pointer" title="Laser pointer"><svg aria-hidden="true"><use href="#i-laser"/></svg></button></div>
+<div class="tools shades"><button class="shade tone0" data-tone="0" aria-label="Red ink" title="Red ink" aria-pressed="false"></button><button class="shade tone1" data-tone="1" aria-label="Blue ink" title="Blue ink" aria-pressed="false"></button><button class="shade tone2" data-tone="2" aria-label="Green ink" title="Green ink" aria-pressed="false"></button><button class="shade tone3" data-tone="3" aria-label="Purple ink" title="Purple ink" aria-pressed="false"></button><button class="shade tone4" data-tone="4" aria-label="Yellow ink" title="Yellow ink" aria-pressed="false"></button><button class="shade tone5" data-tone="5" aria-label="Black ink" title="Black ink" aria-pressed="false"></button><select id="size" aria-label="Stroke width" title="Stroke width"><option value="2">Fine</option><option value="4" selected>Medium</option><option value="7">Bold</option></select></div>
+<div class="tools"><button type="button" id="undo" aria-label="Undo" title="Undo"><svg aria-hidden="true"><use href="#i-undo"/></svg></button><button type="button" id="redo" aria-label="Redo" title="Redo"><svg aria-hidden="true"><use href="#i-redo"/></svg></button><button type="button" id="eye" aria-label="Hide notes" title="Hide notes"><svg aria-hidden="true"><use href="#i-eye"/></svg></button><button type="button" id="clear" aria-label="Clear notes on this page" title="Clear notes on this page"><svg aria-hidden="true"><use href="#i-clear"/></svg></button><button id="finish" aria-label="Close teaching tools">Done</button></div>
+</div></div>
 <main id="main">
 <aside id="library" aria-label="Page browser" hidden>
 <div class="asidehead"><strong>Explore the book</strong><button id="close" aria-label="Close page browser"><svg><use href="#close"/></svg></button></div>
@@ -60,7 +65,7 @@
 </nav>
 </footer>
 <output id="status" class="sr" aria-live="polite"></output>
-<dialog id="files" aria-labelledby="downloads">
+<div id="notice" hidden role="status"></div><dialog id="files" aria-labelledby="downloads">
 <div class="asidehead"><strong id="downloads">Download the free book</strong><button id="done" aria-label="Close downloads"><svg><use href="#close"/></svg></button></div>
 <p>All 568 pages in each PDF. No sign-in required.</p>
 <a href="EkGuru-Kids-Drawing-Lite.pdf" download><svg><use href="#down"/></svg><span>Smaller PDF<small>For phones and tablets · 34.7 MB</small></span></a>
