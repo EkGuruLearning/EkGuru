@@ -143,6 +143,10 @@ def lesson_block(code, level, url):
 def transform(raw, rel, metadata):
     if rel == 'admin.html': return raw
     raw = strip(raw)
+    # The full-screen reader owns its toolbar and four-row viewport. Appending
+    # the site appearance panel would create a fifth row below its navigation.
+    if rel == 'books/drawing/index.html':
+        return raw
     parts = rel.split('/')
     locale = parts[0] if parts[0] in LOCALES else 'en'
     code = learning_code(rel); url = route(rel)
@@ -154,6 +158,9 @@ def transform(raw, rel, metadata):
     # The six market homes have local overrides; shared styles must stay before
     # their <style> block so the page-specific rules retain precedence.
     style = re.search(r'<style\b', raw, re.I) if rel in MARKET_HOMES else None
+    if rel == 'books/index.html':
+        # Preserve the store's edition overrides after the shared styles.
+        style = re.search(r'<link rel="stylesheet" href="\./editions\.css[?"]', raw)
     if style:
         raw = raw[:style.start()] + assets + raw[style.start():]
     elif '</head>' in raw:

@@ -226,7 +226,7 @@ def analyse(path: str, sitemap_urls, file_set):
         "h1": h1,
         "h2_count": h2c,
         "word_count": wc,
-        "canonical": canon,
+        "canonical": canon or None,
         "robots": robots,
         "hreflang": hreflangs,
         "language": lang,
@@ -256,6 +256,8 @@ def analyse(path: str, sitemap_urls, file_set):
 
 
 def main():
+    from discovery_integrity import verified_drawing_paths
+
     all_html = []
     excluded_dirs = {
         ".git", "node_modules", ".venv", "vendor", "build", "dist", "coverage",
@@ -275,6 +277,7 @@ def main():
         for f in filenames:
             file_set.add(os.path.relpath(os.path.join(dirpath, f), ROOT).replace("\\", "/"))
 
+    file_set.update(verified_drawing_paths())
     sitemap_urls = set()
     for f in file_set:
         if f.startswith("sitemap") and f.endswith(".xml") and "index" not in f:

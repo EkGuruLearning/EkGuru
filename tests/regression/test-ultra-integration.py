@@ -23,6 +23,14 @@ for p in pages():
     if au.strip(raw) != base or re.search(r'ekguru:ultra-(?:' + '|'.join(au.SLOTS) + r'):(?:start|end)', au.strip(raw)): fail(rel, 'strip leaves ultra markers')
     for slot in au.SLOTS:
         if raw.count(f'<!-- ekguru:ultra-{slot}:start -->') > 1: fail(rel, f'duplicate {slot} block')
+    if rel == 'books/drawing/index.html':
+        if raw != base or 'eg-appearance' in raw or 'adsbygoogle' in raw:
+            fail(rel, 'the full-screen reader must keep its standalone layout')
+        if not s.noindex or s.mains != 1 or not {'controls', 'pens', 'viewport', 'number'} <= s.ids:
+            fail(rel, 'reader policy, teaching toolbar or page navigation missing')
+        continue
+    if rel == 'books/index.html' and not (0 <= raw.find('/css/ultra.css') < raw.find('./editions.css')):
+        fail(rel, 'store edition styles must follow shared styles')
     if '<!-- ekguru:ultra-head:start -->' not in raw: fail(rel, 'missing head block'); continue
     head = raw.split('</head>', 1)[0]
     first_css = head.find('<link rel="stylesheet"'); first_block = head.find('<!-- ekguru:ultra-head:start -->')
