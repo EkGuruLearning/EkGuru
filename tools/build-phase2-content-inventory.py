@@ -33,6 +33,7 @@ SHINGLE_SIZE = 7
 TEMPLATE_MIN_PAGES = 3
 
 sys.path.insert(0, str(TOOLS))
+from discovery_integrity import verified_drawing_paths  # noqa: E402
 from lib.text import tokens  # noqa: E402 — project-standard Unicode tokenization
 
 
@@ -91,13 +92,14 @@ class MetaScanner(PAGE_AUDIT.HTMLParser):
 
 
 def walk_files() -> set[str]:
-    """Repository file set used only to distinguish local links from broken ones."""
+    """Local targets include the reader assets assembled from repository files."""
     found: set[str] = set()
     excluded = {".git", "node_modules", ".venv", "vendor", "build", "dist", "coverage", "out", "target", "A-Manually"}
     for directory, dirs, names in os.walk(ROOT):
         dirs[:] = [d for d in dirs if d not in excluded and not d.startswith(".")]
         for name in names:
             found.add((Path(directory) / name).relative_to(ROOT).as_posix())
+    found.update(verified_drawing_paths())
     return found
 
 
