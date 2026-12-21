@@ -85,3 +85,5 @@ dialog a:hover{border-color:var(--green)}dialog a svg{color:var(--green)}dialog 
 @media(max-height:530px) and (orientation:landscape){#pens{display:flex;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;max-width:100%;padding:4px 7px;gap:8px}.tools{flex:none}.tools.shades{gap:5px}#pens button{height:30px}#pens .shade{height:24px;min-width:24px;width:24px}#teach{min-height:30px;height:31px}#notice{bottom:46px}}
 
 @media print{#strip,#notice,.ink,#dot,.leaf.selected:before{display:none!important}}
+
+.skip{position:absolute;top:6px;left:6px;transform:translateY(-160%);background:white;color:#252145;padding:12px 18px;border-radius:8px;z-index:99}.skip:focus{transform:none;outline:3px solid #307bba}

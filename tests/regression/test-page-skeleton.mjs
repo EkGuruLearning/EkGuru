@@ -56,13 +56,18 @@ for (const p of pages) {
   const tag = (h.match(/<main\b[^>]*>/) || [""])[0];
   if (!/id="main"/.test(tag)) noId.push(p);
   const mi = h.indexOf("<main");
-  const hi = h.indexOf("ekguru:shell-header:end");
-  const fi = h.indexOf("ekguru:shell-footer:start");
+  // The standalone drawing reader uses native book navigation instead of the site shell.
+  const reader = p === "books/drawing/index.html";
+  const hi = h.indexOf(reader ? "</header>" : "ekguru:shell-header:end");
+  const fi = h.indexOf(reader ? "<footer>" : "ekguru:shell-footer:start");
+  if (reader && !(h.indexOf("<header>") >= 0 && h.indexOf("<header>") < hi &&
+      h.indexOf("</main>") > mi && h.indexOf("</main>") < fi && h.indexOf("</footer>") > fi &&
+      h.slice(fi).includes('aria-label="Reading navigation"'))) order.push(p);
   if (hi < 0 || fi < 0 || mi < hi || mi > fi) order.push(p);
 }
 ok("every page has exactly one <main>", missing.length === 0, missing.slice(0, 5).join(", "));
 ok("every <main> carries id=\"main\", the skip link's target", noId.length === 0, noId.slice(0, 5).join(", "));
-ok("every <main> sits between the shell header and the shell footer", order.length === 0, order.slice(0, 5).join(", "));
+ok("every <main> sits between the page header and footer", order.length === 0, order.slice(0, 5).join(", "));
 ok(`only the ${EXEMPT.size} documented pages are exempt (${pages.length - EXEMPT.size} checked)`,
   pages.filter((p) => !EXEMPT.has(p)).length === pages.length - EXEMPT.size);
 
