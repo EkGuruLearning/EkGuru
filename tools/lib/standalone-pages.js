@@ -15,6 +15,14 @@ function previewUrl(file, html) {
 // The teaching/print template owns its navigation, including print CSS.
 // The native lesson controls and the redirect must also stay self-contained.
 function standaloneLayout(file, html) {
+  if (file === "books/drawing/index.html") {
+    // The full-height reader owns its toolbar, page navigation and print styles.
+    if (!html.includes('href="../#drawing-edition"') || !html.includes('id="viewport"') ||
+        !html.includes('aria-label="Reading navigation"') || !html.includes('id="controls"')) {
+      throw new Error(file + ": missing reader navigation or return to Books");
+    }
+    return "drawing-reader";
+  }
   if (file === "book/index.html") {
     if (!html.includes("location.replace('/books/'+location.search+location.hash)") ||
         !html.includes('href="/books/"') || !html.includes('content="0;url=/books/"')) {
