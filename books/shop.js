@@ -433,7 +433,7 @@ function renderBundlePreviews(product) {
     ?'Select any book to open its sample pages. The complete editions are available after purchase.'
     :'Select any cover or sample page to enlarge it. These pages are public samples. The complete books open in your private online reader after payment.';
   grid.replaceChildren();
-  byId('bundle-preview-summary').textContent=members.length?members.length+' included titles · Browse covers and sample pages below.':'Individual preview details are not currently available.';
+  byId('bundle-preview-summary').textContent=classic&&members.length?'Choose a book to preview its sample pages.':members.length?members.length+' included titles · Browse covers and sample pages below.':'Individual preview details are not currently available.';
   if(!members.length)return;
   if(classic){grid.append(...members.map(classicBookCard));return;}
   members.forEach((member,i)=>{
