@@ -265,6 +265,17 @@ function renderCheckout() {
   const currency = displayCurrency.value;
   const checkoutQuote = supportsCurrency(gatewayField.value, currency) && quote(selected.amountMinor,currency,selected.currency);
   byId('checkout-summary').textContent = selected.title + (checkoutQuote ? ' · ' + checkoutQuote.text : '');
+  const canDownload=selected.id==='classic-16'&&selected.pdfDownload===true ||
+    selected.productIds?.includes('classic-16')&&catalogue.some(p=>p.id==='classic-16'&&p.pdfDownload===true);
+  const statement=dialog.querySelector('.purchase-policy + .purchase-policy');
+  if(statement){
+    let copy=statement.querySelector('[data-checkout-format]');
+    if(!copy){copy=document.createElement('span');copy.dataset.checkoutFormat='';const text=statement.firstChild;if(text?.nodeType===3)text.replaceWith(copy);else statement.prepend(copy);}
+    copy.textContent=(canDownload
+      ? 'For Classic Hindi Collection only, unlock with your reading code to download the 16 PDFs. Any other books in this order are online-only. '
+      : 'Online reading only. One browser per order at a time. No PDF downloads or printing. ')+
+      'Purchases are final except where required by law. ';
+  }
   const lineItems=byId('checkout-items');lineItems.replaceChildren();lineItems.hidden=!selected.cartItems;
   if(selected.cartItems)for(const item of selected.cartItems)lineItems.append(element('li',item.title+' · '+displayPrice(item.amountMinor,item.currency)));
   if(selected.cartItems)lineItems.append(element('li','Prices are checked again at payment. Currency conversion can affect rounding.','bag-note'));
@@ -457,7 +468,12 @@ byId('gallery-lightbox').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||
 function renderProductPage(product) {
   byId('product-crumb-title').textContent = product.title;
   void loadGalleryExtras(product);
-  const highlights=[isCollection(product)?product.bookCount+' books in your private reader':'Read online with your private code','Preview available sample pages before purchase',product.age];
+  const classicPdf=product.id==='classic-16'&&product.pdfDownload===true;
+  const specs=byId('book-details-product').querySelector('.product-specs dd');
+  if(specs)specs.textContent=classicPdf?'Downloadable PDF + online reader':'View-only ebook';
+  const pdfFact=byId('book-details-product').querySelector('.purchase-facts li:nth-child(2)');
+  if(pdfFact)pdfFact.textContent=classicPdf?'Download each PDF after entering your reading code':'No PDF downloads or printing';
+  const highlights=[classicPdf?'16 PDFs to download after unlocking your books':isCollection(product)?product.bookCount+' books in your private reader':'Read online with your private code','Preview available sample pages before purchase',product.age];
   byId('product-highlights').replaceChildren(...highlights.map(t=>element('li',t)));
   byId('product-availability-text').textContent=canPurchase(product)?(methods.length?'Available to purchase online':'Request a payment link'):'Preview only — not currently for sale';
   byId('product-buy-actions').append(payBookButton);
@@ -890,6 +906,9 @@ function renderCatalogue(products, sampleVisible = false, drawings = 0) {
   const visible = id => id === '01' ? sampleVisible : products.some(item => item.id === id);
   for (const node of document.querySelectorAll('[data-listing]')) node.hidden = !visible(node.dataset.listing);
   catalogue = products;
+  const trust=document.querySelector('.store-trust span');
+  if(trust)trust.textContent=products.some(p=>p.id==='classic-16'&&p.pdfDownload===true)
+    ?'Read online · Classic 16 PDFs also downloadable':'Read online · No paid PDF downloads';
   const letters = products.filter(p => p.collection === 'hindi-letters');
   const classics = products.find(p => p.id === 'classic-16');
   byId('letter-books').replaceChildren(...letters.map(productCard));
