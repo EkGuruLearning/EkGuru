@@ -288,6 +288,7 @@ function renderCheckout() {
 
 function renderBookDetails(product, resetForm = false) {
   detailProduct = product;
+  positionClassicGrid(product?.id==='classic-16');
   byId('book-details-title').textContent = edition[product?.id]?.title || product?.title || 'Request a payment link';
   byId('book-details-product').hidden = !product;
   byId('product-breadcrumb').hidden = !product;
@@ -386,14 +387,55 @@ function openGalleryAt(src) {
   if(!lightbox.open)lightbox.showModal();
   showGalleryImage(index);
 }
+function positionClassicGrid(classic) {
+  const details=byId('book-details-product'), previews=byId('bundle-previews');
+  details.classList.toggle('classic-collection-layout',classic);
+  if(classic){
+    if(previews.parentNode!==details)details.append(previews);
+  }else if(previews.parentNode===details)byId('product-reviews').before(previews);
+}
+function openClassicMemberPreview(member) {
+  galleryProduct=member;
+  galleryImages=bundleMedia([member]).map((item,i)=>({...item,label:i===0?'Front cover':'Sample pages'}));
+  if(!galleryImages.length)return;
+  const lightbox=byId('gallery-lightbox');
+  if(!lightbox.open)lightbox.showModal();
+  showGalleryImage(1);
+}
+function classicBookCard(member,i) {
+  const card=element('article',null,'bundle-preview-card classic-book-card');
+  const titleId='classic-book-'+(i+1);
+  const title=element('h4',member.title);
+  title.id=titleId;
+  card.setAttribute('aria-labelledby',titleId);
+  card.append(element('p','Book '+String(i+1).padStart(2,'0'),'eyebrow'),title);
+  if(member.id&&/^[a-z0-9-]+$/i.test(member.id)){
+    const button=element('button',null,'bundle-image-button');button.type='button';
+    button.setAttribute('aria-label','Preview '+member.title);
+    const img=element('img');img.src='./covers/'+encodeURIComponent(member.id)+'.jpg';
+    img.width=438;img.height=620;img.alt='';img.loading=i<4?'eager':'lazy';img.decoding='async';
+    img.addEventListener('error',()=>{img.hidden=true;});
+    button.append(img,element('span','Preview pages'));
+    button.addEventListener('click',()=>openClassicMemberPreview(member));
+    card.append(button);
+  }else card.append(element('p','Preview not currently available.','detail'));
+  return card;
+}
 function renderBundlePreviews(product) {
   const section=byId('bundle-previews'), grid=byId('bundle-preview-grid');
   const members=bundleMembers(product);
   section.hidden=!isCollection(product);
-  byId('bundle-preview-jump').hidden=!members.length;
+  const classic=product.id==='classic-16';
+  byId('bundle-preview-jump').hidden=classic||!members.length;
+  byId('bundle-previews-heading').textContent=classic?'All 16 books':'Explore every included book';
+  section.querySelector('.bundle-preview-header > a').hidden=classic;
+  section.querySelector(':scope > .detail').textContent=classic
+    ?'Select any book to open its sample pages. The complete editions are available after purchase.'
+    :'Select any cover or sample page to enlarge it. These pages are public samples. The complete books open in your private online reader after payment.';
   grid.replaceChildren();
-  byId('bundle-preview-summary').textContent=members.length?members.length+' included titles · Browse covers and sample pages below.':'Individual preview details are not currently available.';
+  byId('bundle-preview-summary').textContent=classic&&members.length?'Choose a book to preview its sample pages.':members.length?members.length+' included titles · Browse covers and sample pages below.':'Individual preview details are not currently available.';
   if(!members.length)return;
+  if(classic){grid.append(...members.map(classicBookCard));return;}
   members.forEach((member,i)=>{
     const card=element('article',null,'bundle-preview-card');
     card.append(element('p','Book '+String(i+1).padStart(2,'0'),'eyebrow'),element('h4',member.title));
@@ -467,7 +509,13 @@ for(const id of ['product-main-image','gallery-large-image']){
 byId('gallery-lightbox').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();showGalleryImage(galleryIndex+(e.key==='ArrowLeft'?-1:1));}});
 function renderProductPage(product) {
   byId('product-crumb-title').textContent = product.title;
-  void loadGalleryExtras(product);
+  if(product.id==='classic-16'){
+    gallerySequence++;
+    galleryImages=[];galleryProduct=null;
+    byId('product-gallery').hidden=true;
+    byId('product-thumbnails').replaceChildren();
+    byId('product-main-image').removeAttribute('src');
+  }else void loadGalleryExtras(product);
   const classicPdf=product.id==='classic-16'&&product.pdfDownload===true;
   const specs=byId('book-details-product').querySelector('.product-specs dd');
   if(specs)specs.textContent=classicPdf?'Downloadable PDF + online reader':'View-only ebook';
