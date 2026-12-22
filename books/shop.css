@@ -458,3 +458,25 @@ html[data-theme=contrast] .shop-wrap :is(.book-card,#letter-books .book-card) .b
 #book-details-description>span:lang(hi){font-size:1.12em;line-height:1.72}
 #book-details-description>small{display:block;margin:1rem 0;font-weight:650}
 #receipt-code{display:block;font:600 1.12rem/1.8 monospace;letter-spacing:.06em}
+
+/* Classic is a collection overview, not a large single-book preview. */
+#book-details.store-product-page #book-details-product.classic-collection-layout:not([hidden]){display:block}
+.classic-collection-layout .product-copy{display:none}
+#book-details.store-product-page .classic-collection-layout .product-buybox{position:static;display:flex;align-items:center;flex-wrap:wrap;gap:5px 14px;padding:12px 16px}
+.classic-collection-layout .product-buybox p,.classic-collection-layout .product-buybox ul{margin:0}
+.classic-collection-layout .product-buybox #product-buy-actions{margin-inline-start:auto}
+.classic-collection-layout .product-buybox #product-buy-actions button{min-height:44px}
+.classic-collection-layout .product-buybox .purchase-facts{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:3px 20px;padding-top:8px}
+.classic-collection-layout .product-buybox br{display:none}
+.classic-collection-layout #bundle-previews{margin-top:16px;padding-top:15px}
+.classic-collection-layout .bundle-preview-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}
+.classic-book-card .bundle-image-button{width:100%;margin-top:auto;padding:8px;gap:6px}
+.classic-book-card .bundle-image-button img{max-width:150px;max-height:205px;margin-inline:auto}
+.classic-book-card .bundle-image-button span{min-height:32px;display:grid;place-items:center;text-decoration:underline}
+@media(max-width:900px){.classic-collection-layout .bundle-preview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){
+ .classic-collection-layout .bundle-preview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .classic-book-card{padding:9px}
+ .classic-book-card h4{font-size:.9rem}
+ .classic-book-card .bundle-image-button img{max-height:166px}
+}
