@@ -480,3 +480,19 @@ html[data-theme=contrast] .shop-wrap :is(.book-card,#letter-books .book-card) .b
  .classic-book-card h4{font-size:.9rem}
  .classic-book-card .bundle-image-button img{max-height:166px}
 }
+
+#book-details:has(.classic-collection-layout) #product-shop-actions{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+#book-details:has(.classic-collection-layout) #product-shop-actions>*{flex:0 0 auto}
+.classic-collection-layout #bundle-previews>.detail{display:none}
+.classic-collection-layout .product-buybox>p.eyebrow,.classic-collection-layout #product-availability-text{display:none}
+#book-details.store-product-page .classic-collection-layout .product-buybox #product-request-link{width:auto}
+.classic-collection-layout #product-buy-actions:has(button:not([hidden]))+#product-request-link{display:none}
+#book-details.store-product-page .classic-collection-layout .product-buybox .purchase-facts{padding:4px 0 0;list-style:none}
+.classic-collection-layout .purchase-facts li:not(:nth-child(2)){display:none}
+.classic-collection-layout .product-buybox>a[href="/terms/#pdf-refunds"],.classic-collection-layout .product-buybox>a[href="/contact/"]{font-size:.82rem}
+
+@media(max-width:620px){
+ #book-details.store-product-page #book-details-product.classic-collection-layout:not([hidden]){display:flex;flex-direction:column;align-items:stretch;gap:12px}
+ .classic-collection-layout .product-buybox{order:2}
+ .classic-collection-layout #bundle-previews{order:1;margin-top:0}
+}
