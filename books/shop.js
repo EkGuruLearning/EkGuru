@@ -267,7 +267,7 @@ function renderCheckout() {
   byId('checkout-summary').textContent = selected.title + (checkoutQuote ? ' · ' + checkoutQuote.text : '');
   const canDownload=selected.id==='classic-16'&&selected.pdfDownload===true ||
     selected.productIds?.includes('classic-16')&&catalogue.some(p=>p.id==='classic-16'&&p.pdfDownload===true);
-  const statement=dialog.querySelector('.purchase-policy');
+  const statement=dialog.querySelector('.purchase-policy + .purchase-policy');
   if(statement){
     let copy=statement.querySelector('[data-checkout-format]');
     if(!copy){copy=document.createElement('span');copy.dataset.checkoutFormat='';const text=statement.firstChild;if(text?.nodeType===3)text.replaceWith(copy);else statement.prepend(copy);}
