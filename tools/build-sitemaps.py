@@ -25,6 +25,8 @@ REQUIRED_CORE = [
     "/",
     "/about/",
     "/books/",
+    "/books/hindi-books-bundle/",
+    "/books/hindi-alphabet-books-for-kids/",
     "/privacy/",
     "/terms/",
     "/cookie-policy/",

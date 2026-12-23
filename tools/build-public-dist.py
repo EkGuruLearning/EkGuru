@@ -46,6 +46,8 @@ import shutil
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -313,6 +315,66 @@ def check_course_previews(out, sitemap_urls):
     return failures
 
 
+
+# Owner-approved discovery on 2026-12-23, limited to these two public routes.
+REQUIRED_BOOK_CATEGORIES = (
+    "books/hindi-books-bundle/",
+    "books/hindi-alphabet-books-for-kids/",
+)
+
+
+class PublicBookHead(HTMLParser):
+    def __init__(self, source):
+        super().__init__()
+        self.canonicals = []
+        self.directives = set()
+        self.feed(re.split(r"</head\s*>", source, maxsplit=1, flags=re.I)[0])
+
+    def handle_starttag(self, tag, attrs):
+        fields = {key: value or "" for key, value in attrs}
+        if tag == "link" and "canonical" in fields.get("rel", "").lower().split():
+            self.canonicals.append(fields.get("href", ""))
+        if tag == "meta" and fields.get("name", "").lower() in {
+            "robots", "googlebot", "bingbot", "googlebot-news",
+        }:
+            self.directives.update(re.findall(r"[a-z]+", fields.get("content", "").lower()))
+
+
+def check_book_discovery(out):
+    """Fail deployment if either exact approved category loses discovery signals."""
+    root = Path(out)
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    errors = []
+    def locations(name, member):
+        xml = ET.parse(root / name)
+        return [node.text.strip() for node in xml.findall(f"{ns}{member}/{ns}loc") if node.text]
+
+    try:
+        index = locations("sitemap-index.xml", "sitemap")
+        core = locations("sitemap-core.xml", "url")
+        search = json.loads((root / "search-index.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, ET.ParseError) as exc:
+        return [f"public Books discovery files unreadable: {exc}"]
+    if index.count(PUBLIC_ORIGIN + "/sitemap-core.xml") != 1:
+        errors.append("public Books categories require sitemap-core.xml once in sitemap-index.xml")
+    for page in REQUIRED_BOOK_CATEGORIES:
+        url = PUBLIC_ORIGIN + "/" + page
+        try:
+            head = PublicBookHead((root / page / "index.html").read_text(encoding="utf-8"))
+        except (OSError, UnicodeError):
+            errors.append("owner-approved public Books category missing: " + url)
+        else:
+            if head.canonicals != [url]:
+                errors.append("public Books category requires exactly one self-canonical: " + url)
+            if head.directives.intersection({"noindex", "none"}):
+                errors.append("public Books category must stay indexable: " + url)
+        if core.count(url) != 1:
+            errors.append("public Books category required once in sitemap-core.xml: " + url)
+        hits = [entry for entry in search if entry.get("u") == page]
+        if len(hits) != 1 or hits[0].get("s") != "Book":
+            errors.append("public Books category required once as a Book in search-index.json: " + url)
+    return errors
+
 def check(out):
     fails = check_ads_txt(out)
     # 1. sitemap URLs -> files
@@ -393,7 +455,7 @@ def check(out):
         for label, pattern, expected in (("Books", BOOKS_LINK, books_href), ("Hindi notes for kids", KIDS_NOTES_LINK, kids_notes_href)):
             if not footer_match or len(pattern.findall(footer_match[0])) != 1 or expected not in footer_match[0]:
                 fails.append("missing, incorrect or duplicated " + label + " link in public footer: " + rel)
-    return fails + check_course_previews(out, urls), len(urls)
+    return fails + check_course_previews(out, urls) + check_book_discovery(out), len(urls)
 
 
 def main():
