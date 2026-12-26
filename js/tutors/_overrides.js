@@ -2,7 +2,7 @@
    EkGuru — SHEET OVERRIDES  (GENERATED — DO NOT EDIT)
    ---------------------------------------------------------
    Written by tools/sheetsync.js from the Google Sheet on
-   2026-11-30T08:12:16.931Z.
+   2026-12-26T05:49:05.766Z.
 
    Loaded AFTER the hand-written tutor files, so the sheet
    wins. Delete this file and the site falls back to those
@@ -333,34 +333,194 @@ window.EKGURU_SHEET_OVERRIDES = {
   },
   "deepika": {
     "name": "Deepika",
-    "headline": "Hindi Teacher for Beginners & Children — Alphabet, Vocabulary, Speaking",
+    "headline": "Hindi Teacher for Classes 1–10 (CBSE & HBSE) — Speaking, Reading & Writing",
     "city": "Edmonton, Canada",
     "country": "Canada",
     "timezone": "America/Edmonton (GMT-6)",
     "subject": "Hindi",
     "lessonLength": "50 min",
-    "priceUSD": 10,
-    "experienceYears": 7,
+    "priceUSD": 7,
+    "experienceYears": 9,
+    "youtubeId": "kSCNFitNbKA",
+    "trialAvailable": true,
+    "photo": "https://lh3.googleusercontent.com/d/1J70qdI8cAt8A77mMFX2H3T5mL7pPb0vb=w800",
     "videoTitle": "Hindi Tutor Intro",
     "countryFlag": "🇨🇦",
+    "tags": [
+      "Encouraging",
+      "Patient",
+      "Supportive",
+      "Creative"
+    ],
     "teaches": [
-      "Hindi alphabet",
-      "Basic Hindi vocabulary",
-      "Hindi speaking & conversation",
-      "Basic Hindi reading & writing"
+      "Hindi for Classes 1–10 (CBSE & HBSE)",
+      "Hindi speaking",
+      "reading and writing",
+      "Hindi grammar",
+      "Hindi for absolute beginners",
+      "Conversational Hindi",
+      "Hindi for children",
+      "Pronunciation training",
+      "Business and professional Hindi",
+      "Hindi for exams or academic study",
+      "Hindi for travellers"
     ],
     "levels": [
-      "Beginner"
+      "Beginner",
+      "Intermediate",
+      "Advanced"
     ],
     "speaks": [
       {
         "lang": "Hindi",
         "level": "Native"
+      },
+      {
+        "lang": "Punjabi",
+        "level": "B2"
+      },
+      {
+        "lang": "English",
+        "level": "B2"
       }
     ],
     "about": [
-      "Namaste, my name is Deepika. I am a passionate Hindi teacher with around 7 years of experience. I have completed my B.Ed and M.Com. I teach Hindi to beginners, especially children from other countries who want to learn Hindi as a new language. My lessons include the Hindi alphabet, basic vocabulary, speaking and conversation, and basic reading and writing."
+      "My name is Deepika. I have completed my B.Ed. and M.Com. My teaching subject is Hindi. I am comfortable teaching students from Classes 1 to 10 under both CBSE and HBSE boards.",
+      "I can help students improve their Hindi speaking, reading, and writing skills. I focus on making learning interesting, interactive, and easy to understand.",
+      "I am passionate about teaching and believe in creating a positive learning environment where every student feels confident and motivated.",
+      "I am hardworking, dedicated, and always eager to learn new teaching methods.",
+      "Thank you for giving me this opportunity to introduce myself."
     ],
+    "experience": [
+      "I have 9 years of teaching experience. During these years, I have worked in schools, provided home tuition, and taught at coaching centres.",
+      "I have experience teaching students from Classes 1 to 10, following both CBSE and HBSE board curricula, with a special focus on Hindi.",
+      "My nine years of experience have made me a confident, patient, and responsible teacher. I always focus on students' academic improvement as well as their overall development."
+    ],
+    "methodology": [
+      {
+        "title": "My teaching approach is student-centred. I believe every child learns differently, so I try to make lessons interesting, interactive, and easy to understand.",
+        "desc": ""
+      },
+      {
+        "title": "In schools, I have managed classrooms, prepared lesson plans, conducted regular assessments, checked assignments, and monitored students' academic progress.",
+        "desc": ""
+      },
+      {
+        "title": "Through home tuition, I have provided individual attention to students according to their learning abilities and helped them improve their weak areas.",
+        "desc": ""
+      },
+      {
+        "title": "At coaching centres, I have taught groups of students, explained difficult topics in simple ways, conducted practice tests, and helped students prepare for their examinations.",
+        "desc": ""
+      }
+    ],
+    "availability": {
+      "Mon": [
+        "07:00",
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Tue": [
+        "07:00",
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Wed": [
+        "07:00",
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Thu": [
+        "07:00",
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Fri": [
+        "07:00",
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Sat": [
+        "07:00",
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Sun": [
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00"
+      ]
+    },
     "reviews": [],
     "reviewsCount": 0,
     "rating": 0
@@ -1391,6 +1551,7 @@ window.EKGURU_SHEET_TUTORS = [
     "youtubeId": "LRAPs5ujBt0",
     "trialAvailable": true,
     "photo": "images/neha-sharma.webp",
+    "thumb": "images/neha-sharma.webp",
     "videoTitle": "Hindi Tutor Intro",
     "countryFlag": "🇮🇳",
     "tags": [
@@ -1435,10 +1596,228 @@ window.EKGURU_SHEET_TUTORS = [
         "desc": ""
       }
     ],
+    "availability": {
+      "Mon": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ],
+      "Tue": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ],
+      "Wed": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ],
+      "Thu": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ],
+      "Fri": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ],
+      "Sat": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ],
+      "Sun": [
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ]
+    },
     "reviews": [],
     "reviewsCount": 0,
     "rating": 0,
-    "thumb": "images/neha-sharma.webp",
+    "sheetOnly": true
+  },
+  {
+    "id": "vikash-sikarwar",
+    "name": "Vikash Sikarwar",
+    "nickname": "Vikash",
+    "headline": "Native Hindi Tutor for Beginners, Children, Adults & Travellers",
+    "city": "Gwalior, Madhya Pradesh",
+    "country": "India",
+    "timezone": "IST (GMT+5:30)",
+    "subject": "Hindi",
+    "lessonLength": "50 min",
+    "priceUSD": 8,
+    "experienceYears": 1,
+    "trialAvailable": true,
+    "countryFlag": "🇮🇳",
+    "tags": [
+      "Beginners",
+      "Travel",
+      "Children",
+      "Adults"
+    ],
+    "teaches": [
+      "Hindi for Children",
+      "Hindi for Adults",
+      "Hindi for Travel",
+      "Conversational Hindi",
+      "Hindi for Beginners"
+    ],
+    "levels": [
+      "Beginner",
+      "Intermediate"
+    ],
+    "speaks": [
+      {
+        "lang": "Hindi",
+        "level": "Native"
+      },
+      {
+        "lang": "English",
+        "level": "Intermediate (B1)"
+      }
+    ],
+    "about": [
+      "Hello! My name is Vikash, and I am a native Hindi tutor from Gwalior, Madhya Pradesh, India.",
+      "I teach Hindi to learners of all age groups — children, teenagers, adults, senior learners, absolute beginners and travellers visiting India.",
+      "My lessons focus on practical speaking practice and everyday Hindi so you can build confidence naturally at your own pace."
+    ],
+    "experience": [
+      "1–2 years of Hindi tuition experience across children, teenagers and adults.",
+      "Bachelor's degree (2025).",
+      "Teaches beginners, conversational practice and Hindi for travel."
+    ],
+    "methodology": [
+      {
+        "title": "Practice-first speaking",
+        "desc": "Regular speaking practice in Hindi, explained in English whenever helpful."
+      },
+      {
+        "title": "All ages welcome",
+        "desc": "Adapted for children, adults, senior learners and travellers."
+      }
+    ],
+    "availability": {
+      "Mon": [
+        "06:00",
+        "07:00"
+      ],
+      "Tue": [
+        "06:00",
+        "07:00"
+      ],
+      "Wed": [
+        "06:00",
+        "07:00"
+      ],
+      "Thu": [
+        "06:00",
+        "07:00"
+      ],
+      "Fri": [
+        "06:00",
+        "07:00"
+      ],
+      "Sat": [
+        "06:00",
+        "07:00"
+      ],
+      "Sun": [
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00"
+      ]
+    },
+    "reviews": [],
+    "reviewsCount": 0,
+    "rating": 0,
+    "photo": "images/placeholder-tutor.jpg",
+    "thumb": "images/placeholder-tutor.jpg",
+    "noPhoto": true,
+    "sheetOnly": true
+  },
+  {
+    "id": "prakrati-dixit",
+    "name": "Prakrati Dixit",
+    "nickname": "Prakrati",
+    "headline": "Experienced Hindi Tutor (18 Years, M.A. + B.Ed) — CBSE & ICSE, Children, Adults, Heritage Learners",
+    "city": "Ahmedabad, India",
+    "country": "India",
+    "timezone": "IST (GMT+5:30)",
+    "subject": "Hindi",
+    "lessonLength": "60 min",
+    "priceUSD": 11,
+    "experienceYears": 18,
+    "youtubeId": "9y8P6VH-jmc",
+    "trialAvailable": true,
+    "verified": true,
+    "photo": "images/placeholder-tutor.jpg",
+    "thumb": "images/placeholder-tutor.jpg",
+    "countryFlag": "🇮🇳",
+    "tags": [
+      "Patient",
+      "Structured",
+      "Grammar-based",
+      "M.A. + B.Ed",
+      "CBSE 18 years"
+    ],
+    "teaches": [
+      "Hindi for Beginners",
+      "Conversational Hindi",
+      "Hindi Grammar",
+      "Hindi Reading and Writing",
+      "Hindi for Children",
+      "Hindi for Adults",
+      "Hindi for Heritage Learners",
+      "Hindi Pronunciation",
+      "Hindi for Academic Study",
+      "Hindi for Travel"
+    ],
+    "levels": [
+      "Beginner",
+      "Intermediate",
+      "Advanced"
+    ],
+    "speaks": [
+      {
+        "lang": "Hindi",
+        "level": "Native"
+      },
+      {
+        "lang": "English",
+        "level": "Intermediate B1"
+      }
+    ],
+    "about": [
+      "Namaste! I am Prakrati Dixit from Ahmedabad, Gujarat. I am an experienced Hindi educator with an M.A. in Hindi and a B.Ed degree, with 18 years of teaching experience in CBSE schools. I teach Hindi to children and adults, including heritage learners living outside India, and I take beginners right through to advanced students."
+    ],
+    "experience": [
+      "M.A. in Hindi and B.Ed (Mohanlal Sukhadia University, Udaipur, Rajasthan, 2007). 18 years of teaching Hindi in CBSE schools. Online Hindi classes for school students (CBSE, ICSE and other boards), children living abroad, and adults. Teaches children, teenagers, adults, senior learners, absolute beginners, intermediate and advanced learners."
+    ],
+    "methodology": [
+      {
+        "title": "Structured curriculum",
+        "desc": "Clear progression through grammar, reading, writing, speaking and literature. Grammar-based | Explains Hindi grammar patiently and makes it easy to follow. Practical exercises | Reading and writing practice with custom learning plans for each learner."
+      }
+    ],
+    "reviews": [],
+    "reviewsCount": 0,
+    "rating": 0,
+    "noPhoto": true,
     "sheetOnly": true
   },
   {
@@ -1446,25 +1825,55 @@ window.EKGURU_SHEET_TUTORS = [
     "name": "Shakshi Jain",
     "nickname": "Shakshi",
     "headline": "Friendly Hindi Tutor for Beginners — Children, Adults & Travel Learners",
-    "city": "Delhi",
+    "city": "Delhi, India",
     "country": "India",
     "timezone": "IST (GMT+5:30)",
     "subject": "Hindi",
     "lessonLength": "30 min",
     "priceUSD": 6,
     "experienceYears": 4,
-    "trialAvailable": false,
     "verified": true,
     "photo": "images/shakshi-jain.jpg",
     "thumb": "images/shakshi-jain.jpg",
     "countryFlag": "🇮🇳",
-    "tags": ["Friendly", "Patient", "Beginner-friendly", "Step by step"],
-    "teaches": ["Hindi for Beginners", "Conversational Hindi", "Hindi Grammar", "Hindi Reading and Writing", "Hindi for Children", "Hindi for Adults", "Hindi Pronunciation", "Hindi for Travel"],
-    "levels": ["Beginner", "Intermediate", "Advanced"],
-    "speaks": [{"lang": "Hindi", "level": "Native"}, {"lang": "English", "level": "Beginner"}],
-    "about": ["Hello! I am Shakshi, a friendly Hindi tutor from Delhi. I teach beginners of all ages — children, teenagers and adults — and make learning Hindi easy and enjoyable."],
-    "experience": ["4 years of tutoring experience."],
-    "methodology": [{"title": "I teach beginners of all ages — children, teenagers and adults — and make learning Hindi easy and enjoyable.", "desc": ""}],
+    "tags": [
+      "Friendly",
+      "Patient",
+      "Beginner-friendly",
+      "Step by step"
+    ],
+    "teaches": [
+      "Hindi for Beginners",
+      "Conversational Hindi",
+      "Hindi Grammar",
+      "Hindi Reading and Writing",
+      "Hindi for Children",
+      "Hindi for Adults",
+      "Hindi Pronunciation",
+      "Hindi for Travel"
+    ],
+    "speaks": [
+      {
+        "lang": "Hindi",
+        "level": "Native"
+      },
+      {
+        "lang": "English",
+        "level": "Beginner"
+      }
+    ],
+    "about": [
+      "Namaste! My name is Shakshi and I am from Delhi, India. I am a native Hindi speaker with more than 3 years of teaching experience. I teach Hindi to children, teenagers and adults from different countries, starting from the alphabet and basic vocabulary and building up to everyday conversation."
+    ],
+    "experience": [
+      "Over 3 years of Hindi teaching experience with children, teenagers and adults. Bachelor's degree from Delhi University (2024) and a two-year JBT (Junior Basic Training) diploma. Teaches absolute beginners step by step, using simple English to explain Hindi words and sentences."
+    ],
+    "methodology": [
+      {
+        "title": "Friendly and patient",
+        "desc": "Lessons are calm, clear and easy to follow for complete beginners. Step by step | Starts with the alphabet, then vocabulary, daily conversations, pronunciation and simple grammar. Speaking first | Helps learners speak Hindi confidently in everyday situations."
+      }
+    ],
     "reviews": [],
     "reviewsCount": 0,
     "rating": 0,
@@ -1486,13 +1895,86 @@ window.EKGURU_SHEET_TUTORS = [
     "photo": "images/sabitha-mamunuri.jpg",
     "thumb": "images/sabitha-mamunuri.jpg",
     "countryFlag": "🇮🇳",
-    "tags": ["Structured", "Interactive", "Classes 1–10", "International learners"],
-    "teaches": ["Hindi speaking", "Devanagari reading and writing", "Hindi grammar", "Vocabulary", "Classes 1–10 Hindi", "Hindi for children and international students"],
-    "levels": ["Beginner", "Intermediate", "Advanced"],
-    "speaks": [{"lang": "Hindi", "level": "Native"}, {"lang": "English", "level": "Fluent"}],
-    "about": ["Experienced online Hindi tutor with 10+ years of experience teaching Classes 1–10, children, and international learners."],
-    "experience": ["10 years of tutoring experience."],
-    "methodology": [{"title": "Experienced online Hindi tutor for Classes 1–10, children, and international learners.", "desc": ""}],
+    "tags": [
+      "Structured",
+      "Interactive",
+      "Classes 1–10",
+      "International learners"
+    ],
+    "teaches": [
+      "Hindi speaking",
+      "Devanagari reading and writing",
+      "Hindi grammar",
+      "Vocabulary",
+      "Classes 1–10 Hindi",
+      "Hindi for children and international students"
+    ],
+    "levels": [
+      "Beginner",
+      "Intermediate",
+      "Advanced"
+    ],
+    "speaks": [
+      {
+        "lang": "Hindi",
+        "level": "Native"
+      },
+      {
+        "lang": "English",
+        "level": "Fluent"
+      }
+    ],
+    "about": [
+      "Hello! My name is Sabitha Mamunuri, and I am an online Hindi tutor based in Bengaluru, Karnataka, with over 10 years of experience in online teaching and academic content development. I teach learners of all ages, including school students in Classes 1 to 10 and children and international learners living outside India."
+    ],
+    "experience": [
+      "Over 10 years of online Hindi teaching and academic content development. B.Tech in Electrical and Electronics Engineering; MBA in Marketing and Human Resources. Teaches beginner to advanced learners, Classes 1 to 10 and international students."
+    ],
+    "methodology": [
+      {
+        "title": "Structured lessons",
+        "desc": "Clear progression across speaking, reading, writing, grammar and vocabulary. Customised worksheets | Practice sheets, reading exercises and regular assessments tailored to each learner."
+      }
+    ],
+    "availability": {
+      "Mon": [
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Tue": [
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Wed": [
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Thu": [
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Fri": [
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Sat": [
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00"
+      ],
+      "Sun": []
+    },
     "reviews": [],
     "reviewsCount": 0,
     "rating": 0,
