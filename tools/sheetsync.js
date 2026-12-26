@@ -331,7 +331,35 @@ function buildReviews(reviewRows) {
 /* CSV first, TSV fallback — see tools/sheet-fetch.js. Throws only when
    both formats fail (with both errors in the message). */
 async function fetchRows(url, opts) {
-  return SHEET_FETCH.fetchSheetRows((u) => fetch(u), url, opts);
+  try {
+    return await SHEET_FETCH.fetchSheetRows((u) => fetch(u), url, opts);
+  } catch (error) {
+    // The published export may be private. Only try the same public
+    // Apps Script tabs used by the browser, never forward the sheet URL.
+    const tab = ["tutors", "settings", "support"].find(k => SRC[k] === url);
+    if (!tab || !feedReviewsUrl()) throw error;
+    console.warn("Published export unavailable; using live feed for " + tab);
+    return { rows: await publicRows(tab), format: "csv", usedFallback: false };
+  }
+}
+
+async function publicRows(tab) {
+  const base = feedReviewsUrl().split("?")[0];
+  if (!base || !["tutors", "settings", "support", "reviews"].includes(tab)) throw new Error("Unknown feed");
+  const response = await fetch(base + "?tab=" + tab, { signal: AbortSignal.timeout(20000) });
+  if (!response.ok) throw new Error(tab + " feed HTTP " + response.status);
+  const csv = await response.text();
+  if (SHEET_FETCH.looksLikeHtml(csv)) throw new Error(tab + " feed returned HTML");
+  const rows = SHEET_FETCH.parseCSV(csv);
+  const head = SHEET_FETCH.headerOf(rows);
+  const required = tab === "tutors" ? ["id", "approved"] :
+    tab === "reviews" ? ["tutor", "stars", "text", "status"] : ["key", "value"];
+  if (!required.every(k => head.includes(k))) throw new Error("Invalid " + tab + " feed header");
+  const key = head.indexOf(required[0]);
+  if (tab !== "reviews" && !rows.slice(1).some(row => String(row[key] || "").trim())) {
+    throw new Error("Empty " + tab + " feed");
+  }
+  return rows;
 }
 
 async function fetchCSV(url) {
@@ -417,7 +445,14 @@ if (require.main === module) (async function main() {
     const feedUrl = feedReviewsUrl();
     if (feedUrl) {
       try {
-        reviews = await fetchFeedReviews(feedUrl);
+        try {
+          reviews = await fetchFeedReviews(feedUrl);
+        } catch {
+          // LiveFeed.gs also serves CSV-only deployments.
+          reviews = toRecords(await publicRows("reviews"))
+            .filter(r => /^(approved|live)$/i.test(r.status))
+            .map(r => ({ ...r, date: isoDate(r.date) }));
+        }
         console.log(`  reviews: ${reviews.length} approved row(s) from the Apps Script feed`);
       } catch (e) {
         console.warn(`  !! feed reviews not read (${e.message}) — trying the published reviews_pending CSV.`);
@@ -429,8 +464,7 @@ if (require.main === module) (async function main() {
         reviews = pendingToReviews(pending);
         console.log(`  reviews: ${reviews.length} approved row(s) from the published reviews_pending CSV`);
       } catch (e) {
-        reviews = [];
-        console.warn(`  !! reviews_pending not read (${e.message}) — no reviews will be baked this run.`);
+        throw new Error("All review sources unavailable; keeping the previous bake.");
       }
     }
     /* Legacy: an old separate `reviews` tab, only if a URL is configured and alive. */
@@ -586,4 +620,4 @@ window.EKGURU_SHEET_TUTORS = ${JSON.stringify(sheetTutors, null, 2)};
   console.log(`  emails written: ${Object.values(overrides).filter(t => t.email).length}`);
 })();
 
-module.exports = { buildTutor, buildReviews, pendingToReviews, MARKETPLACE_SOURCES, normalizePhoto, feedReviewsUrl, fetchFeedReviews, isoDate };
+module.exports = { fetchRows, SRC, publicRows, fetchSettings, buildTutor, buildReviews, pendingToReviews, MARKETPLACE_SOURCES, normalizePhoto, feedReviewsUrl, fetchFeedReviews, isoDate };
