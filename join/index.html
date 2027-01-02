@@ -566,9 +566,16 @@ and is applied without blocking rendering. */
 <option>30 min</option>
 <option>60 min</option>
 <option>90 min</option>
+<option value="__custom__">Custom…</option>
 </select>
 <p class="jw-err" id="jw-duration-e"></p>
 </div>
+</div>
+<div class="jw-field" data-when="duration:__custom__" hidden="">
+<label for="jw-duration-custom">Your lesson length, in minutes<span class="req" aria-hidden="true">*</span></label>
+<input aria-describedby="jw-duration-custom-h" data-label="Custom lesson length" data-rule="lesson-minutes" id="jw-duration-custom" inputmode="numeric" max="180" min="30" name="duration_custom" placeholder="e.g. 40" required="" type="number"/>
+<p class="jw-err" id="jw-duration-custom-e"></p>
+<p class="jw-help" id="jw-duration-custom-h">Any whole number of minutes from 30 to 180 — 40, 45, 75, whatever you actually teach. Students will see exactly this length on your profile.</p>
 </div>
 <div class="jw-row">
 <div class="jw-field">

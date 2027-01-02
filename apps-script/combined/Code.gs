@@ -172,6 +172,8 @@ var EKGURU_SCHEMA_VERSION = "2.1.0";
      phone   contact number, digits only after cleaning, 7-15 digits so both
              an Indian 10-digit number and an international one fit
      int     whole number inside [min, max]
+     minutes a tutor-chosen lesson length, "40 min" — whole minutes
+             inside [min, max], stored in one canonical spelling
      enum    one of values (case-insensitive on the way in, stored as given)
      bool    "yes" / "no"
      list    array of strings, stored as JSON, each item <= itemMax
@@ -303,8 +305,11 @@ var EKGURU_APPLICATION_FIELDS = [
 
   { col: "currency",       src: "currency",       group: "pricing", type: "enum",
     values: ["USD", "INR"], default: "USD" },
-  { col: "duration",       src: "duration",       group: "pricing", type: "enum",
-    values: ["30 min", "50 min", "60 min", "90 min"], default: "50 min" },
+  /* Lesson length is the tutor's own choice, not a fixed list: the form
+     offers the usual lengths plus a custom minutes box, and every source
+     agrees on type "minutes" (30 to 180, stored as "40 min"). */
+  { col: "duration",       src: "duration",       group: "pricing", type: "minutes",
+    min: 30, max: 180, default: "50 min" },
   { col: "trial",          src: "trial",          group: "pricing", type: "enum",
     values: ["Free short trial", "Discounted trial", "Full price from the first lesson"] },
 
@@ -920,6 +925,20 @@ function ekValidateApplication_(fields, meta) {
       if (f.min != null && n < f.min) { errors[f.src] = "must be at least " + f.min; continue; }
       if (f.max != null && n > f.max) { errors[f.src] = "must be at most " + f.max; continue; }
       s = String(n);
+    } else if (f.type === "minutes") {
+      /* A tutor-chosen lesson length: "40 min", "45 min", or a bare "40".
+         Any whole number of minutes inside [min, max] (30 to 180) is
+         accepted and stored in one canonical spelling, so the sheet, the
+         public listing and a later edit all read the same way. */
+      var mm = /^(\d{1,3})(?:\s*min)?$/i.exec(s);
+      if (!mm) { errors[f.src] = "must be a lesson length like \"40 min\""; continue; }
+      var mins = parseInt(mm[1], 10);
+      var lo = (f.min != null ? f.min : 30), hi = (f.max != null ? f.max : 180);
+      if (mins < lo || mins > hi) {
+        errors[f.src] = "must be between " + lo + " and " + hi + " minutes";
+        continue;
+      }
+      s = mins + " min";
     } else if (f.type === "phone") {
       /* Accept the shapes people actually type: +91 98765 43210, 09876543210,
          (91) 98765-43210, +44 7700 900123. A leading "+" means the country
