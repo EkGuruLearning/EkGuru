@@ -2,7 +2,7 @@
    EkGuru — SHEET OVERRIDES  (GENERATED — DO NOT EDIT)
    ---------------------------------------------------------
    Written by tools/sheetsync.js from the Google Sheet on
-   2027-01-01T23:33:42.286Z.
+   2027-01-02T06:02:14.287Z.
 
    Loaded AFTER the hand-written tutor files, so the sheet
    wins. Delete this file and the site falls back to those
@@ -1973,6 +1973,86 @@ window.EKGURU_SHEET_TUTORS = [
         "19:00",
         "20:00"
       ],
+      "Sun": []
+    },
+    "reviews": [],
+    "reviewsCount": 0,
+    "rating": 0,
+    "sheetOnly": true
+  },
+  {
+    "id": "reeta-saxena",
+    "name": "Reeta Saxena",
+    "nickname": "Reeta",
+    "headline": "Hindi Teacher for Classes 6-10 (All Boards) - Grammar, Reading, Writing & Board Exams",
+    "city": "Hyderabad, India",
+    "country": "India",
+    "timezone": "Asia/Kolkata",
+    "subject": "Hindi",
+    "lessonLength": "50 min",
+    "priceUSD": 20,
+    "experienceYears": 12,
+    "youtubeId": "_Ja2xKIUF5s",
+    "photo": "images/reeta-saxena.jpg",
+    "thumb": "images/reeta-saxena.jpg",
+    "videoTitle": "Hindi Tutor Intro",
+    "countryFlag": "🇮🇳",
+    "tags": [
+      "Patient",
+      "Structured",
+      "Step-by-step",
+      "Classes 6-10"
+    ],
+    "teaches": [
+      "Hindi for Classes 6-10 (all boards)",
+      "Hindi grammar",
+      "Hindi reading and writing",
+      "Hindi speaking",
+      "Hindi vocabulary",
+      "Hindi exam preparation"
+    ],
+    "levels": [
+      "Beginner",
+      "Intermediate",
+      "Advanced"
+    ],
+    "speaks": [
+      {
+        "lang": "Hindi",
+        "level": "Native"
+      }
+    ],
+    "about": [
+      "Namaste! I am Reeta Saxena, a native Hindi speaker based in Hyderabad, India. I hold a Master's degree in Hindi and Hindi Pandit certification from Dakshin Bharat Hindi Prachar Sabha, Madras, and I have taught Hindi for more than 12 years. My students have been from India, England and Singapore, and one of my Class 10 students scored 98 out of 100 in the board examination. I like making Hindi feel clear and approachable: breaking topics into small steps, practising a little at a time, and correcting gently so that students become confident in speaking and writing."
+    ],
+    "experience": [
+      "More than 12 years of Hindi teaching experience. Master's degree in Hindi and Hindi Pandit certification from Dakshin Bharat Hindi Prachar Sabha, Madras. Teaches Classes 6-10 across all boards, with students in India, England and Singapore. One student scored 98 out of 100 in the Class 10 board examination."
+    ],
+    "methodology": [
+      {
+        "title": "Step by step",
+        "desc": "Grammar, reading, writing and speaking explained in simple words, one small topic at a time. Planned around the student | Lessons follow the student's class, board and current level, whether the goal is a school examination or everyday Hindi. Practice with gentle correction | Regular practice in vocabulary and sentence formation, with mistakes corrected kindly so confidence grows."
+      }
+    ],
+    "availability": {
+      "Mon": [
+        "17:30",
+        "18:30",
+        "19:30"
+      ],
+      "Tue": [
+        "17:30",
+        "18:30",
+        "19:30"
+      ],
+      "Wed": [
+        "17:30",
+        "18:30",
+        "19:30"
+      ],
+      "Thu": [],
+      "Fri": [],
+      "Sat": [],
       "Sun": []
     },
     "reviews": [],
