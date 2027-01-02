@@ -276,6 +276,7 @@
     "jw-edu-qual": "Please choose your highest qualification.",
     "jw-edu-year": "Enter the year you completed it, for example 2018.",
     "jw-duration": "Please choose a lesson length.",
+    "jw-duration-custom": "Enter your lesson length in whole minutes, from 30 to 180 — for example 40.",
     "jw-trial": "Please choose your trial lesson preference."
   };
 
@@ -312,6 +313,14 @@
       var n = Number(v);
       if (!isFinite(n) || n !== Math.round(n)) return "Use a whole dollar amount.";
       if (n < 1 || n > 200) return "Price must be between $1 and $200.";
+    }
+    if (rule === "lesson-minutes") {
+      /* A tutor-chosen lesson length: a whole number of minutes, 30 or
+         more (the form's floor), up to a three-hour lesson. Mirrors the
+         server's "minutes" rule in ApplicationIntake.gs exactly. */
+      var cm = Number(v);
+      if (!isFinite(cm) || cm !== Math.round(cm)) return "Use a whole number of minutes, for example 40.";
+      if (cm < 30 || cm > 180) return "Custom lesson length must be between 30 and 180 minutes.";
     }
     if (rule === "phone") {
       /* The number itself is normalised at payload-build time (see
@@ -746,6 +755,22 @@
       else delete payload.whatsapp;
     }
 
+    /* A custom lesson length arrives as two controls: the selector carries
+       the "__custom__" marker, the minutes box carries the number. The
+       column stores the same canonical "40 min" a preset would, the raw
+       box never lands in details_json, and an invalid number is dropped
+       here (step validation catches it long before submit). */
+    used["duration_custom"] = 1;
+    if (typed.duration === "__custom__") {
+      var customMins = Number(typed.duration_custom);
+      if (isFinite(customMins) && Math.round(customMins) === customMins &&
+          customMins >= 30 && customMins <= 180) {
+        payload.duration = customMins + " min";
+      } else {
+        delete payload.duration;
+      }
+    }
+
     /* 3. the two things that are not simple named controls */
     if (slots.length) {
       payload.availability_slots = slots;
@@ -867,8 +892,9 @@
         val($('#jw-edu-year', form))].filter(Boolean).join(", "),
       video: p.video_link,
       /* No invented lesson length: an unpicked duration must read as "not
-         chosen yet", not as the 50 min the server would default to. */
-      price: p.rate_usd ? "$" + p.rate_usd + (val($('#jw-duration', form)) ? " / " + val($('#jw-duration', form)) : "") : "",
+         chosen yet", not as the 50 min the server would default to. The
+         payload's duration is the effective one — preset or custom. */
+      price: p.rate_usd ? "$" + p.rate_usd + (p.duration ? " / " + p.duration : "") : "",
       availability: p.availability
     };
     /* Extra section: whatever the tutor chose to tell us on step 6. */
@@ -1120,7 +1146,7 @@
       "City: " + payload.city,
       "Country: " + payload.country,
       "Teaches: " + payload.subject,
-      "Price (USD / 50 min): " + (payload.rate_usd || ""),
+      "Price (USD" + (payload.duration ? " / " + payload.duration : "") + "): " + (payload.rate_usd || ""),
       "Languages: " + payload.languages,
       "Availability: " + payload.availability,
       "Experience: " + payload.experience,
@@ -1664,8 +1690,8 @@
       }
       /* Conditional blocks appear the instant their trigger is answered —
          before any validation runs, so the newly shown field is visible. */
-      if (el.id === "jw-years" || el.id === "jw-edu-qual" || el.name === "subjects" ||
-          el.name === "levels" || el.closest("[data-when]")) {
+      if (el.id === "jw-years" || el.id === "jw-edu-qual" || el.id === "jw-duration" ||
+          el.name === "subjects" || el.name === "levels" || el.closest("[data-when]")) {
         syncConditionals(form);
       }
       /* Chip groups: clear their group error as soon as the minimum is met. */

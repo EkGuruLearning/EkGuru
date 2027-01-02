@@ -75,6 +75,8 @@
        phone   contact number, digits only after cleaning, 7-15 digits so both
                an Indian 10-digit number and an international one fit
        int     whole number inside [min, max]
+       minutes a tutor-chosen lesson length, "40 min" — whole minutes
+               inside [min, max], stored in one canonical spelling
        enum    one of values (case-insensitive on the way in, stored as given)
        bool    "yes" / "no"
        list    array of strings, stored as JSON, each item <= itemMax
@@ -206,8 +208,11 @@
 
     { col: "currency",       src: "currency",       group: "pricing", type: "enum",
       values: ["USD", "INR"], default: "USD" },
-    { col: "duration",       src: "duration",       group: "pricing", type: "enum",
-      values: ["30 min", "50 min", "60 min", "90 min"], default: "50 min" },
+    /* Lesson length is the tutor's own choice, not a fixed list: the form
+       offers the usual lengths plus a custom minutes box, and every source
+       agrees on type "minutes" (30 to 180, stored as "40 min"). */
+    { col: "duration",       src: "duration",       group: "pricing", type: "minutes",
+      min: 30, max: 180, default: "50 min" },
     { col: "trial",          src: "trial",          group: "pricing", type: "enum",
       values: ["Free short trial", "Discounted trial", "Full price from the first lesson"] },
 

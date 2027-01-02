@@ -469,6 +469,20 @@ function ekValidateApplication_(fields, meta) {
       if (f.min != null && n < f.min) { errors[f.src] = "must be at least " + f.min; continue; }
       if (f.max != null && n > f.max) { errors[f.src] = "must be at most " + f.max; continue; }
       s = String(n);
+    } else if (f.type === "minutes") {
+      /* A tutor-chosen lesson length: "40 min", "45 min", or a bare "40".
+         Any whole number of minutes inside [min, max] (30 to 180) is
+         accepted and stored in one canonical spelling, so the sheet, the
+         public listing and a later edit all read the same way. */
+      var mm = /^(\d{1,3})(?:\s*min)?$/i.exec(s);
+      if (!mm) { errors[f.src] = "must be a lesson length like \"40 min\""; continue; }
+      var mins = parseInt(mm[1], 10);
+      var lo = (f.min != null ? f.min : 30), hi = (f.max != null ? f.max : 180);
+      if (mins < lo || mins > hi) {
+        errors[f.src] = "must be between " + lo + " and " + hi + " minutes";
+        continue;
+      }
+      s = mins + " min";
     } else if (f.type === "phone") {
       /* Accept the shapes people actually type: +91 98765 43210, 09876543210,
          (91) 98765-43210, +44 7700 900123. A leading "+" means the country

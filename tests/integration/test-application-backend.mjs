@@ -815,6 +815,36 @@ function submit(ctx, overrides) {
 }
 
 /* =========================================================================
+   23. CUSTOM LESSON LENGTH — a tutor-chosen duration ("40 min") is stored
+       in one canonical spelling; under 30 minutes, or nonsense, is refused
+       with a reason instead of being guessed at.
+   ========================================================================= */
+{
+  const env = createEnv({ tabs: [legacyTab()] });
+  const base = { name: "N", email: "n@example.com", city: "C", country: "Co",
+    subject: "Hindi", bio: "b", rate_usd: "12" };
+  const meta = { consent: true, consent_privacy: true };
+  const ok40 = env.ekValidateApplication_(Object.assign({ duration: "40 min" }, base), meta);
+  check("23. a custom length is accepted and stored as \"40 min\"",
+    !!(ok40.values && ok40.values.duration === "40 min"),
+    JSON.stringify(ok40.fields || ok40.values));
+  const bare = env.ekValidateApplication_(Object.assign({ duration: "45" }, base), meta);
+  check("23. a bare number is stored in the same canonical spelling",
+    !!(bare.values && bare.values.duration === "45 min"),
+    JSON.stringify(bare.fields || bare.values));
+  const preset = env.ekValidateApplication_(Object.assign({ duration: "90 min" }, base), meta);
+  check("23. the old presets keep working",
+    !!(preset.values && preset.values.duration === "90 min"),
+    JSON.stringify(preset.fields || preset.values));
+  const low = env.ekValidateApplication_(Object.assign({ duration: "20 min" }, base), meta);
+  check("23. under 30 minutes is refused with a clear reason",
+    !!(low.fields && low.fields.duration), JSON.stringify(low.fields));
+  const junk = env.ekValidateApplication_(Object.assign({ duration: "a while" }, base), meta);
+  check("23. nonsense is refused, not stored",
+    !!(junk.fields && junk.fields.duration), JSON.stringify(junk.fields));
+}
+
+/* =========================================================================
    X. Cross-file guards: the two router seams exist, and the feed half of
    Unified.gs was not disturbed.
    ========================================================================= */

@@ -107,6 +107,7 @@ const names = new Set([...html.matchAll(/<input[^>]*\bname="([^"]+)"/g)].map((m)
 const FORM_ONLY = new Set([
   "consent", "consent_privacy", "website",   /* consent + honeypot */
   "subjects", "levels", "methods", "teachLangs",  /* grouped arrays -> *_json */
+  "duration_custom",  /* minutes box -> the duration column, as "40 min" */
 ]);
 
 /* Fields with no of their own column that are DELIBERATELY carried in
@@ -1074,6 +1075,29 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms || 120));
   check("25. the later visit omits them again, which is what keeps the stored answers",
     later.duration === undefined && later.currency === undefined && later.hindi_level === undefined,
     JSON.stringify({ d: later.duration, c: later.currency, h: later.hindi_level }));
+
+  /* 26. A custom lesson length: the selector's marker plus the minutes box
+     must travel as one canonical "40 min" — never as the marker itself, and
+     the raw box must not leak into details_json. (A tutor teaching only
+     40-minute lessons had no way to say so before this existed.) */
+  pick("jw-duration", "__custom__");
+  pick("jw-duration-custom", "40");
+  const custom = shape(api.buildPayload(form));
+  check("26. a custom length travels as \"40 min\"",
+    custom.duration === "40 min", JSON.stringify(custom.duration));
+  check("26. the raw minutes box does not leak into details",
+    !custom.details || !/duration_custom/.test(JSON.stringify(custom.details)),
+    JSON.stringify(custom.details || null));
+  check("26. the custom box shows only while Custom is picked",
+    doc.getElementById("jw-duration-custom").closest("[data-when]").hidden === false, "");
+  pick("jw-duration-custom", "20");
+  check("26. under 30 minutes is refused",
+    !!api.fieldError(doc.getElementById("jw-duration-custom")), "");
+  check("26. an invalid custom length sends no duration at all",
+    shape(api.buildPayload(form)).duration === undefined, "");
+  pick("jw-duration", "50 min");
+  check("26. picking a preset hides the custom box again",
+    doc.getElementById("jw-duration-custom").closest("[data-when]").hidden === true, "");
 }
 
 
